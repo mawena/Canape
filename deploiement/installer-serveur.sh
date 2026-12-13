@@ -345,7 +345,7 @@ generer_site() { # $1 = http (premier bloc seulement) ou complet
   {
     printf '%s\n' "$MARQUEUR"
     if [ "$1" = http ]; then awk '{print} /^}/ {exit}' "$GABARIT"; else cat "$GABARIT"; fi
-  } | sed -e "s/canape\.exemple\.fr/$DOMAINE/g" -e "s|CANAPE_PORT_A_REMPLACER|$PORT|g" -e "s|/etc/letsencrypt/|$LE/|g" > "$SITE.tmp.$$.0"
+  } | sed -e "s/canape\.exemple\.fr/$DOMAINE/g" -e "s|CANAPE_PORT_A_REMPLACER|$PORT|g" -e "s|/etc/letsencrypt/|$LE/|g" -e "s|/opt/canape/|$APP/|g" > "$SITE.tmp.$$.0"
   # IPv6 : « listen [::]:N » seulement si un autre site écoute déjà ainsi. Sinon Canapé deviendrait, en IPv6, le site
   # par défaut de tous les autres domaines du serveur.
   for p in $(grep -oE 'listen[[:space:]]+\[::\]:[0-9]+' "$GABARIT" | grep -oE '[0-9]+$' | sort -u); do

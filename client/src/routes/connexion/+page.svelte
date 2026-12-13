@@ -5,6 +5,7 @@
   import { retourSur } from '$lib/comptes/format.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
   import { Bouton, Carte, Champ, Chargement, Logo } from '$lib/ui/index.ts';
+  import PiedLegal from '../_legal/PiedLegal.svelte';
 
   let identifiant = $state('');
   let motDePasse = $state('');
@@ -47,7 +48,10 @@
   }
 </script>
 
-<svelte:head><title>Connexion · Canapé</title></svelte:head>
+<svelte:head>
+  <title>Connexion · Canapé</title>
+  <meta name="description" content="Canapé : le même film, au même instant, chacun chez soi. Connecte-toi pour retrouver tes films et tes séances." />
+</svelte:head>
 
 <main>
   <a class="marque" href="/" aria-label="Canapé"><Logo taille={44} mot /></a>
@@ -79,6 +83,7 @@
       {/if}
     </Carte>
   {/if}
+  <PiedLegal regles />
 </main>
 
 <style>

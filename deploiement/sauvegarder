@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Sauvegarde de la base de Canapé hors du serveur (lancée chaque nuit par canape-sauvegarde.timer, en root).
+#   1. copie cohérente de la base SQLite (« .backup », sans arrêter le service) et contrôle d'intégrité ;
+#   2. compression (zstd) puis envoi par rclone (par défaut : storagebox:canape/sauvegardes) ;
+#   3. essai de restauration : la copie envoyée est relue, décompressée et contrôlée de nouveau ;
+#   4. les sauvegardes distantes de plus de CANAPE_SAUVEGARDE_JOURS jours (30) sont effacées.
+# Restaurer : rclone --config /etc/canape/rclone.conf copyto storagebox:canape/sauvegardes/<fichier>.zst /tmp/b.zst,
+# zstd -d /tmp/b.zst, arrêter canape, remplacer <données>/canape.sqlite (et retirer -wal/-shm), relancer canape.
+set -euo pipefail
+
+DONNEES="${CANAPE_DONNEES:-/srv/canape/donnees}"
+RCLONE_CONF="${CANAPE_RCLONE_CONF:-/etc/canape/rclone.conf}"
+DEST="${CANAPE_SAUVEGARDE_DEST:-storagebox:canape/sauvegardes}"
+JOURS="${CANAPE_SAUVEGARDE_JOURS:-30}"
+BASE="$DONNEES/canape.sqlite"
+
+[ -f "$BASE" ] || { echo "base introuvable : $BASE" >&2; exit 1; }
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+nom="canape-$(date -u +%Y%m%d-%H%M%S).sqlite"
+rc() { rclone --config "$RCLONE_CONF" "$@"; }
+controler() { local r; r="$(sqlite3 "$1" 'PRAGMA integrity_check;')"; [ "$r" = ok ] || { echo "base abîmée ($1) : $r" >&2; exit 1; }; }
+
+sqlite3 "$BASE" ".backup '$tmp/$nom'"
+controler "$tmp/$nom"
+zstd -q -19 --rm "$tmp/$nom"
+rc copyto "$tmp/$nom.zst" "$DEST/$nom.zst"
+
+# Essai de restauration depuis la copie distante.
+mkdir "$tmp/essai"
+rc copyto "$DEST/$nom.zst" "$tmp/essai/$nom.zst"
+zstd -q -d --rm "$tmp/essai/$nom.zst"
+controler "$tmp/essai/$nom"
+tables="$(sqlite3 "$tmp/essai/$nom" "SELECT count(*) FROM sqlite_master WHERE type='table';")"
+
+rc delete --min-age "${JOURS}d" "$DEST"
+echo "Sauvegarde envoyée et relue : $DEST/$nom.zst ($tables tables, intégrité ok, $JOURS jours gardés)."

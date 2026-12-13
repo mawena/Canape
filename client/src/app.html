@@ -17,7 +17,36 @@
       })();
     </script>
     <meta name="color-scheme" content="light dark" />
+    <title>Canapé</title>
     <meta name="description" content="Regarde un film ensemble, chacun chez soi." />
+    <!-- Application privée (connexion obligatoire) : rien à indexer. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Canapé" />
+    <meta property="og:title" content="Canapé — la séance à distance" />
+    <meta property="og:description" content="Regarde un film ensemble, chacun chez soi." />
+    <meta property="og:url" content="https://canape.mawena.cloud/" />
+    <meta property="og:image" content="https://canape.mawena.cloud/partage.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo de Canapé : un écran rouge et deux spectateurs, avec le titre Canapé." />
+    <meta property="og:locale" content="fr_FR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Mesure d'audience Umami (stats.mawena.cloud, sans cookie) : avant chaque envoi, on retire
+      // des chemins les identifiants et jetons (séances, films, invitations), le titre et le référent.
+      window.canapeStats = function (type, charge) {
+        if (charge && typeof charge.url === 'string') {
+          charge.url = charge.url
+            .split('?')[0]
+            .replace(/^\/(seances|galerie|invitation|rejoindre)\/(?!nouvelle(\/|$))[^/]+/, '/$1/:id');
+          charge.title = 'Canapé';
+          charge.referrer = '';
+        }
+        return charge;
+      };
+    </script>
+    <script defer src="https://stats.mawena.cloud/script.js" data-website-id="3e518842-859f-45fc-9dd0-eeb7b1075397" data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true" data-before-send="canapeStats"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Canapé" />

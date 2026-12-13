@@ -1,11 +1,15 @@
 <script lang="ts">
   import { session } from '$lib/comptes/session.svelte.ts';
   import { Bouton, Carte, Logo } from '$lib/ui/index.ts';
+  import PiedLegal from '../_legal/PiedLegal.svelte';
 
   $effect(() => { void session.charger().catch(() => undefined); });
 </script>
 
-<svelte:head><title>Règles d'usage · Canapé</title></svelte:head>
+<svelte:head>
+  <title>Règles d'usage · Canapé</title>
+  <meta name="description" content="Les règles d'usage de Canapé : un petit salon entre proches, seulement des films que tu as le droit de montrer, et du respect pour les autres." />
+</svelte:head>
 
 <main data-test="page-regles">
   <a class="marque" href={session.utilisateur ? '/' : '/connexion'} aria-label="Canapé"><Logo taille={44} mot /></a>
@@ -21,6 +25,7 @@
       <li><strong>Un espace limité.</strong> Chaque compte a un quota de stockage. Si tu es à l'étroit, supprime des films ou demande plus de place à l'administrateur.</li>
     </ol>
     <p class="fin">En créant un compte, tu acceptes ces règles.</p>
+    <p class="cgu">Elles font partie des <a href="/cgu">conditions générales d'utilisation</a>, qui détaillent aussi tes droits sur tes contenus et la disponibilité du service.</p>
     <div class="actions">
       {#if session.utilisateur}
         <Bouton href="/">Retour à Canapé</Bouton>
@@ -32,6 +37,7 @@
       {/if}
     </div>
   </Carte>
+  <PiedLegal />
 </main>
 
 <style>
@@ -45,5 +51,8 @@
   .intro { color: var(--doux); margin: 0 0 var(--e-4); }
   ol { margin: 0; padding-left: 1.3em; display: grid; gap: var(--e-3); line-height: 1.5; }
   .fin { margin: var(--e-5) 0 0; font-weight: 600; }
+  .cgu { margin: var(--e-2) 0 0; color: var(--doux); line-height: 1.5; }
+  .cgu a { color: var(--texte); font-weight: 600; }
+  @media (max-width: 640px) { main { padding-top: var(--e-5); } main :global(.carte) { padding: var(--e-5); border-radius: var(--r-m); } }
   .actions { display: flex; flex-wrap: wrap; gap: var(--e-3); margin-top: var(--e-5); }
 </style>
