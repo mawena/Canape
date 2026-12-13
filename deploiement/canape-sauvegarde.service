@@ -1,0 +1,17 @@
+# Sauvegarde de la base de Canapé vers la Storage Box (voir deploiement/sauvegarder). Lancée par canape-sauvegarde.timer.
+[Unit]
+Description=Canapé : sauvegarde de la base hors du serveur
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/canape/actuelle/deploiement/sauvegarder
+Environment=CANAPE_DONNEES=/srv/canape/donnees XDG_CACHE_HOME=/tmp HOME=/tmp
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/canape/donnees
+NoNewPrivileges=true
