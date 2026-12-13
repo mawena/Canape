@@ -17,6 +17,8 @@
   const salle = $derived(estSalle(chemin));
   const section = $derived(sectionActive(chemin));
   const connecte = $derived(session.utilisateur !== null);
+  /** Page d'erreur (404, 500) : jamais renvoyée vers /connexion ; sans session, elle s'affiche nue, comme une page publique. */
+  const enErreur = $derived(page.error !== null);
   const avecNavigation = $derived(connecte && !libre && !salle);
   let erreurChargement = $state(false);
   let moiOuvert = $state(false);
@@ -81,7 +83,7 @@
 
   // Garde : non connecté → /connexion?retour=… (sauf routes qui gèrent elles-mêmes l'accès).
   $effect(() => {
-    if (session.charge && !connecte && !libre) {
+    if (session.charge && !connecte && !libre && !enErreur) {
       void goto(`/connexion?retour=${encodeURIComponent(`${chemin}${page.url.search}`)}`, { replaceState: true });
     }
   });
@@ -116,8 +118,8 @@
 
 <a class="evitement" href="#contenu">Aller au contenu</a>
 
-{#if libre || salle}
-  <!-- Connexion, invitation, lien de séance gèrent leur page ; la salle est plein cadre. -->
+{#if libre || salle || (enErreur && !connecte && (session.charge || erreurChargement))}
+  <!-- Connexion, invitation, lien de séance, pages légales et erreur hors session gèrent leur page ; la salle est plein cadre. -->
   {@render children()}
 {:else if erreurChargement}
   <div class="plein">

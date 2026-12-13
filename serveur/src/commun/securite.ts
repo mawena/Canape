@@ -12,16 +12,19 @@ export function hachagesScriptsEnLigne(html: string): string[] {
   return hachages;
 }
 
+/** Mesure d'audience Umami auto-hébergée (sans cookie, anonyme). */
+export const ORIGINE_STATS = 'https://stats.mawena.cloud';
+
 export function construireCsp(origine: string, hachagesScripts: string[] = []): string {
   const ws = origine.replace(/^http/, 'ws');
   return [
     "default-src 'self'",
-    `script-src 'self' ${hachagesScripts.join(' ')}`.trim(),
+    `script-src 'self' ${ORIGINE_STATS} ${hachagesScripts.join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' ${ws} blob:`,
+    `connect-src 'self' ${ws} blob: ${ORIGINE_STATS}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
@@ -41,6 +44,8 @@ export function installerEntetesSecurite(app: FastifyInstance, hachagesScripts: 
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'no-referrer');
     reply.header('X-Frame-Options', 'DENY');
+    // Application privée : rien n'est à indexer.
+    reply.header('X-Robots-Tag', 'noindex, nofollow');
     reply.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (https) reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     return charge;

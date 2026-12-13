@@ -2,6 +2,26 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.18.0] — 2026-12-13
+
+### Ajouté
+
+- **Pages légales** : mentions légales, politique de confidentialité et conditions d'utilisation, dans la DA
+  « éditorial cinéma », liées en pied de page, depuis le compte et à l'inscription.
+- **Page d'erreur** soignée (404 « Cette scène a été coupée au montage », 500 avec « Réessayer ») et **page
+  d'attente nginx** (« Entracte ») quand Canapé redémarre.
+- **Mesure d'audience Umami** (stats.mawena.cloud) : sans cookie, anonyme, Do Not Track respecté ; les identifiants
+  de séance et de film sont retirés des adresses avant envoi.
+- **Aperçu de partage** (Open Graph) et titre de page.
+- **Sauvegarde quotidienne de la base** vers la Storage Box (`deploiement/sauvegarder`, minuteur systemd
+  `canape-sauvegarde.timer`) : copie cohérente, compression, relecture de la copie envoyée, 30 jours gardés.
+
+### Modifié
+
+- **Vraies 404** : une adresse inconnue répond 404 (la page du client affiche l'erreur) au lieu de 200.
+- **Appli privée non indexée** : `noindex` en balise, en en-tête `X-Robots-Tag` et dans `robots.txt`.
+- **nginx** : compression gzip des réponses de Node, version de nginx masquée.
+
 ## [1.17.1] — 2026-11-18
 
 ### Modifié

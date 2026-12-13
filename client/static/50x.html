@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="refresh" content="30" />
+    <title>Entracte · Canapé</title>
+    <!-- Page servie par nginx quand Canapé ne répond pas (mise à jour, redémarrage) : tout est en ligne, rien ne
+         dépend de l'application. Elle se recharge seule toutes les 30 secondes. -->
+    <style>
+      :root { --papier: #f4efe6; --encre: #141210; --doux: #4a433c; --rouge: #b3201b; --filet: #141210; }
+      @media (prefers-color-scheme: dark) {
+        :root { --papier: #12100e; --encre: #f4efe6; --doux: #c9c0b4; --rouge: #e0554f; --filet: #f4efe6; }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+        background: var(--papier); color: var(--encre);
+        font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      .bandeau { height: 8px; background: var(--rouge); }
+      main {
+        flex: 1; width: 100%; max-width: 34rem; margin: 0 auto;
+        padding: clamp(2.5rem, 10vh, 6rem) 1.5rem 2rem;
+      }
+      svg { display: block; width: 4rem; height: 4rem; margin-bottom: 2rem; }
+      .sur {
+        margin: 0; padding-top: .75rem; border-top: 2px solid var(--filet);
+        font-size: .8125rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--rouge);
+      }
+      h1 {
+        margin: .5rem 0 1rem; font: 400 clamp(2.5rem, 9vw, 3.5rem)/1.05 Georgia, "Times New Roman", serif;
+      }
+      p { margin: 0 0 1rem; color: var(--doux); }
+      a.bouton {
+        display: inline-block; margin-top: 1rem; padding: .8rem 1.4rem; min-height: 44px;
+        background: var(--rouge); color: #fff; border-radius: 4px; font-weight: 600; text-decoration: none;
+      }
+      a.bouton:hover { filter: brightness(1.08); }
+      a.bouton:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
+      footer { padding: 1.5rem; text-align: center; font-size: .875rem; color: var(--doux); }
+      @media (prefers-color-scheme: dark) { a.bouton { color: #12100e; } }
+    </style>
+  </head>
+  <body>
+    <div class="bandeau" aria-hidden="true"></div>
+    <main>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="13" rx="1.2" style="fill: var(--rouge)" />
+        <circle cx="12" cy="19" r="2.8" style="fill: var(--encre)" />
+        <circle cx="20" cy="19" r="2.8" style="fill: var(--encre)" />
+        <path d="M3 25.6a2.4 2.4 0 0 1 4.8 0V23.6a1.4 1.4 0 0 1 1.4-1.4h13.6a1.4 1.4 0 0 1 1.4 1.4v2a2.4 2.4 0 0 1 4.8 0V29H3z" style="fill: var(--encre)" />
+      </svg>
+      <p class="sur">Entracte</p>
+      <h1>Canapé revient dans un instant.</h1>
+      <p>Le service redémarre ou se met à jour. La page se rechargera toute seule d’ici une demi-minute.</p>
+      <a class="bouton" href="/">Réessayer maintenant</a>
+    </main>
+    <footer>Canapé · canape.mawena.cloud</footer>
+  </body>
+</html>

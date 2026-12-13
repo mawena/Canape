@@ -11,6 +11,11 @@ describe('routes', () => {
     assert.ok(estRouteLibre('/regles'));
     assert.ok(!estRouteLibre('/galerie'));
     assert.ok(!estRouteLibre('/connexions-bidon'));
+    assert.ok(estRouteLibre('/mentions-legales'));
+    assert.ok(estRouteLibre('/confidentialite'));
+    assert.ok(estRouteLibre('/cgu'));
+    assert.ok(!estRouteLibre('/cgu-bidon'));
+    assert.ok(!estRouteLibre('/confidentialites'));
   });
   it('reconnaît la salle', () => {
     assert.ok(estSalle('/seances/abc123'));

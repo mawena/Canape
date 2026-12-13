@@ -1,0 +1,11 @@
+# Chaque nuit vers 4 h 30 (heure du serveur) ; rattrapée au démarrage si la machine était éteinte.
+[Unit]
+Description=Canapé : sauvegarde quotidienne de la base
+
+[Timer]
+OnCalendar=*-*-* 04:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

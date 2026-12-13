@@ -6,6 +6,7 @@
   import { session } from '$lib/comptes/session.svelte.ts';
   import NotificationsAppareil from '$lib/notifications/NotificationsAppareil.svelte';
   import { Avatar, BarreProgression, Bouton, Carte, Champ, Chargement, toast } from '$lib/ui/index.ts';
+  import PiedLegal from '../_legal/PiedLegal.svelte';
 
   let compte = $state<Compte | null>(null);
   let prenom = $state('');
@@ -52,7 +53,10 @@
   }
 </script>
 
-<svelte:head><title>Mon compte · Canapé</title></svelte:head>
+<svelte:head>
+  <title>Mon compte · Canapé</title>
+  <meta name="description" content="Ton compte Canapé : profil, mot de passe, notifications, apparence et espace de stockage." />
+</svelte:head>
 
 <main>
   <p class="retour"><a href="/">← Retour</a></p>
@@ -107,6 +111,7 @@
 
     <Bouton variante="discret" icone="deconnexion" onclick={() => session.deconnexion()}>Se déconnecter</Bouton>
   {/if}
+  <div class="legal"><PiedLegal regles /></div>
 </main>
 
 <style>
@@ -124,4 +129,5 @@
   .couleurs { display: flex; flex-wrap: wrap; gap: var(--e-2); }
   .couleur { background: none; border: 2px solid transparent; border-radius: 50%; padding: 3px; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .couleur.choisie { border-color: var(--texte); }
+  .legal { border-top: 1px solid var(--bord); padding-top: var(--e-3); margin-top: var(--e-4); }
 </style>

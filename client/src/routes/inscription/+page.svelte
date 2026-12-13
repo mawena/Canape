@@ -5,6 +5,7 @@
   import { jaugeMotDePasse } from '$lib/comptes/format.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
   import { Avatar, BarreProgression, Bouton, Carte, Champ, Chargement, EtatVide, Logo } from '$lib/ui/index.ts';
+  import PiedLegal from '../_legal/PiedLegal.svelte';
 
   /** Le serveur refuse un formulaire envoyé moins de 3 s après le jeton : on patiente à sa place. */
   const DELAI_MIN_MS = 3200;
@@ -88,7 +89,10 @@
   }
 </script>
 
-<svelte:head><title>Créer un compte · Canapé</title></svelte:head>
+<svelte:head>
+  <title>Créer un compte · Canapé</title>
+  <meta name="description" content="Crée ton compte Canapé pour regarder des films avec tes proches, chacun chez soi, au même instant." />
+</svelte:head>
 
 <main data-test="page-inscription">
   <a class="marque" href="/connexion" aria-label="Canapé"><Logo taille={44} mot /></a>
@@ -141,11 +145,16 @@
           {#if erreurs.regles}<p class="erreur" role="alert">{erreurs.regles}</p>{/if}
         </div>
         {#if general}<p class="erreur" role="alert" data-test="erreur-inscription">{general}</p>{/if}
+        <p class="consentement" data-test="consentement-cgu">
+          En créant un compte, tu acceptes les <a href="/cgu" target="_blank" rel="noopener"><abbr title="Conditions générales d'utilisation">CGU</abbr><span class="vh"> (nouvel onglet)</span></a>
+          et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité<span class="vh"> (nouvel onglet)</span></a>.
+        </p>
         <Bouton type="submit" chargement={envoi} disabled={!pret} data-test="creer-compte">Créer mon compte</Bouton>
       </form>
       <p class="aide">Déjà un compte ? <a href="/connexion">Se connecter</a></p>
     </Carte>
   {/if}
+  <PiedLegal regles />
 </main>
 
 <style>
@@ -168,4 +177,8 @@
   .case a, .aide a { color: var(--lampe); font-weight: 600; }
   .erreur { margin: 0; color: var(--mal, #b42318); font-size: 0.9rem; }
   .aide { margin: var(--e-4) 0 0; color: var(--doux); font-size: 0.9rem; }
+  .consentement { margin: 0; color: var(--doux); font-size: 0.875rem; line-height: 1.5; }
+  .consentement a { color: var(--texte); font-weight: 600; }
+  .consentement abbr { text-decoration: none; }
+  @media (max-width: 640px) { main { padding-top: var(--e-5); } main :global(.carte) { padding: var(--e-5); border-radius: var(--r-m); } }
 </style>

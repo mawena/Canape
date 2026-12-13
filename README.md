@@ -149,6 +149,41 @@ Préparation, une seule fois :
 Le détail (valeurs des secrets, ce que fait chaque étape, codes de sortie) est dans
 [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md), section « Déploiement automatique ».
 
+## Sauvegarde de la base
+
+Chaque nuit vers 4 h 30, `canape-sauvegarde.timer` lance `deploiement/sauvegarder` : copie cohérente de la base
+SQLite (sans arrêter le service), contrôle d'intégrité, compression zstd, envoi par rclone vers
+`storagebox:canape/sauvegardes` (Storage Box Hetzner), puis **relecture de la copie envoyée** et nouveau contrôle.
+Les copies de plus de 30 jours sont effacées. Réglages par l'environnement : `CANAPE_SAUVEGARDE_DEST`,
+`CANAPE_SAUVEGARDE_JOURS`, `CANAPE_RCLONE_CONF`.
+
+```bash
+# installation (une fois)
+sudo install -m 644 /opt/canape/actuelle/deploiement/canape-sauvegarde.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now canape-sauvegarde.timer
+# sauvegarde à la main, et journal
+sudo systemctl start canape-sauvegarde.service && journalctl -u canape-sauvegarde -n 5
+```
+
+Restaurer : récupérer le fichier (`rclone --config /etc/canape/rclone.conf copyto storagebox:canape/sauvegardes/<fichier>.zst
+/tmp/b.zst`), `zstd -d /tmp/b.zst`, arrêter `canape`, remplacer `canape.sqlite` dans le dossier des données (en
+retirant `-wal` et `-shm`), relancer `canape`.
+
+## Mise en ligne web
+
+Canapé est une **application privée** : elle n'est pas indexée (`noindex` en balise, en-tête `X-Robots-Tag` et
+`robots.txt` qui interdit tout), et il n'y a pas de sitemap. Le reste suit les règles de mise en ligne communes :
+
+- **Pages légales** publiques : `/mentions-legales`, `/confidentialite`, `/cgu` (liées en pied de page et à
+  l'inscription).
+- **Vraies 404** : le serveur connaît la liste des routes du client (`serveur/src/commun/routes-client.ts`, vérifiée
+  par un test qui parcourt `client/src/routes`) ; une adresse inconnue répond 404 avec la page d'erreur du client.
+  Quand Node ne répond pas, nginx sert sa page d'attente `50x.html`.
+- **Mesure d'audience** Umami (stats.mawena.cloud) : sans cookie, anonyme, Do Not Track respecté, identifiants retirés
+  des adresses avant envoi ; autorisée dans la CSP (`script-src`, `connect-src`).
+- **En-têtes** : CSP stricte à hachages, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` ; nginx compresse
+  (gzip) et masque sa version.
+
 ## Utilisation
 
 **Inviter quelqu'un** : en tant qu'admin, ouvrir l'administration, page Invitations, choisir le rôle (viewer en
@@ -320,7 +355,8 @@ serveur/              serveur Node.js (Fastify, SQLite) : src/ (modules comptes,
 client/               interface Svelte 5 / SvelteKit (application monopage, PWA) : src/, static/
 partage/              types et protocole WebSocket partagés entre serveur et client
 e2e/                  essais Playwright
-deploiement/          installation, mise à jour, déploiement automatique, modèle nginx, service systemd, essais
+deploiement/          installation, mise à jour, déploiement automatique, modèle nginx, services systemd
+                      (dont la sauvegarde quotidienne), essais
 scripts/paquet.sh     construction du paquet de livraison
 .github/              workflows (CI, déploiement) et scripts
 docs/                 conception, design, recherche technique, guide de déploiement, maquette

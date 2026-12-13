@@ -10,6 +10,7 @@ import { LIMITES_WS, TAILLE_MAX_SOUS_TITRES } from '@canape/partage';
 import { installerAuth } from './commun/auth.ts';
 import { installerGestionnaireErreurs, ErreurHttp } from './commun/erreurs.ts';
 import { optionsJournal } from './commun/journal.ts';
+import { estRouteClient } from './commun/routes-client.ts';
 import { sansEncapsulation } from './commun/module.ts';
 import { installerControleOrigine } from './commun/origine.ts';
 import { hachagesScriptsEnLigne, installerEntetesSecurite } from './commun/securite.ts';
@@ -101,8 +102,13 @@ export async function creerApp(config: Config, options: OptionsApp = {}): Promis
     const api = PREFIXES_API.some((p) => chemin.startsWith(p));
     const fichier = (chemin.split('/').pop() ?? '').includes('.');
     if (clientPresent && !api && !fichier && (req.method === 'GET' || req.method === 'HEAD')) {
-      // Repli de l'application monopage : toute route du client rend index.html.
-      return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(readFileSync(indexHtml));
+      // Repli de l'application monopage : toute route du client rend index.html ; un chemin
+      // inconnu aussi, mais avec le statut 404 (le client affiche sa page « introuvable »).
+      return reply
+        .code(estRouteClient(chemin) ? 200 : 404)
+        .header('Cache-Control', 'no-cache')
+        .type('text/html; charset=utf-8')
+        .send(readFileSync(indexHtml));
     }
     throw new ErreurHttp(404, 'introuvable', 'Introuvable.');
   });
