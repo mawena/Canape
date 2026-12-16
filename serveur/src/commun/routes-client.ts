@@ -5,7 +5,7 @@
  */
 export const ROUTES_CLIENT: RegExp[] = [
   /^\/$/,
-  /^\/(connexion|inscription|regles|cgu|confidentialite|mentions-legales|compte|historique|galerie|seances|apercu-ui)\/?$/,
+  /^\/(connexion|inscription|regles|cgu|confidentialite|mentions-legales|compte|historique|galerie|recherche|seances|apercu-ui)\/?$/,
   /^\/admin(\/(invitations|lecture|reglages|stockage|utilisateurs))?\/?$/,
   /^\/seances\/nouvelle\/?$/,
   /^\/(galerie|seances|invitation|rejoindre)\/[^/]+\/?$/,

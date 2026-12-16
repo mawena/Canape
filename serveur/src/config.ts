@@ -57,6 +57,10 @@ export interface Config {
   /** Interne (essais) : durée de l'entracte entre deux films, en secondes (`CANAPE_ENTRACTE_SECONDES`, 300 par défaut). */
   entracteSecondes: number;
   tmdbCle: string;
+  /** Recherche IA : adresse de service compatible OpenAI (vide : recherche IA désactivée). */
+  iaAdresse: string;
+  iaModele: string;
+  iaCle: string;
   ice: ServeurIce[];
   turnUrls: string[];
   turnSecret: string;
@@ -271,6 +275,9 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
     preparationAuto: booleen(v['CANAPE_PREPARATION_AUTO'], true),
     entracteSecondes: entier(v['CANAPE_ENTRACTE_SECONDES'], 300, 'CANAPE_ENTRACTE_SECONDES', 1, 3600),
     tmdbCle: v['CANAPE_TMDB_CLE'] || '',
+    iaAdresse: v['CANAPE_IA_ADRESSE'] || '',
+    iaModele: v['CANAPE_IA_MODELE'] || 'llama-3.3-70b',
+    iaCle: v['CANAPE_IA_CLE'] || '',
     ice,
     turnUrls: (v['CANAPE_TURN_URLS'] || '').split(',').map((s) => s.trim()).filter(Boolean),
     turnSecret: v['CANAPE_TURN_SECRET'] || '',

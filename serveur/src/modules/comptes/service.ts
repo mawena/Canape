@@ -84,6 +84,9 @@ export const REGLAGES_VALIDES: Record<keyof Reglages, Validateur> = {
   quotaInscriptionOctets: entierPositif,
   torrentsInscrits: (v) => typeof v === 'boolean',
   maxComptesInscrits: (v) => entierPositif(v) && (v as number) <= 1_000_000,
+  iaAdresse: (v) => typeof v === 'string' && v.length <= 300 && (v === '' || /^https?:\/\/[^\s]+$/.test(v)),
+  iaModele: (v) => typeof v === 'string' && v.length <= 120,
+  iaCle: (v) => typeof v === 'string' && v.length <= 500,
 };
 
 const GIGA = 1024 ** 3;
@@ -92,6 +95,7 @@ export function reglagesParDefaut(config: Config): Reglages {
   return {
     preparationAuto: config.preparationAuto, quotaDefautOctets: config.quotaDefaut,
     inscriptionsOuvertes: true, quotaInscriptionOctets: 20 * GIGA, torrentsInscrits: false, maxComptesInscrits: 100,
+    iaAdresse: config.iaAdresse, iaModele: config.iaModele, iaCle: config.iaCle,
   };
 }
 

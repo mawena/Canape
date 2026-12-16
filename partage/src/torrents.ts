@@ -94,3 +94,60 @@ export interface CorpsModifTorrent {
 export const TAILLE_MAX_FICHIER_TORRENT = 1024 * 1024;
 /** Rafraîchissement conseillé de la liste côté client pendant un téléchargement (ms). */
 export const INTERVALLE_SUIVI_TORRENTS = 2000;
+
+// ----- Recherche de torrents (phase 33) -----
+
+/** Source publique interrogée : The Pirate Bay (APIBay) ou EZTV (séries). */
+export type SourceRecherche = 'apibay' | 'eztv';
+
+/** Langue devinée dans le nom d'un torrent : simple tri, sans garantie. */
+export type LangueRecherche = 'vf' | 'vostfr' | 'multi' | 'inconnue';
+
+/** Un torrent trouvé. `magnet` est déjà prêt pour `POST /api/torrents`. */
+export interface ResultatRecherche {
+  id: string;
+  source: SourceRecherche;
+  nom: string;
+  /** Taille en octets (0 si la source ne la donne pas). */
+  taille: number;
+  seeders: number;
+  leechers: number;
+  date: string | null;
+  catégorie: string;
+  langue: LangueRecherche;
+  magnet: string;
+  /** Identifiant IMDb sans `tt` (`null` si absent). */
+  imdb: string | null;
+  /** Raison donnée par l'IA (seulement en mode IA). */
+  raison?: string;
+}
+
+/** `GET /api/recherche` : champ libre et filtres. */
+export interface CorpusRecherche {
+  q: string;
+  /** `0` : tout ; `1` : français seulement (VF, VOSTFR, MULTI). */
+  fr?: boolean;
+  /** `film` ou `serie` : catégorie visée (facultative). */
+  type?: 'film' | 'serie';
+  /** Mode IA : comprendre la phrase et classer. */
+  ia?: boolean;
+  /** Version demandée en mode IA : `vf`, `vostfr`, `peu-importe`. */
+  version?: 'vf' | 'vostfr' | 'peu-importe';
+}
+
+/** `GET /api/recherche` : résultats et, en mode IA, ce que le modèle a compris. */
+export interface ReponseRecherche {
+  resultats: ResultatRecherche[];
+  sources: Array<{ nom: SourceRecherche; libelle: string }>;
+  /** Sources qui n'ont pas répondu (nom lisible). */
+  enPanne: string[];
+  /** Mode IA disponible sur ce serveur. */
+  iaActive: boolean;
+  /** En mode IA : interprétation, classement et bilan du modèle. */
+  comprehension?: string;
+  requetes?: string[];
+  doute?: string | null;
+  bilan?: string;
+  /** Phrase d'erreur de l'IA, sans bloquer la recherche normale. */
+  erreurIa?: string;
+}
