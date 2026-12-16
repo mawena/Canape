@@ -59,7 +59,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Lancer la VF quand une source se présente (le WEB-DL « complet » du 16/12 était en fait la bande-annonce,
   5 min ; supprimé, vraie recherche relancée le soir du 17/12)
 - [x] Source Torznab (Jackett/Prowlarr) prête dans la recherche : `CANAPE_TORZNAB_URL` + `CANAPE_TORZNAB_CLE`, inactive par défaut
-- [ ] Déployer Prowlarr (docker, avec indexeurs francophones) et renseigner `CANAPE_TORZNAB_URL` : aucun n existe aujourd hui (accord de Charles : touche docker)
+- [x] Prowlarr déployé (docker, `~/prowlarr`, 127.0.0.1:9696 ; Torrent9 et World-torrent) et relié à Canapé en production (16/12/2026)
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
 
 ## Phase 34 — Versions allégées (1.20.0)
