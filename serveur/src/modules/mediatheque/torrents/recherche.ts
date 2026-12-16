@@ -1,0 +1,206 @@
+// Recherche de torrents sur des sources publiques (APIBay / The Pirate Bay, EZTV) : requêtes, lecture des réponses,
+// nettoyage des noms. Aucune base de données ni État ici : tout est fonctionnel et testable sous Node.
+//
+// Firepower : les réponses viennent d'Internet. Elles sont toujours relues et filtrées ici, puis les liens magnet sont
+// de nouveau validés par `analyserMagnet` avant l'ajout (le serveur ne fait jamais confiance à une source).
+import type { LangueRecherche, ResultatRecherche as ResultatPartage, SourceRecherche } from '@canape/partage';
+import { analyserMagnet, estVideo, EXTENSIONS_VIDEO_TORRENT } from './fichiers.ts';
+
+/** Source interrogée (type partagé). */
+export type SourceNom = SourceRecherche;
+
+export const SOURCES: Record<SourceNom, { libelle: string; adresses: string[]; catégories: number[] }> = {
+  apibay: {
+    libelle: 'The Pirate Bay',
+    adresses: ['https://apibay.org/q.php', 'https://apibay.org/q.php'],
+    // 200 = vidéo, 201 = films, 205 = séries, 207 = films HD, 208 = séries HD. Le reste (`104` musique, `212`…)
+    // sort en `autres` et n'est gardé que sur demande.
+    catégories: [201, 207, 204, 205, 208],
+  },
+  eztv: {
+    libelle: 'EZTV',
+    adresses: ['https://eztvx.to/api/get-torrents'],
+    catégories: [],
+  },
+};
+
+/** Réponse brute d'APIBay : `info_hash` en hexadécimal, `size` en octets sous forme de chaîne. */
+interface BrutApibay {
+  id: string; name: string; info_hash: string; leechers: string; seeders: string; size: string; num_files: string;
+  username: string; added: string; status: string; category: string; imdb: string;
+}
+
+/** Réponse brute d'EZTV : `hash` en hexadécimal, `size_bytes` en chaîne. */
+interface BrutEztv {
+  id: number; hash: string; filename: string; size_bytes: string; seeds: number; peers: number; date_released_unix: number;
+  magnet_url: string; imdb_id: string;
+}
+
+/** Résultat présenté à l'utilisateur (jamais un objet de la source tel quel). */
+export type ResultatRecherche = Omit<ResultatPartage, 'langue' | 'raison'> & { langue: Langue }; 
+
+/** Langue devinée dans le nom du torrent (le serveur ne la vérifie pas : c'est un tri, pas une promesse). */
+export type Langue = LangueRecherche;
+
+/** Vidéo principale d'un torrent d'après son nom : extension et taille devinable (0 si inconnue). */
+const EXTENSIONS = new RegExp(`\\.(${EXTENSIONS_VIDEO_TORRENT.join('|')})$`, 'i');
+
+/** Nettoyage doux d'un nom de torrent téléchargé : sans caractères de contrôle ni surlongueur. */
+export function nettoyerNom(brut: string): string {
+  return brut.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+
+/** Langue devinée dans un nom (`FRENCH`, `TRUEFRENCH`, `VFF`, `DUAL`, `MULTI`, `VOSTFR`…). */
+export function langueDe(nom: string): Langue {
+  const n = nom.toUpperCase();
+  if (/\b(VOSTFR|VOST|SUBFRENCH|SUBFR?)\b/.test(n)) return 'vostfr';
+  if (/\b(MULTI|DUAL)\b/.test(n)) return 'multi';
+  if (/\b(TRUEFRENCH|FRENCH|VFF?|FRA|FR)\b/.test(n)) return 'vf';
+  return 'inconnue';
+}
+
+/** Le nom annonce une vidéo (ou la racine d'un coffret, sans extension mais avec des marqueurs connus). */
+export function estProbablementVideo(nom: string): boolean {
+  if (EXTENSIONS.test(nom)) return true;
+  // Un coffret APIBay est `Nom.2024.1080p.BluRay.x264-Grp` : plusieurs fichiers, dont des vidéos.
+  return /\.(mkv|mp4|avi|m4v|mov|webm)\b/i.test(nom) || EXTENSIONS.test(`${nom}.mkv`);
+}
+
+// ----- Requêtes -----
+
+/** Adresse APIBay pour une recherche, filtrée par catégories (jamais tout l'index). */
+export function adresseApibay(requete: string, catégories = SOURCES.apibay.catégories): URL {
+  const u = new URL(SOURCES.apibay.adresses[0]!);
+  u.searchParams.set('q', requete);
+  u.searchParams.set('cat', catégories.join(','));
+  return u;
+}
+
+/** Adresse EZTV (API sans clé, 100 résultats par page, tours de pages). */
+export function adresseEztv(requete: string, tour = 1): URL {
+  const u = new URL(SOURCES.eztv.adresses[0]!);
+  u.searchParams.set('limit', '100');
+  u.searchParams.set('page', String(tour));
+  u.searchParams.set('keywords', requete);
+  return u;
+}
+
+// ----- Lecture des réponses -----
+
+/** Réponse JSON d'une source, bornée en taille et en durée. `null` si le serveur ne répond pas utilement. */
+export async function chercherBrut(url: URL): Promise<unknown | null> {
+  let r: Response;
+  try {
+    r = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'Canape (recherche de films)' },
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch { return null; }
+  if (!r.ok) return null;
+  const texte = await r.text().catch(() => '');
+  if (!texte || texte.length > 4_000_000) return null;
+  try { return JSON.parse(texte); } catch { return null; }
+}
+
+const entier = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+};
+const texte = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** Lignes APIBay exploitables (vidéo lisible, hash hexadécimal de 40). */
+export function lireApibay(brut: unknown): ResultatRecherche[] {
+  if (!Array.isArray(brut)) return [];
+  const sortie: ResultatRecherche[] = [];
+  for (const ligne of brut as BrutApibay[]) {
+    if (!ligne || typeof ligne !== 'object') continue;
+    const hash = texte(ligne.info_hash).toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(hash)) continue;
+    const nom = nettoyerNom(texte(ligne.name));
+    // APIBay répond par une ligne `No results returned` (hash de zéros) quand il n'y a rien.
+    if (!nom || /^no results/i.test(nom) || hash === '0'.repeat(40)) continue;
+    if (!estProbablementVideo(nom)) continue;
+    const cat = entier(ligne.category);
+    // Catégories vidéo seulement (200 à 299). Les autres index (audio, logiciels) ne sont pas des films à montrer.
+    if (cat < 200 || cat >= 300) continue;
+    sortie.push({
+      id: `apibay:${hash}`, source: 'apibay', nom, taille: entier(ligne.size), seeders: entier(ligne.seeders),
+      leechers: entier(ligne.leechers), date: ligne.added ? new Date(entier(ligne.added) * 1000).toISOString() : null,
+      catégorie: catégorieApibay(cat), langue: langueDe(nom), magnet: magnetDe(`apibay:${hash}`, hash, nom), imdb: texte(ligne.imdb) || null,
+    });
+  }
+  return sortie;
+}
+
+/** Lignes EZTV exploitables (l'API renvoie des torrents d'épisodes récents). */
+export function lireEztv(brut: unknown): ResultatRecherche[] {
+  const t = brut as { torrents?: unknown } | null;
+  if (!t || !Array.isArray(t.torrents)) return [];
+  const sortie: ResultatRecherche[] = [];
+  for (const ligne of t.torrents as BrutEztv[]) {
+    if (!ligne || typeof ligne !== 'object') continue;
+    const hash = texte(ligne.hash).toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(hash)) continue;
+    const nom = nettoyerNom(texte(ligne.filename) || texte(ligne.magnet_url.split('dn=')[1]?.split('&')[0] ?? ''));
+    if (!nom || !EXTENSIONS.test(nom)) continue;
+    sortie.push({
+      id: `eztv:${hash}`, source: 'eztv', nom, taille: entier(ligne.size_bytes), seeders: entier(ligne.seeds),
+      leechers: entier(ligne.peers), date: ligne.date_released_unix ? new Date(ligne.date_released_unix * 1000).toISOString() : null,
+      catégorie: 'Série', langue: langueDe(nom), magnet: magnetDe(`eztv:${hash}`, hash, nom), imdb: texte(ligne.imdb_id).replace(/^tt/, '') || null,
+    });
+  }
+  return sortie;
+}
+
+export const LECTURES: Record<SourceNom, (brut: unknown) => ResultatRecherche[]> = { apibay: lireApibay, eztv: lireEztv };
+
+/** Lien magnet reconstruit (trackers publics standards TPB/EZTV, retirés ensuite par `securiserMagnet`). */
+const TRACKERS_PUBLICS = [
+  'udp://tracker.opentrackr.org:1337/announce',
+  'udp://open.stealth.si:80/announce',
+  'udp://tracker.torrent.eu.org:451/announce',
+  'udp://exodus.desync.com:6969/announce',
+];
+export function magnetDe(_id: string, hash: string, nom: string): string {
+  const tr = TRACKERS_PUBLICS.map((t) => `&tr=${encodeURIComponent(t)}`).join('');
+  return `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(nom)}${tr}`;
+}
+
+function catégorieApibay(cat: number): string {
+  if (cat === 205 || cat === 208) return 'Série';
+  if (cat === 204) return 'Clip';
+  return 'Film';
+}
+
+/** Tri : les langues françaises d'abord si demandé, puis les seeders (les disponibles en tête). */
+export function classer(resultats: ResultatRecherche[], vfDAbord: boolean): ResultatRecherche[] {
+  if (!vfDAbord) return [...resultats].sort((a, b) => b.seeders - a.seeders);
+  const rang: Record<Langue, number> = { vf: 0, multi: 1, vostfr: 2, inconnue: 3 };
+  return [...resultats].sort((a, b) => rang[langueDe(a.nom)] - rang[langueDe(b.nom)] || b.seeders - a.seeders);
+}
+
+// ----- Garde-fous sur les liens trouvés -----
+
+/** Taille d'un magnet téléchargé ≠ d'un lien collé : on garde les mêmes règles, en souplesse. */
+export function verifierMagnet(magnet: string): string | null {
+  try { return analyserMagnet(magnet).magnet; } catch { return null; }
+}
+
+/**
+ * Enlève les doublons (même hash, ou même nom avec même taille) et garde l'ordre. Deux sources peuvent renvoyer le
+ * même torrent : l'empreinte est le seul critère sûr, le nom ne sert qu'entre résultats exactement identiques.
+ */
+export function dedoublonner(resultats: ResultatRecherche[]): ResultatRecherche[] {
+  const vus = new Set<string>();
+  const sortie: ResultatRecherche[] = [];
+  for (const r of resultats) {
+    const cle = `${r.nom.toLowerCase()}|${r.taille}`;
+    if (vus.has(r.id) || vus.has(cle)) continue;
+    vus.add(r.id);
+    vus.add(cle);
+    sortie.push(r);
+  }
+  return sortie;
+}
+
+export { estVideo };

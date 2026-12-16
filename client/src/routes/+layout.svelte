@@ -26,6 +26,7 @@
   const ONGLETS: Array<{ id: NonNullable<typeof section>; libelle: string; court: string; href: string; icone: NomIcone }> = [
     { id: 'accueil', libelle: 'Ce soir', court: 'Ce soir', href: '/', icone: 'maison' },
     { id: 'films', libelle: 'Films', court: 'Films', href: '/galerie', icone: 'film' },
+    { id: 'recherche', libelle: 'Recherche', court: 'Chercher', href: '/recherche', icone: 'recherche' },
     { id: 'seances', libelle: 'Séances', court: 'Séances', href: '/seances', icone: 'calendrier' },
     { id: 'historique', libelle: 'Historique', court: 'Historique', href: '/historique', icone: 'historique' },
   ];
@@ -153,7 +154,7 @@
   <main id="contenu" bind:this={principal} tabindex="-1">{@render children()}</main>
 
   <nav class="onglets-bas" aria-label="Navigation principale">
-    {#each ONGLETS.slice(0, 3) as o (o.id)}
+    {#each ONGLETS.slice(0, 4) as o (o.id)}
       <a href={o.href} aria-current={section === o.id ? 'page' : undefined}><Icone nom={o.icone} />{o.court}</a>
     {/each}
     <button type="button" aria-haspopup="dialog" aria-current={section === 'historique' || chemin.startsWith('/compte') || chemin.startsWith('/admin') ? 'page' : undefined} onclick={ouvrirMoi}>
@@ -218,7 +219,7 @@
     /* Onglets du bas : un pied de page imprimé, filet d'encre dessus, onglet courant marqué de rouge. */
     .onglets-bas {
       position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom);
-      display: grid; grid-template-columns: repeat(4, 1fr); min-height: var(--barre-onglets);
+      display: grid; grid-template-columns: repeat(5, 1fr); min-height: var(--barre-onglets);
       background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre);
       border-top: 1px solid var(--filet);
     }

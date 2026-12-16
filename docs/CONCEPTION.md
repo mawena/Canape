@@ -572,6 +572,30 @@ reçu / total, débit, temps restant, pairs, état en clair), avec pause, repris
 rafraîchi toutes les `INTERVALLE_SUIVI_TORRENTS` ms tant qu'un téléchargement est actif ; à la fin, un toast « <titre>
 est dans ta galerie » et la carte du film apparaît (en analyse puis prête).
 
+## Recherche de torrents (phase 33)
+
+`serveur/src/modules/mediatheque/torrents/recherche.ts` (pur, testé) et `recherche-routes.ts` (route) ; page
+`client/src/routes/recherche/+page.svelte`, `api.rechercher`. `GET /api/recherche?q=&fr=&type=&version=&ia=` : connexion
+et `torrents.exigerDroit`, 30 par minute, 400 si `q` fait moins de 2 caractères. Sources : APIBay (`q.php?q=&cat=`,
+catégories vidéo seulement : 201/207/204 en film, 205/208 en série) et EZTV (`api/get-torrents?keywords=`, séries). Le
+type `film` ne lance qu'APIBay, `serie` qu'EZTV, `tout` les deux. Chaque requête × source est indépendante : une source
+muette est signalée (`enPanne`), une réponse lente est coupée à 12 s et 4 Mo.
+
+Le serveur ne fait jamais confiance aux sources : seules les empreintes hexadécimales de 40 caractères et les catégories
+vidéo sont gardées, le nom est nettoyé (300 caractères, sans caractères de contrôle), la langue est devinée (`VFF`,
+`TRUEFRENCH`, `FRENCH`, `VOSTFR`, `MULTi` ; `FR` seulement en fin de groupe), les magnets sont **reconstruits** avec des
+trackers publics puis revalidés par `analyserMagnet`, les doublons (même empreinte, ou même nom et même taille) sont
+retirés. Tri par sources actives, langues françaises d'abord si `fr=1`. 100 résultats au plus. L'ajout passe ensuite par
+`POST /api/torrents` comme une saisie manuelle (revalidation, quarantaine des trackers, choix des fichiers).
+
+**IA** (`ia.ts`, service compatible OpenAI `/chat/completions`, JSON seul, 20 s, 4 000 jetons) : `interpreter` rend
+titre, année, type, requêtes (bornées à 6, nettoyées, titre en tête) et doute éventuel ; elles remplacent la phrase.
+`classerParIa` rend un ordre (15 identifiants au plus, raisons, bilan) ; les identifiants inconnus et les doublons sont
+écartés, le reste est trié normalement. Une panne d'IA ne perd pas la recherche (repli sur le tri normal, `erreurIa`
+affichée) ; sans `iaAdresse`, `iaActive` est faux et le bouton « Avec l'IA » est masqué côté client. Réglages
+`iaAdresse`/`iaModele`/`iaCle` (admin, Réglages) avec défauts `CANAPE_IA_*` ; la clé ne quitte pas le serveur et
+`GET /api/admin/reglages` la rend (réservé aux admins).
+
 ## Lecture universelle
 
 1. **Direct** si le conteneur (MP4, M4V, MOV, WebM), la vidéo (H.264 8 bits SDR, VP9, AV1) et la piste audio

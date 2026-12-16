@@ -149,6 +149,12 @@ export interface Reglages {
   torrentsInscrits: boolean;
   /** Nombre maximal de comptes nés d'une inscription libre (au-delà : « Les inscriptions sont complètes »). */
   maxComptesInscrits: number;
+  /** Adresse du service d'IA (compatible OpenAI) pour la « recherche IA » ; vide : pas de recherche IA. */
+  iaAdresse: string;
+  /** Modèle d'IA à appeler. */
+  iaModele: string;
+  /** Clé du service d'IA (envoyée en `Bearer`, facultative). */
+  iaCle: string;
 }
 
 /** Ligne de `GET /api/admin/invitations`. */
