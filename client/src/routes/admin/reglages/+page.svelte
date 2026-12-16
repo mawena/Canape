@@ -13,9 +13,14 @@
   let maxInscrits = $state('');
   let erreurMax = $state<string | null>(null);
   let envoiInscription = $state(false);
+  let iaAdresse = $state('');
+  let iaModele = $state('');
+  let iaCle = $state('');
+  let erreurIa = $state<string | null>(null);
+  let envoiIa = $state(false);
 
   $effect(() => {
-    api.get<Reglages>('/api/admin/reglages').then((r) => { reglages = r; quota = formaterOctets(r.quotaDefautOctets); quotaInscrit = formaterOctets(r.quotaInscriptionOctets); maxInscrits = String(r.maxComptesInscrits); }, () => toast.erreur('Impossible de lire les réglages.'));
+    api.get<Reglages>('/api/admin/reglages').then((r) => { reglages = r; quota = formaterOctets(r.quotaDefautOctets); quotaInscrit = formaterOctets(r.quotaInscriptionOctets); maxInscrits = String(r.maxComptesInscrits); iaAdresse = r.iaAdresse; iaModele = r.iaModele; iaCle = r.iaCle; }, () => toast.erreur('Impossible de lire les réglages.'));
   });
 
   async function enregistrer(corps: Partial<Reglages>): Promise<boolean> {
@@ -52,6 +57,18 @@
       maxInscrits = String(reglages.maxComptesInscrits);
     }
     envoiInscription = false;
+  }
+
+  async function enregistrerIa(e: SubmitEvent): Promise<void> {
+    e.preventDefault();
+    erreurIa = null;
+    const adresse = iaAdresse.trim().replace(/\/+$/, '');
+    if (adresse && !/^https?:\/\/[^\s]+$/.test(adresse)) { erreurIa = 'Adresse illisible : elle doit commencer par http:// ou https://.'; return; }
+    envoiIa = true;
+    if (await enregistrer({ iaAdresse: adresse === '' ? '' : `${adresse}/`, iaModele: iaModele.trim(), iaCle: iaCle.trim() }) && reglages) {
+      iaAdresse = reglages.iaAdresse; iaModele = reglages.iaModele; iaCle = reglages.iaCle;
+    }
+    envoiIa = false;
   }
 </script>
 
@@ -92,10 +109,26 @@
       </form>
     </div>
   </Carte>
+  <Carte titre="Recherche assistée par IA" data-test="reglages-ia">
+    <form onsubmit={enregistrerIa}>
+      <p class="aide">
+        Facultatif. Avec un service compatible OpenAI (Venice, OpenRouter, Mistral, un modèle local…), la page
+        Recherche comprend une phrase vague, lance d'autres requêtes, dont des françaises, et classe les résultats.
+        Sans adresse, l'onglet « Avec l'IA » disparaît et la recherche normale reste.
+      </p>
+      <Champ libelle="Adresse du service" bind:value={iaAdresse} placeholder="https://api.exemple.com/v1/"
+        aide="L'adresse de base, jusqu'à /v1/. Le serveur y ajoute /chat/completions." erreur={erreurIa} data-test="ia-adresse" />
+      <Champ libelle="Modèle" bind:value={iaModele} placeholder="llama-3.3-70b"
+        aide="Nom exact du modèle attendu par le service." data-test="ia-modele" />
+      <Champ libelle="Clé" bind:value={iaCle} type="password" aide="Envoyée en clé Bearer. Laisse vide si le service n'en demande pas (modèle local)." data-test="ia-cle" />
+      <Bouton type="submit" chargement={envoiIa}>Enregistrer</Bouton>
+    </form>
+  </Carte>
 {/if}
 
 <style>
   .bloc { display: grid; gap: var(--espace-4, 1rem); }
   form { display: grid; gap: var(--espace-3); }
   .bascule { display: flex; gap: var(--espace-3); align-items: flex-start; }
+  .aide { color: var(--doux); max-width: 75ch; }
 </style>

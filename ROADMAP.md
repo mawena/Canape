@@ -44,3 +44,11 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Données personnelles : purger les sessions expirées (et leurs adresses IP), fixer la durée des journaux
 - [ ] Compte : suppression et export des données par l'utilisateur lui-même
 - [ ] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
+
+## Phase 33 — Recherche de films et séries (en cours)
+
+- [x] Sources publiques (APIBay, EZTV) relues et filtrées par le serveur, magnets reconstruits et revalidés, doublons retirés
+- [x] `GET /api/recherche` protégée (connexion, droit torrent, 30/min), page Recherche avec filtres film/série et langue
+- [x] Recherche assistée par IA facultative (phrase comprise, requêtes françaises, classement expliqué), repli sans IA
+- [x] Réglages admin de l'IA, variables `CANAPE_IA_*`, tests unitaires des sources et de l'IA
+- [ ] Essai réel sur « Doomsday » en VF, réglages de l'IA de production si Charles veut l'activer

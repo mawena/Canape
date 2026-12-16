@@ -33,6 +33,10 @@ même temps, chacun avec son volume. Les caméras et les micros circulent direct
 - Ajout d'un film par lien magnet ou fichier `.torrent` : téléchargement suivi, plus gros film et sous-titres choisis.
   **Transmission** (`transmission-daemon`, sur le serveur) télécharge tous les torrents, y compris ceux des trackers
   privés, et les partage ; WebTorrent (processus enfant) ne sert plus qu'en secours. Voir « Torrents et Transmission ».
+- Recherche de films et séries sur les sources publiques (The Pirate Bay via APIBay, EZTV) depuis la page Recherche, avec
+  un bouton « Ajouter » qui les envoie directement dans la galerie. Facultativement, une recherche assistée par IA
+  comprend une phrase vague, lance d'autres requêtes dont des françaises, et classe les résultats (voir « Recherche de
+  torrents »).
 - Sous-titres intégrés extraits à la demande ; choix de la langue et des sous-titres.
 
 **Séances et salle**
@@ -193,6 +197,10 @@ mot de passe oublié : `sudo canape admin reinitialiser <identifiant>`.
 **Ajouter un film** : dans une galerie, glisser-déposer le fichier. Le téléversement peut être mis en pause et repris. La
 fiche du film permet de le partager, de choisir les pistes et de le préparer à l'avance.
 
+**Chercher un film à ajouter** : page Recherche, tape un titre (ajoute « french » pour une VF) et « Ajouter » sur la
+bonne ligne. « Avec l'IA », si elle est configurée, accepte une phrase vague (« le film avec Sigourney Weaver où
+l'alien sort du ventre »), écrit elle-même les requêtes et explique ses choix.
+
 **Lancer une séance** : depuis l'accueil, toucher un film puis « Lancer » : la séance est créée et le lien est là (les réglages de date et d'invités sont dans « Plus d'options »). L'accueil montre d'abord la séance en cours ou la prochaine, les films à reprendre et les téléchargements en cours. Il suffit ensuite d'envoyer le lien de la séance aux invités (ou les
 inviter parmi les comptes). Chacun rejoint la salle, autorise sa caméra et son micro, et la lecture démarre pour tous.
 
@@ -251,6 +259,9 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_TORRENT_ENVOI_MAX` | `1M` | octets/s envoyés au plus |
 | `CANAPE_TORRENT_PARTAGE` | `0` | torrents publics : ratio de partage après la fin (`0` = retiré de Transmission dès la fin ; sinon gardé jusqu'au ratio, 24 h au plus) |
 | `CANAPE_TORRENT_PORT` | `0` | port d'écoute des pairs (`0` = au hasard ; un port fixe ouvert dans le pare-feu aide) |
+| `CANAPE_IA_ADRESSE` | vide | service d'IA compatible OpenAI pour la recherche assistée (vide : bouton « Avec l'IA » masqué) |
+| `CANAPE_IA_MODELE` | `llama-3.3-70b` | modèle demandé au service |
+| `CANAPE_IA_CLE` | vide | clé du service (Bearer, facultative) |
 | `CANAPE_TELEVERSEMENT_MAX` | `100G` | taille maximale d'un téléversement |
 | `CANAPE_QUOTA_DEFAUT` | `100G` | quota par défaut d'un compte |
 | `CANAPE_CACHE_MAX` | `20G` | taille maximale du cache |
@@ -295,6 +306,21 @@ sudo /opt/canape/actuelle/deploiement/installer-transmission.sh
 ```
 
 Détails, vérifications et ouverture du port dans le pare-feu : `docs/DEPLOIEMENT.md`.
+
+### Recherche de torrents
+
+La page **Recherche** interroge The Pirate Bay (API APIBay) et EZTV et présente les torrents trouvés (taille, sources
+actives, langue devinée dans le nom) ; « Ajouter » les envoie dans la galerie par le circuit normal. Le serveur ne fait
+jamais confiance aux sources : il ne garde que les empreintes hexadécimales de 40 caractères et les catégories vidéo,
+reconstruit lui-même les liens magnet avec des trackers publics, les revalide, dédoublonne et plafonne à 100 résultats.
+Connexion requise et même droit que l'ajout par torrent ; 30 recherches par minute et par compte.
+
+La **recherche assistée par IA** (bouton « Avec l'IA ») demande d'abord à un modèle de comprendre la phrase (titre,
+année, film ou série, doutes), puis de classer les résultats avec une raison ; le serveur garde le dernier mot (les
+identifiants inventés sont écartés, le reste est trié par sources actives). Sans adresse d'IA configurée, le bouton
+n'apparaît pas et la recherche normale suffit. Réglages dans l'administration, page Réglages, « Recherche assistée par
+IA » (`iaAdresse`, `iaModele`, `iaCle`, en variables `CANAPE_IA_ADRESSE`, `CANAPE_IA_MODELE`, `CANAPE_IA_CLE` par
+défaut) : un service compatible OpenAI (Venice, OpenRouter, Mistral, modèle local). La clé reste sur le serveur.
 
 ## Ligne de commande `canape`
 
