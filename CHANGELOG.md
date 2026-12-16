@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.20.0] — 2026-12-16
+
+### Ajouté
+
+- **Versions allégées** : une version préparée produit ensuite des versions plus légères (480p, 720p, 1080p),
+  seulement sous sa hauteur. Elles sont écrites une à une, à basse priorité, et jamais pendant une conversion
+  à la volée ou une préparation.
+- **Choix de la qualité** dans la lecture (barre du lecteur et commandes de la séance) : une qualité précise,
+  ou automatique — la plus légère prête sur un réseau faible, la meilleure sinon. Le choix est retenu par appareil.
+- L'administration liste les versions allégées de chaque film (état, progression, erreur).
+
+### Modifié
+
+- Le plan de lecture annonce les versions prêtes ; une qualité demandée mais non prête retombe sur la version
+  préparée, sans erreur pour le spectateur.
+
 ## [1.19.0] — 2026-12-16
 
 ### Ajouté

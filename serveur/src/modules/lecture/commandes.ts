@@ -102,6 +102,40 @@ export function argsPreparation(o: OptionsPreparation): string[] {
   return a;
 }
 
+export interface OptionsQualite {
+  entree: string;
+  sortie: string;
+  /** Hauteur visée (480, 720, 1080). */
+  hauteur: number;
+  /** Piste audio déjà en AAC dans l'entrée : recopiée. */
+  copieAudio: boolean;
+  audioIndex: number | null;
+  fils: number;
+}
+
+/**
+ * Version allégée d'une préparation : même image H.264, réduite à `hauteur` (proportions gardées, largeur paire),
+ * débit plus faible pour cette résolution. Le film n'a plus qu'une piste audio, remixée stéréo.
+ */
+export function argsQualite(o: OptionsQualite): string[] {
+  const a = [...COMMUN, '-i', o.entree, '-map', '0:0'];
+  if (o.audioIndex !== null) a.push('-map', `0:${o.audioIndex}`);
+  a.push(
+    '-vf', `scale=-2:${o.hauteur}:flags=bicubic`, '-c:v', 'libx264', '-preset', 'fast', '-profile:v', 'high', '-level', '4.1',
+    '-crf', '23', '-maxrate', DEBITS_QUALITE[o.hauteur] ?? '4M', '-bufsize', DEBITS_QUALITE[o.hauteur] ?? '4M',
+    '-threads', String(o.fils),
+  );
+  if (o.audioIndex !== null) {
+    if (o.copieAudio) a.push('-c:a', 'copy');
+    else a.push('-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-ar', '48000');
+  }
+  a.push('-sn', '-dn', '-movflags', '+faststart', '-f', 'mp4', '-y', o.sortie);
+  return a;
+}
+
+/** Débits maximaux par hauteur de sortie. */
+const DEBITS_QUALITE: Record<number, string> = { 480: '1M', 720: '2M', 1080: '4M' };
+
 export function argsSousTitres(entree: string, index: number, sortie: string): string[] {
   return ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', entree, '-map', `0:${index}`, '-f', 'webvtt', sortie];
 }

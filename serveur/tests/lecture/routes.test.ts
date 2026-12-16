@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { Analyse, PlanDeLecture } from '@canape/partage';
 import { creerAppTest, creerUtilisateur, get, requete, supprimer, post, type AppTest, type UtilisateurTest } from '../aides.ts';
@@ -130,6 +132,50 @@ describe('lecture : routes (sans ffmpeg)', () => {
     assert.equal((await post(t.app, `/api/films/${hevc}/preparations`, { pisteAudio: 9 }, proprio)).statusCode, 400);
     assert.equal((await supprimer(t.app, `/api/films/${hevc}/preparations/1`, proprio)).statusCode, 404);
     assert.deepEqual((await get(t.app, `/api/films/${hevc}/preparations`, proprio)).json(), []);
+  });
+
+  test('qualités : rien sans préparation prête, puis plan et fichiers servis', async () => {
+    const dossier = path.join(t.config.films, hevc, 'preparations');
+    mkdirSync(dossier, { recursive: true });
+    writeFileSync(path.join(dossier, '1.mp4'), contenu);
+    t.db.prepare(
+      "INSERT INTO preparations (film_id, piste_audio, etat, progression, fichier, cree_le) VALUES (?, 1, 'prete', 1, ?, '2026-01-01T00:00:00Z')",
+    ).run(hevc, `${hevc}/preparations/1.mp4`);
+
+    assert.equal((await post(t.app, `/api/films/${hevc}/qualites/1/1080p`, {}, autre)).statusCode, 404);
+    assert.equal((await post(t.app, `/api/films/${direct}/qualites/1/1080p`, {}, proprio)).statusCode, 409);
+    assert.equal((await post(t.app, `/api/films/${hevc}/qualites/1/abc`, {}, proprio)).statusCode, 400);
+    assert.equal((await post(t.app, `/api/films/${hevc}/qualites/1/480p`, {}, proprio)).statusCode, 201);
+    assert.equal((await post(t.app, `/api/films/${hevc}/qualites/1/480p`, {}, proprio)).statusCode, 200);
+    assert.equal((await post(t.app, `/api/films/${hevc}/qualites/1/720p`, {}, proprio)).statusCode, 201);
+    const lignes = (await get(t.app, `/api/films/${hevc}/qualites/1`, proprio)).json() as Array<{ qualite: string; etat: string }>;
+    assert.deepEqual(lignes.map((l) => l.qualite).sort(), ['480p', '720p']);
+
+    // Sans aucune version prête : la version préparée, et la liste annonce les deux en attente.
+    let plan = (await get(t.app, `/api/films/${hevc}/lecture`, proprio)).json() as PlanDeLecture;
+    assert.match(plan.url, /\/prepare\/1\.mp4$/);
+    assert.deepEqual(plan.qualites.map((q) => q.etat), ['attente', 'attente']);
+    assert.equal((await get(t.app, `/media/${hevc}/prepare/1-480p.mp4`, proprio)).statusCode, 404);
+
+    // 480p prête et servie ; une qualité demandée mais non prête retombe sur la version préparée.
+    writeFileSync(path.join(dossier, '1-480p.mp4'), contenu);
+    t.db.prepare("UPDATE preparations_qualites SET etat = 'prete', fichier = ? WHERE film_id = ? AND qualite = '480p'")
+      .run(`${hevc}/preparations/1-480p.mp4`, hevc);
+    plan = (await get(t.app, `/api/films/${hevc}/lecture`, proprio)).json() as PlanDeLecture;
+    assert.match(plan.url, /\/prepare\/1-480p\.mp4$/);
+    assert.equal(plan.raison, 'Version 480p, lue directement');
+    assert.equal(plan.qualites.find((q) => q.qualite === '480p')?.url, `/media/${hevc}/prepare/1-480p.mp4`);
+    assert.equal(plan.qualites.find((q) => q.qualite === '720p')?.url, null);
+    assert.match(((await get(t.app, `/api/films/${hevc}/lecture?qualite=720p`, proprio)).json() as PlanDeLecture).url, /\/prepare\/1\.mp4$/);
+    assert.match(((await get(t.app, `/api/films/${hevc}/lecture?qualite=480p`, proprio)).json() as PlanDeLecture).url, /1-480p\.mp4$/);
+    const r = await get(t.app, `/media/${hevc}/prepare/1-480p.mp4`, proprio);
+    assert.equal(r.statusCode, 200);
+    assert.deepEqual(r.rawPayload, contenu);
+
+    // Retirer la préparation emporte les versions allégées.
+    assert.equal((await supprimer(t.app, `/api/films/${hevc}/preparations/1`, proprio)).statusCode, 204);
+    assert.deepEqual((await get(t.app, `/api/films/${hevc}/qualites/1`, proprio)).json(), []);
+    assert.equal(existsSync(path.join(dossier, '1-480p.mp4')), false);
   });
 
   test('administration : réservée aux admins', async () => {

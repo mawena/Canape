@@ -5,7 +5,8 @@ import { availableParallelism, loadavg } from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
-  AUDIO_SANS, type Analyse, type EtatLectureAdmin, type PisteAudioAnalysee, type PlanDeLecture, type SousTitresPlan,
+  AUDIO_SANS, QUALITES, type Analyse, type ChoixQualite, type EtatLectureAdmin, type PisteAudioAnalysee, type PlanDeLecture,
+  type Qualite, type QualitePreparee, type SousTitresPlan,
 } from '@canape/partage';
 import { ErreurHttp, introuvable, requeteInvalide } from '../../commun/erreurs.ts';
 import type { FilmService } from '../../commun/services.ts';
@@ -14,12 +15,15 @@ import { GestionnaireConversions, type Cible } from './conversions.ts';
 import { libelleAudio, libelleSousTitres, libelleSousTitresPiste, numeroterDoublons, sdhEnClair } from './libelles.ts';
 import { servirFichier } from './media.ts';
 import { GestionnairePreparations } from './preparations.ts';
+import { GestionnaireQualites } from './qualites.ts';
 import { choisirPiste, decider } from './plan.ts';
+import { dimensionsCible } from './commandes.ts';
 import { extraireSousTitres } from './sous-titres.ts';
 
 export interface ServiceLecture {
   conversions: GestionnaireConversions;
   preparations: GestionnairePreparations;
+  qualites: GestionnaireQualites;
 }
 
 declare module 'fastify' {
@@ -74,13 +78,28 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   const journal = { info: (m: string) => app.log.info(m), warn: (m: string) => app.log.warn(m) };
   const conversions = new GestionnaireConversions(config, journal);
   const preparations = new GestionnairePreparations(app.db, config, conversions, (id) => app.mediatheque.obtenir(id), journal);
-  app.decorate('lecture', { conversions, preparations } satisfies ServiceLecture);
+  const qualites = new GestionnaireQualites(
+    app.db, config, conversions, (id) => app.mediatheque.obtenir(id), () => preparations.lignes().some((l) => l.etat === 'encours'), journal,
+  );
+  preparations.qualites = qualites;
+  app.decorate('lecture', { conversions, preparations, qualites } satisfies ServiceLecture);
 
   const cible = (film: FilmService, analyse: Analyse, piste: PisteAudioAnalysee | null, mode: 'copie' | 'conversion'): Cible => ({
     filmId: film.id, titre: film.titre, entree: film.cheminAbsolu, analyse, audio: piste, mode,
   });
 
   /** Cible HLS d'une requête `/media/:id/hls/:audio/…` (404 si le film se lit autrement). */
+  /** `?qualite=` : une qualité connue, sinon `auto`. */
+  function qualiteDemandee(brut: string | undefined): ChoixQualite {
+    return QUALITES.find((q) => q === brut) ?? 'auto';
+  }
+
+  /** Qualité à servir : celle demandée si elle est prête ; `auto` = la plus légère déjà prête. `null` : version complète. */
+  function qualiteServee(qualite: ChoixQualite, versions: QualitePreparee[]): Qualite | null {
+    if (qualite !== 'auto') return versions.find((x) => x.qualite === qualite && x.etat === 'prete') ? qualite : null;
+    return versions.find((v) => v.etat === 'prete')?.qualite ?? null;
+  }
+
   function cibleHls(req: FastifyRequest, id: string, audio: string): Cible {
     const film = filmVisible(app, req, id);
     const analyse = analyseDe(film);
@@ -104,7 +123,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   };
 
   // --- Plan de lecture ---------------------------------------------------------------------------------------------
-  app.get<{ Params: { id: string }; Querystring: { audio?: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { audio?: string; qualite?: string } }>(
     '/api/films/:id/lecture', { preHandler: app.exigerConnexion }, async (req) => {
       const film = filmVisible(app, req, req.params.id);
       const analyse = analyseDe(film);
@@ -114,10 +133,19 @@ const modulelecture: FastifyPluginAsync = async (app) => {
       const idAudio = piste?.index ?? -1;
       const prep = preparations.ligne(film.id, idAudio);
       const prete = preparations.cheminPrepare(film.id, idAudio) !== null;
+      const video = analyse.video!;
+      const hauteur = dimensionsCible(video.largeur, video.hauteur).hauteur;
+      const qualite = qualiteDemandee(req.query.qualite);
       let mode: PlanDeLecture['mode'];
       let url: string;
       let raison: string;
-      if (prete) {
+      const versions = prete ? qualites.attendues(film.id, idAudio, hauteur) : [];
+      const servie = qualiteServee(qualite, versions);
+      if (prete && servie) {
+        mode = 'direct';
+        url = `/media/${film.id}/prepare/${nomPiste(piste)}-${servie}.mp4`;
+        raison = `Version ${servie}, lue directement`;
+      } else if (prete) {
         mode = 'direct';
         url = `/media/${film.id}/prepare/${nomPiste(piste)}.mp4`;
         raison = 'Version préparée, lue directement';
@@ -156,6 +184,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
         mode, url, duree: analyse.duree,
         pistesAudio: analyse.audio.map((a) => ({ index: a.index, langue: a.langue, libelle: libelleAudio(a), canaux: a.canaux, parDefaut: a.parDefaut })),
         sousTitres: numeroterDoublons(sousTitres), raison, preparation: prep ? { etat: prep.etat, progression: prep.progression } : null,
+        qualites: versions.map((v) => ({ ...v, url: v.etat === 'prete' ? `/media/${film.id}/prepare/${nomPiste(piste)}-${v.qualite}.mp4` : null })),
       };
       if (images.length) plan.sousTitresImage = images;
       return plan;
@@ -170,10 +199,11 @@ const modulelecture: FastifyPluginAsync = async (app) => {
 
   app.get<{ Params: { id: string; fichier: string } }>('/media/:id/prepare/:fichier', { preHandler: sessionMedia }, async (req, reply) => {
     filmVisible(app, req, req.params.id);
-    const m = /^(-?\d+|sans)\.mp4$/.exec(req.params.fichier);
+    const m = /^(-?\d+|sans)(?:-(480p|720p|1080p))?\.mp4$/.exec(req.params.fichier);
     if (!m) throw introuvable();
     const audio = m[1] === AUDIO_SANS ? -1 : Number(m[1]);
-    const chemin = preparations.cheminPrepare(req.params.id, audio);
+    const qualite = QUALITES.find((q) => q === m[2]);
+    const chemin = qualite ? qualites.chemin(req.params.id, audio, qualite) : preparations.cheminPrepare(req.params.id, audio);
     if (!chemin) throw introuvable();
     return servirFichier(req, reply, chemin, { type: 'video/mp4' });
   });
@@ -263,6 +293,26 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   app.delete<{ Params: { id: string } }>('/api/films/:id/preparations', { preHandler: app.exigerConnexion }, supprimerPrep);
   app.delete<{ Params: { id: string; audio: string } }>('/api/films/:id/preparations/:audio', { preHandler: app.exigerConnexion }, supprimerPrep);
 
+  // --- Versions allégées -------------------------------------------------------------------------------------------
+  app.get<{ Params: { id: string; audio: string } }>('/api/films/:id/qualites/:audio', { preHandler: app.exigerConnexion }, async (req) => {
+    filmModifiable(app, req, req.params.id);
+    return qualites.lignes(req.params.id, numeroAudio(req.params.audio));
+  });
+
+  app.post<{ Params: { id: string; audio: string; qualite: string } }>(
+    '/api/films/:id/qualites/:audio/:qualite', { preHandler: app.exigerConnexion }, async (req, reply) => {
+      filmModifiable(app, req, req.params.id);
+      const audio = numeroAudio(req.params.audio);
+      const qualite = QUALITES.find((q) => q === req.params.qualite);
+      if (!qualite) throw requeteInvalide('Qualité inconnue.');
+      const prepare = preparations.ligne(req.params.id, audio);
+      if (prepare?.etat !== 'prete') throw new ErreurHttp(409, 'sans_preparation', "Il faut d'abord une version préparée.");
+      const avant = qualites.lignes(req.params.id, audio).find((l) => l.qualite === qualite);
+      const l = qualites.mettreEnFile(req.params.id, audio, qualite, true);
+      return reply.status(avant && avant.etat !== 'erreur' ? 200 : 201).send(l);
+    },
+  );
+
   // --- Administration ----------------------------------------------------------------------------------------------
   let cacheMesure = { t: 0, octets: 0 };
   app.get('/api/admin/lecture', { preHandler: app.exigerAdmin }, async (): Promise<EtatLectureAdmin> => {
@@ -270,6 +320,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
     return {
       conversionsALaVolee: conversions.lister(),
       preparations: preparations.lignes().map((l) => ({ ...l, titre: app.mediatheque.obtenir(l.filmId)?.titre ?? l.filmId })),
+      qualites: qualites.toutes().map((l) => ({ ...l, titre: app.mediatheque.obtenir(l.filmId)?.titre ?? l.filmId })),
       charge: { cpu1min: Math.round(loadavg()[0]! * 100) / 100, coeurs: availableParallelism() },
       cache: { octets: cacheMesure.octets, max: config.cacheMax },
     };
@@ -280,6 +331,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   app.addHook('onReady', async () => {
     conversions.demarrer();
     preparations.demarrer();
+    qualites.demarrer();
     app.mediatheque.surFilmSupprime((filmId) => {
       void (async () => {
         await conversions.arreterFilm(filmId);
@@ -317,7 +369,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   });
   app.addHook('onClose', async () => {
     for (const m of minuteurs) clearTimeout(m);
-    await Promise.all([conversions.arreterTout(), preparations.arreterTout()]);
+    await Promise.all([conversions.arreterTout(), preparations.arreterTout(), qualites.arreterTout()]);
   });
 };
 

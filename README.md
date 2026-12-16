@@ -30,6 +30,8 @@ même temps, chacun avec son volume. Les caméras et les micros circulent direct
 - Téléversement par morceaux (protocole tus) : pause, reprise, coupure de connexion sans tout recommencer.
 - Lecture de tous les formats sans conversion à la main : lecture directe quand c'est possible, sinon conversion du
   son, ou de l'image à la volée en HLS (HDR converti en SDR), et préparation à l'avance des films lourds.
+- Versions allégées 480p, 720p et 1080p tirées d'un film préparé, et choix de la qualité à la lecture (retenu par
+  appareil ; automatique selon la connexion).
 - Ajout d'un film par lien magnet ou fichier `.torrent` : téléchargement suivi, plus gros film et sous-titres choisis.
   **Transmission** (`transmission-daemon`, sur le serveur) télécharge tous les torrents, y compris ceux des trackers
   privés, et les partage ; WebTorrent (processus enfant) ne sert plus qu'en secours. Voir « Torrents et Transmission ».
@@ -268,6 +270,7 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_TRANSCODAGE_FILS` | moitié des cœurs (au moins 1) | fils de calcul de ffmpeg (1 à 256) |
 | `CANAPE_TRANSCODAGE_PRIORITE` | `10` | priorité `nice` de ffmpeg (0 à 19) |
 | `CANAPE_PREPARATION_AUTO` | `1` | préparer automatiquement les films qui ne se lisent pas directement |
+| `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle préparations et versions allégées automatiques attendent (10 min au plus) |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches et résumés) |
 | `CANAPE_ICE` | STUN public de Google | serveurs STUN/TURN donnés aux navigateurs (liste JSON) |
 | `CANAPE_TURN_URLS` | vide | URL du relais TURN, séparées par des virgules |
