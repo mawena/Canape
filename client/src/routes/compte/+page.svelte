@@ -58,7 +58,7 @@
   <meta name="description" content="Ton compte Canapé : profil, mot de passe, notifications, apparence et espace de stockage." />
 </svelte:head>
 
-<main>
+<div class="page-compte">
   <p class="retour"><a href="/">← Retour</a></p>
   <h1>Mon compte</h1>
   {#if !session.charge || (session.utilisateur && !compte)}
@@ -112,10 +112,10 @@
     <Bouton variante="discret" icone="deconnexion" onclick={() => session.deconnexion()}>Se déconnecter</Bouton>
   {/if}
   <div class="legal"><PiedLegal regles /></div>
-</main>
+</div>
 
 <style>
-  main { max-width: 640px; margin: 0 auto; display: grid; gap: var(--e-5); }
+  .page-compte { max-width: 640px; margin: 0 auto; display: grid; gap: var(--e-5); }
   h1 { font: 400 clamp(2.25rem, 5vw, 3rem) / 1.02 var(--titre); letter-spacing: -0.01em; }
   form { display: grid; gap: var(--e-4); }
   .ident { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-m); background: var(--s2); }

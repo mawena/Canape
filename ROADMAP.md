@@ -45,7 +45,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
 - [ ] Données personnelles : purger les sessions expirées (et leurs adresses IP), fixer la durée des journaux
 - [ ] Compte : suppression et export des données par l'utilisateur lui-même
-- [ ] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
+- [x] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
 
 ## Phase 33 — Recherche de films et séries (1.19.0)
 
@@ -56,6 +56,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Essai réel sur « Doomsday » en VF (VF trouvée et classée en tête ; les deux torrents 2008 ont été retirés
   faute de sources)
 - [ ] Lancer la VF trouvée quand une source se présente
+- [ ] Ajouter d'autres sources VF (demande de Charles, 16/12/2026)
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
 
 ## Phase 34 — Versions allégées (1.20.0)
