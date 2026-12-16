@@ -119,6 +119,7 @@ Sur le VPS : `/etc/canape/canape.conf` lu par systemd.
 | `CANAPE_TRANSCODAGE_FILS` | moitié des cœurs | fils ffmpeg pour une conversion |
 | `CANAPE_TRANSCODAGE_PRIORITE` | `10` | priorité `nice` des conversions (les autres sites passent avant) |
 | `CANAPE_PREPARATION_AUTO` | `1` | convertir à l'avance, quand le serveur est calme, les films qui ne peuvent pas être lus directement |
+| `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle les conversions d'avance attendent, 10 minutes au plus |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches, résumés) |
 | `CANAPE_ICE`, `CANAPE_TURN_URLS`, `CANAPE_TURN_SECRET` | STUN Google / vides | comme en 0.1 |
 | `CANAPE_TLS_CERT`, `CANAPE_TLS_CLE` | vides | HTTPS direct (sinon nginx) |
@@ -622,6 +623,12 @@ affichée) ; sans `iaAdresse`, `iaActive` est faux et le bouton « Avec l'IA » 
    la lecture passe en direct dessus. *Réalisé (1.0)* : préréglage `fast`, `nice 19`, préparations automatiques
    seulement quand la charge est sous 0,8 par cœur, suspendues pendant toute conversion à la volée ; fichiers dans
    `CANAPE_FILMS/<id>/preparations/<audio>.mp4`. Les adresses `/media/*` répondent 404 sans session.
+   *Réalisé (1.20)* : une version préparée produit en plus des versions plus légères, strictement sous sa
+   hauteur (480p, 720p, 1080p), une à la fois, `nice 19`, suspendues pendant toute conversion à la volée et
+   derrière toute préparation ; fichier `<audio>-<qualité>.mp4` à côté du préparé. Le plan annonce les versions
+   prêtes ; `?qualite=` en choisit une (retour au préparé si elle n'est pas prête, `auto` = la plus légère prête).
+   L'appareil retient la qualité choisie ; en `auto` sur un réseau faible (données réduites, 2G/3G) la plus
+   légère prête est servie, sinon la plus haute. Retirer la préparation emporte les versions allégées.
 5. Sous-titres texte intégrés extraits en WebVTT à la demande (cache) ; pistes image (PGS, VobSub) signalées comme
    non lisibles. Libellés : langue, « forcés », « sourds et malentendants » ; deux libellés identiques sont numérotés (« Français 1 », « Français 2 »).
    Chacun peut recaler ses sous-titres (« Plus tôt » / « Plus tard », pas de 0,5 s, ± 60 s) : seul le navigateur

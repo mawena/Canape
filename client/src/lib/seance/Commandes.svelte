@@ -138,6 +138,17 @@
                 {/if}
               </fieldset>
             {/if}
+            {#if salle.plan?.qualites.some((q) => q.etat === 'prete')}
+              <fieldset>
+                <legend>Qualité (rien que pour toi)</legend>
+                <label class="case"><input type="radio" name="qualite" checked={salle.prefs.qualite === 'auto'}
+                  onchange={() => salle.changerQualite('auto')} data-test="qualite-auto" /> Automatique (selon la connexion)</label>
+                {#each salle.plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}
+                  <label class="case"><input type="radio" name="qualite" checked={salle.prefs.qualite === q.qualite}
+                    onchange={() => salle.changerQualite(q.qualite)} data-test="qualite-{q.qualite}" /> {q.qualite}</label>
+                {/each}
+              </fieldset>
+            {/if}
             {#if salle.plan?.sousTitres.length}
               <fieldset>
                 <legend>Taille des sous-titres</legend>

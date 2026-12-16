@@ -54,6 +54,8 @@ export interface Config {
   transcodageFils: number;
   transcodagePriorite: number;
   preparationAuto: boolean;
+  /** Charge système maximale (charge moyenne par cœur) avant de lancer une version allégée (`CANAPE_QUALITES_CHARGE`, 0.8). */
+  qualitesCharge: number;
   /** Interne (essais) : durée de l'entracte entre deux films, en secondes (`CANAPE_ENTRACTE_SECONDES`, 300 par défaut). */
   entracteSecondes: number;
   tmdbCle: string;
@@ -273,6 +275,8 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
     transcodageFils: entier(v['CANAPE_TRANSCODAGE_FILS'], fils, 'CANAPE_TRANSCODAGE_FILS', 1, 256),
     transcodagePriorite: entier(v['CANAPE_TRANSCODAGE_PRIORITE'], 10, 'CANAPE_TRANSCODAGE_PRIORITE', 0, 19),
     preparationAuto: booleen(v['CANAPE_PREPARATION_AUTO'], true),
+    qualitesCharge: Number.isFinite(Number(v['CANAPE_QUALITES_CHARGE'])) && Number(v['CANAPE_QUALITES_CHARGE']) > 0
+      ? Number(v['CANAPE_QUALITES_CHARGE']) : 0.8,
     entracteSecondes: entier(v['CANAPE_ENTRACTE_SECONDES'], 300, 'CANAPE_ENTRACTE_SECONDES', 1, 3600),
     tmdbCle: v['CANAPE_TMDB_CLE'] || '',
     iaAdresse: v['CANAPE_IA_ADRESSE'] || '',

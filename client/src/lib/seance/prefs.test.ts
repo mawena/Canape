@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coinLePlusProche, coteChat, ecrirePrefs, lirePrefs, PREFS_DEFAUT } from './prefs.ts';
+import { coinLePlusProche, coteChat, ecrirePrefs, lirePrefs, PREFS_DEFAUT, qualiteValide } from './prefs.ts';
 
 test('préférences : valeurs par défaut, relecture, stockage cassé', () => {
   const mem = new Map<string, string>();
@@ -13,6 +13,17 @@ test('préférences : valeurs par défaut, relecture, stockage cassé', () => {
   assert.deepEqual(lirePrefs(stock), PREFS_DEFAUT);
   assert.deepEqual(lirePrefs({ getItem: () => { throw new Error('refusé'); } }), PREFS_DEFAUT);
   assert.deepEqual(lirePrefs(null), PREFS_DEFAUT);
+});
+
+test('qualité : seulement une valeur connue, sinon automatique', () => {
+  assert.equal(qualiteValide('720p'), '720p');
+  assert.equal(qualiteValide('auto'), 'auto');
+  assert.equal(qualiteValide('4k'), null);
+  assert.equal(qualiteValide(undefined), null);
+  const mem = new Map<string, string>();
+  const stock = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+  ecrirePrefs({ ...PREFS_DEFAUT, qualite: '480p' }, stock);
+  assert.equal(lirePrefs(stock).qualite, '480p');
 });
 
 test('aimantation aux coins, chat du côté opposé', () => {

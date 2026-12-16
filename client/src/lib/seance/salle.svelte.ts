@@ -2,10 +2,12 @@
 // Tout l'état réactif de la page vit ici (Svelte 5, runes) ; les composants ne font que l'afficher.
 import {
   EMOJIS, LIMITES_WS, estSoiree, filmEnCours, filmSuivant, tempsRestantEntracte,
-  type Emoji, type EtatApi, type FilmProgramme, type NoteSeance, type PlanDeLecture, type Seance, type Souvenir, type UtilisateurPublic,
+  type ChoixQualite, type Emoji, type EtatApi, type FilmProgramme, type NoteSeance, type PlanDeLecture, type Seance, type Souvenir,
+  type UtilisateurPublic,
 } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
 import { attacherLecture, chargerPlan } from '$lib/lecture/attacher.ts';
+import { appliquerQualite, connexionFaible, connexionReseau } from '$lib/lecture/qualite.ts';
 import { Appel, type EtatPair } from './appel.ts';
 import { etatSynchro, indexPisteTexte, phraseAttente, retiresAttente, texteAnnonce, type EtatSynchro } from './annonces.ts';
 import { ClientWs, urlWsSeance } from './client-ws.ts';
@@ -342,8 +344,9 @@ export class Salle {
     this.chargement = true;
     this.erreurPlan = null;
     try {
-      const plan = await chargerPlan(etat.filmId, etat.pisteAudio ?? -1);
+      const brut = await chargerPlan(etat.filmId, etat.pisteAudio ?? -1);
       if (jeton !== this.jetonPlan || !this.video) return;
+      const plan = appliquerQualite(brut, this.prefs.qualite, connexionFaible(connexionReseau()));
       this.plan = plan;
       this.sousTitres = choisirSousTitres(plan, this.prefs.sousTitres, etat.pisteAudio);
       this.moteur.surChargement();
@@ -700,6 +703,14 @@ export class Salle {
     this.prefs.sousTitres = decrireChoix(this.plan, cle);
     this.sauverPrefs();
     this.appliquerSousTitres();
+  }
+
+  /** Rien que pour moi : la version allégée servie, retenue pour les films suivants. */
+  changerQualite(qualite: ChoixQualite): void {
+    this.prefs.qualite = qualite;
+    this.sauverPrefs();
+    this.cleFilm = '';
+    void this.suivreFilm();
   }
 
   /** Rien que pour moi : `pas` positif = sous-titres plus tard, `null` = remise à zéro. */

@@ -23,6 +23,30 @@ export interface SousTitresPlan {
 
 export type EtatPreparation = 'attente' | 'encours' | 'prete' | 'erreur';
 
+/** Versions allégées, tirées d'une version préparée, du plus léger au plus lourd. */
+export const QUALITES = ['480p', '720p', '1080p'] as const;
+export type Qualite = (typeof QUALITES)[number];
+
+/** Hauteur visée par chaque qualité ; la largeur suit les proportions du film. */
+export const HAUTEURS_QUALITE: Record<Qualite, number> = { '480p': 480, '720p': 720, '1080p': 1080 };
+
+/** Version allégée d'un film, une par qualité. `url` n'est renseignée que si elle est prête. */
+export interface QualitePreparee {
+  qualite: Qualite;
+  etat: EtatPreparation;
+  progression: number;
+  taille: number | null;
+  url: string | null;
+}
+
+/** Qualité choisie par le spectateur : une qualité précise, ou `auto` (celle que la connexion permet). */
+export type ChoixQualite = Qualite | 'auto';
+
+/** Qualités allégées disponibles pour une préparation : celles strictement plus basses que la version préparée. */
+export function qualitesPour(hauteurPreparee: number): Qualite[] {
+  return QUALITES.filter((q) => HAUTEURS_QUALITE[q] < hauteurPreparee);
+}
+
 export interface ResumePreparation {
   etat: EtatPreparation;
   progression: number;
@@ -38,6 +62,8 @@ export interface PlanDeLecture {
   /** Pourquoi ce mode, en français (« Conversion du son seul », « Vidéo HEVC convertie »…). */
   raison: string;
   preparation: ResumePreparation | null;
+  /** Versions allégées de la version préparée, du plus léger au plus lourd (vide si le film se lit autrement). */
+  qualites: QualitePreparee[];
   /** Ajout : sous-titres image (PGS, VobSub) que le navigateur ne sait pas afficher. */
   sousTitresImage?: SousTitresIgnores[];
 }
@@ -78,6 +104,8 @@ export interface EtatLectureAdmin {
     preset?: string;
   }>;
   preparations: Preparation[];
+  /** Ajout : versions allégées (480p, 720p, 1080p) en file ou en cours. */
+  qualites: Array<QualitePreparee & { filmId: string; pisteAudio: number; titre: string; erreur: string | null }>;
   charge: { cpu1min: number; coeurs: number };
   cache: { octets: number; max: number };
 }

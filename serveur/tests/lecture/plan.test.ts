@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { Analyse, PisteVideoAnalysee } from '@canape/partage';
-import { argsHls, argsPreparation, dimensionsCible, filtreVideo, PRESETS, X264_HLS } from '../../src/modules/lecture/commandes.ts';
+import { qualitesPour, type Analyse, type PisteVideoAnalysee } from '@canape/partage';
+import { argsHls, argsPreparation, argsQualite, dimensionsCible, filtreVideo, PRESETS, X264_HLS } from '../../src/modules/lecture/commandes.ts';
 import { debutsSegmentsCopie, dureesDepuisDebuts, dureesFixes, listeDeLecture } from '../../src/modules/lecture/images-cles.ts';
 import { libelleAudio, libelleSousTitres, nomLangue, numeroterDoublons, sdhEnClair } from '../../src/modules/lecture/libelles.ts';
 import { analyserPlage } from '../../src/modules/lecture/media.ts';
@@ -168,6 +168,24 @@ describe('lecture : commandes ffmpeg', () => {
     const o = { entree: '/f.mkv', sortie: '/o.mp4', videoIndex: 0, audioIndex: 1, video: video(), fils: 2 };
     assert.match(argsPreparation({ ...o, copieVideo: false }).join(' '), /-crf 20.*-movflags \+faststart/);
     assert.match(argsPreparation({ ...o, copieVideo: true }).join(' '), /-c:v copy/);
+  });
+  test('version allégée : échelle à la hauteur, débit plafonné, audio recopié', () => {
+    const o = { entree: '/p/1.mp4', sortie: '/p/1-720p.mp4', hauteur: 720, copieAudio: true, audioIndex: 0, fils: 2 };
+    const s = argsQualite(o).join(' ');
+    assert.match(s, /-vf scale=-2:720:flags=bicubic/);
+    assert.match(s, /-maxrate 2M -bufsize 2M/);
+    assert.match(s, /-c:a copy/);
+    assert.match(s, /-movflags \+faststart/);
+    assert.match(s, /-map 0:0 -map 0:0/); // vidéo puis audio de l'entrée (le préparé n'a qu'une piste)
+    assert.match(argsQualite({ ...o, hauteur: 480 }).join(' '), /-maxrate 1M/);
+    assert.match(argsQualite({ ...o, hauteur: 1080, copieAudio: false }).join(' '), /-c:a aac -b:a 128k/);
+    assert.match(argsQualite({ ...o, audioIndex: null }).join(' '), /-map 0:0 -vf/);
+  });
+  test('qualités disponibles : strictement sous la hauteur préparée', () => {
+    assert.deepEqual(qualitesPour(2160), ['480p', '720p', '1080p']);
+    assert.deepEqual(qualitesPour(1080), ['480p', '720p']);
+    assert.deepEqual(qualitesPour(720), ['480p']);
+    assert.deepEqual(qualitesPour(480), []);
   });
 });
 

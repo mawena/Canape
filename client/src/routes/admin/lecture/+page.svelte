@@ -110,6 +110,25 @@
     {/if}
   </Carte>
 
+  <Carte titre="Versions allégées">
+    {#if etat.qualites.length === 0}
+      <EtatVide titre="Aucune version allégée" texte="Après une préparation terminée, le serveur en tire des versions 480p, 720p et 1080p pour les connexions modestes." icone="film" />
+    {:else}
+      <ul class="liste">
+        {#each etat.qualites as q (`${q.filmId}:${q.pisteAudio}:${q.qualite}`)}
+          <li>
+            <div class="ligne">
+              <strong>{q.titre}</strong>
+              <span class="doux">{q.qualite} · {nomPiste(q.pisteAudio)} · {TEXTE_ETAT[q.etat]}{#if q.etat === 'encours'} · {formatPourcent(q.progression)}{/if}{#if q.taille} · {formatOctets(q.taille)}{/if}</span>
+            </div>
+            {#if q.etat === 'encours'}<BarreProgression valeur={q.progression} libelle={`Version ${q.qualite} de ${q.titre}`} />{/if}
+            {#if q.erreur}<p class="erreur">{q.erreur}</p>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </Carte>
+
   <Carte titre="Le serveur">
     <p>Charge : {labelCharge}</p>
     <BarreProgression valeur={Math.min(1, charge)} libelle="Charge du processeur" />

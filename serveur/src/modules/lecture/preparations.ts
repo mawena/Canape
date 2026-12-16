@@ -7,9 +7,10 @@ import { maintenantIso } from '../../commun/identifiants.ts';
 import type { FilmService } from '../../commun/services.ts';
 import type { Config } from '../../config.ts';
 import type { Base } from '../../db/index.ts';
-import { argsPreparation } from './commandes.ts';
+import { argsPreparation, dimensionsCible } from './commandes.ts';
 import type { GestionnaireConversions } from './conversions.ts';
 import { Processus } from './processus.ts';
+import type { GestionnaireQualites } from './qualites.ts';
 
 interface Ligne {
   film_id: string;
@@ -31,8 +32,9 @@ export function versPreparation(l: Ligne): Preparation {
 }
 
 const nomAudio = (a: number) => (a < 0 ? AUDIO_SANS : String(a));
-/** Charge (par cœur) au-delà de laquelle une préparation qui n'a pas été demandée à la main attend. */
-const CHARGE_MAX = 0.8;
+// Charge (par cœur, `CANAPE_QUALITES_CHARGE`) au-delà de laquelle une préparation non demandée à la main
+// attend ; au-delà de PATIENCE_MS elle passe outre : une file qui n'avance jamais est pire.
+const PATIENCE_MS = 10 * 60 * 1000;
 
 export class GestionnairePreparations {
   private readonly db: Base;
@@ -55,6 +57,9 @@ export class GestionnairePreparations {
     this.film = film;
     this.journal = journal;
   }
+
+  /** Versions allégées, branchées par le module après construction (le même gestionnaire les tient). */
+  qualites: GestionnaireQualites | null = null;
 
   /** Reprise propre : ce qui était en cours au dernier arrêt repart de zéro. */
   demarrer(): void {
@@ -113,6 +118,7 @@ export class GestionnairePreparations {
     }
     this.db.prepare('DELETE FROM preparations WHERE film_id = ? AND piste_audio = ?').run(filmId, audio);
     this.manuelles.delete(`${filmId}:${audio}`);
+    await this.qualites?.oublier(filmId, audio);
     rmSync(path.join(this.config.films, filmId, 'preparations', `${nomAudio(audio)}.mp4`), { force: true });
   }
 
@@ -123,6 +129,7 @@ export class GestionnairePreparations {
       this.courante = null;
       await c.proc.arreter();
     }
+    await this.qualites?.oublier(filmId);
     rmSync(path.join(this.config.films, filmId, 'preparations'), { recursive: true, force: true });
   }
 
@@ -145,7 +152,8 @@ export class GestionnairePreparations {
     const suivante = this.db.prepare("SELECT * FROM preparations WHERE etat = 'attente' ORDER BY cree_le, piste_audio LIMIT 1").get() as Ligne | undefined;
     if (!suivante) return;
     const manuelle = this.manuelles.has(`${suivante.film_id}:${suivante.piste_audio}`);
-    if (!manuelle && loadavg()[0]! / availableParallelism() > CHARGE_MAX) return;
+    const patiente = Date.now() - Date.parse(suivante.cree_le) > PATIENCE_MS;
+    if (!manuelle && !patiente && loadavg()[0]! / availableParallelism() > this.config.qualitesCharge) return;
     this.demarrerUne(suivante);
   }
 
@@ -197,6 +205,7 @@ export class GestionnairePreparations {
         ).run(rel, statSync(finale).size, maintenantIso(), l.film_id, l.piste_audio);
         this.manuelles.delete(`${l.film_id}:${l.piste_audio}`);
         this.journal.info(`lecture : préparation de ${l.film_id} terminée`);
+        this.qualites?.proposer(l.film_id, l.piste_audio, dimensionsCible(v.largeur, v.hauteur).hauteur, true);
       } else {
         rmSync(sortie, { force: true });
         this.erreur(l, `La préparation a échoué : ${fin.erreur.split('\n').slice(-1)[0] || `code ${fin.code}`}`);
