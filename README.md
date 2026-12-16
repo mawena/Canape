@@ -262,6 +262,7 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_TORRENT_PARTAGE` | `0` | torrents publics : ratio de partage après la fin (`0` = retiré de Transmission dès la fin ; sinon gardé jusqu'au ratio, 24 h au plus) |
 | `CANAPE_TORRENT_PORT` | `0` | port d'écoute des pairs (`0` = au hasard ; un port fixe ouvert dans le pare-feu aide) |
 | `CANAPE_IA_ADRESSE` | vide | service d'IA compatible OpenAI pour la recherche assistée (vide : bouton « Avec l'IA » masqué) |
+| `CANAPE_TORZNAB_URL`, `CANAPE_TORZNAB_CLE` | vides | flux Torznab de Prowlarr ou Jackett (un par indexeur, séparés par des virgules) pour les sources francophones ; vide : source désactivée |
 | `CANAPE_IA_MODELE` | `llama-3.3-70b` | modèle demandé au service |
 | `CANAPE_IA_CLE` | vide | clé du service (Bearer, facultative) |
 | `CANAPE_TELEVERSEMENT_MAX` | `100G` | taille maximale d'un téléversement |

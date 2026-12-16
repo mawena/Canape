@@ -61,6 +61,9 @@ export interface Config {
   tmdbCle: string;
   /** Recherche IA : adresse de service compatible OpenAI (vide : recherche IA désactivée). */
   iaAdresse: string;
+  /** Source de recherche Torznab (Jackett, Prowlarr) : trackers francophones. Vide : désactivée (`CANAPE_TORZNAB_URL`, `CANAPE_TORZNAB_CLE`). */
+  torznabAdresse: string;
+  torznabCle: string;
   iaModele: string;
   iaCle: string;
   ice: ServeurIce[];
@@ -280,6 +283,8 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
     entracteSecondes: entier(v['CANAPE_ENTRACTE_SECONDES'], 300, 'CANAPE_ENTRACTE_SECONDES', 1, 3600),
     tmdbCle: v['CANAPE_TMDB_CLE'] || '',
     iaAdresse: v['CANAPE_IA_ADRESSE'] || '',
+    torznabAdresse: (v['CANAPE_TORZNAB_URL'] || '').trim(),
+    torznabCle: v['CANAPE_TORZNAB_CLE'] || '',
     iaModele: v['CANAPE_IA_MODELE'] || 'llama-3.3-70b',
     iaCle: v['CANAPE_IA_CLE'] || '',
     ice,

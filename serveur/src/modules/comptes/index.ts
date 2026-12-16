@@ -67,6 +67,16 @@ const moduleComptes: FastifyPluginAsync = async (app) => {
     app.log.warn(`Installation requise : ouvre ce lien pour créer le compte administrateur : ${lien}`);
   });
 
+  // Données personnelles : les sessions expirées (et leurs adresses IP) ne sont pas gardées.
+  const purgerSessions = (): void => { db.prepare('DELETE FROM sessions WHERE expire_le < ?').run(maintenantIso()); };
+  let purge: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    purgerSessions();
+    purge = setInterval(purgerSessions, 3_600_000);
+    purge.unref();
+  });
+  app.addHook('onClose', async () => { if (purge) clearInterval(purge); });
+
   // ---- État -------------------------------------------------------------------------------------------------
   app.get('/api/etat', async (req, reply): Promise<EtatApi> => {
     const u = app.utilisateurOptionnel(req, reply);
@@ -233,6 +243,53 @@ const moduleComptes: FastifyPluginAsync = async (app) => {
   app.get('/api/compte', { onRequest: app.exigerConnexion }, async (req): Promise<Compte> => {
     const l = ligneUtilisateur(db, req.utilisateur.id) as LigneUtilisateur;
     return utilisateurComplet(l, octetsParProprietaire(db).get(l.id) ?? 0);
+  });
+
+  // Export de toutes les données du compte (droit d'accès) : JSON téléchargeable, sans le mot de passe haché.
+  app.get('/api/compte/export', { onRequest: app.exigerConnexion }, async (req, reply) => {
+    const id = req.utilisateur.id;
+    const l = ligneUtilisateur(db, id) as LigneUtilisateur & { mot_de_passe?: string };
+    const { mot_de_passe: _mdp, ...profil } = l;
+    const lire = (sql: string): unknown[] => db.prepare(sql).all(id);
+    const donnees = {
+      exporteLe: maintenantIso(),
+      profil,
+      films: lire('SELECT * FROM films WHERE proprietaire_id = ?'),
+      progression: lire('SELECT * FROM progression WHERE utilisateur_id = ?'),
+      envies: lire('SELECT * FROM envies WHERE utilisateur_id = ?'),
+      messages: lire('SELECT * FROM messages WHERE utilisateur_id = ?'),
+      notes: lire('SELECT * FROM seances_notes WHERE utilisateur_id = ?'),
+      presences: lire('SELECT * FROM seances_presences WHERE utilisateur_id = ?'),
+      seancesAnimees: lire('SELECT * FROM seances WHERE hote_id = ?'),
+      sessions: lire('SELECT cree_le, expire_le, vu_le, agent, ip FROM sessions WHERE utilisateur_id = ?'),
+    };
+    return reply.header('Content-Type', 'application/json; charset=utf-8')
+      .header('Content-Disposition', 'attachment; filename="canape-mes-donnees.json"').send(JSON.stringify(donnees, null, 2));
+  });
+
+  // Suppression de son propre compte (droit à l'effacement) : mot de passe demandé, films et fichiers effacés.
+  app.delete<{ Body: { motDePasse?: string } }>('/api/compte', {
+    onRequest: app.exigerConnexion,
+    config: { rateLimit: { max: 5, timeWindow: '10 minutes' } },
+  }, async (req, reply) => {
+    const id = req.utilisateur.id;
+    const ligne = db.prepare('SELECT * FROM utilisateurs WHERE id = ?').get(id) as (LigneUtilisateur & { mot_de_passe: string }) | undefined;
+    if (!ligne) throw introuvable('Ce compte n’existe pas.');
+    const mdp = req.body?.motDePasse;
+    if (typeof mdp !== 'string' || !await verifierMotDePasse(ligne.mot_de_passe, mdp)) {
+      throw new ErreurHttp(403, 'mot_de_passe_incorrect', 'Mot de passe incorrect.');
+    }
+    const films = transaction(db, () => {
+      if (ligne.role === 'admin' && administrateursActifsAutres(db, id) === 0) {
+        throw conflit('dernier_admin', 'Tu es le dernier administrateur : nomme-en un autre avant de supprimer ton compte.');
+      }
+      const f = (db.prepare('SELECT id FROM films WHERE proprietaire_id = ?').all(id) as Array<{ id: string }>).map((x) => x.id);
+      db.prepare('DELETE FROM utilisateurs WHERE id = ?').run(id);
+      return f;
+    });
+    await Promise.all(films.map((f) => rm(path.join(config.films, f), { recursive: true, force: true }).catch(() => undefined)));
+    supprimerSession(req, reply);
+    return reply.status(204).send();
   });
 
   app.patch<{ Body: { prenom?: string; couleur?: string; motDePasse?: { actuel: string; nouveau: string } } }>('/api/compte', {

@@ -25,6 +25,23 @@
     }, () => undefined);
   });
 
+  let mdpSuppression = $state('');
+  let erreurSuppression = $state<string | null>(null);
+  let envoiSuppression = $state(false);
+  let confirmerSuppression = $state(false);
+
+  async function supprimerCompte(e: SubmitEvent): Promise<void> {
+    e.preventDefault();
+    erreurSuppression = null;
+    envoiSuppression = true;
+    try {
+      await api.supprimer('/api/compte', { corps: { motDePasse: mdpSuppression } });
+      window.location.assign('/connexion');
+    } catch (x) {
+      erreurSuppression = x instanceof ErreurApi ? x.message : 'Impossible de supprimer le compte.';
+    } finally { envoiSuppression = false; }
+  }
+
   const aide = $derived(nouveau ? aideMotDePasse(nouveau) : null);
 
   async function enregistrerProfil(corps: { prenom?: string; couleur?: string }): Promise<void> {
@@ -58,7 +75,7 @@
   <meta name="description" content="Ton compte Canapé : profil, mot de passe, notifications, apparence et espace de stockage." />
 </svelte:head>
 
-<main>
+<div class="page-compte">
   <p class="retour"><a href="/">← Retour</a></p>
   <h1>Mon compte</h1>
   {#if !session.charge || (session.utilisateur && !compte)}
@@ -109,13 +126,31 @@
       {#if !compte.peutTeleverser}<p class="doux">Tu ne peux pas ajouter de films pour le moment.</p>{/if}
     </Carte>
 
+    <Carte titre="Mes données">
+      <p class="doux">Télécharge tout ce que Canapé garde sur toi (profil, films, progression, messages, connexions) dans un fichier JSON.</p>
+      <p><a class="lien-export" href="/api/compte/export" download>Télécharger mes données</a></p>
+      <h3>Supprimer mon compte</h3>
+      <p class="doux">Efface définitivement ton compte, tes films et leurs fichiers. Cette action est irréversible.</p>
+      {#if !confirmerSuppression}
+        <Bouton variante="danger" onclick={() => { confirmerSuppression = true; }}>Supprimer mon compte…</Bouton>
+      {:else}
+        <form onsubmit={supprimerCompte}>
+          <Champ libelle="Ton mot de passe pour confirmer" type="password" autocomplete="current-password" bind:value={mdpSuppression} erreur={erreurSuppression} />
+          <div class="actions-suppression">
+            <Bouton type="submit" variante="danger" chargement={envoiSuppression} disabled={!mdpSuppression}>Supprimer définitivement</Bouton>
+            <Bouton variante="discret" onclick={() => { confirmerSuppression = false; mdpSuppression = ''; erreurSuppression = null; }}>Annuler</Bouton>
+          </div>
+        </form>
+      {/if}
+    </Carte>
+
     <Bouton variante="discret" icone="deconnexion" onclick={() => session.deconnexion()}>Se déconnecter</Bouton>
   {/if}
   <div class="legal"><PiedLegal regles /></div>
-</main>
+</div>
 
 <style>
-  main { max-width: 640px; margin: 0 auto; display: grid; gap: var(--e-5); }
+  .page-compte { max-width: 640px; margin: 0 auto; display: grid; gap: var(--e-5); }
   h1 { font: 400 clamp(2.25rem, 5vw, 3rem) / 1.02 var(--titre); letter-spacing: -0.01em; }
   form { display: grid; gap: var(--e-4); }
   .ident { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-m); background: var(--s2); }
@@ -129,5 +164,8 @@
   .couleurs { display: flex; flex-wrap: wrap; gap: var(--e-2); }
   .couleur { background: none; border: 2px solid transparent; border-radius: 50%; padding: 3px; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .couleur.choisie { border-color: var(--texte); }
+  .lien-export { color: var(--texte); font-weight: 600; }
+  h3 { font-size: 1rem; margin: var(--e-5) 0 var(--e-2); }
+  .actions-suppression { display: flex; flex-wrap: wrap; gap: var(--e-3); }
   .legal { border-top: 1px solid var(--bord); padding-top: var(--e-3); margin-top: var(--e-4); }
 </style>

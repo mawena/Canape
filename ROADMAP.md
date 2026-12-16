@@ -28,6 +28,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.17.1 — logo « la séance » (phase 30)
 - [x] 1.19.0 — recherche de films et séries, avec ou sans IA (phase 33)
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
+- [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -43,9 +44,9 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
 - [ ] Essais Transmission : de temps en temps, un téléchargement n'atteint jamais « terminé » en 40 s — à examiner
 - [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
-- [ ] Données personnelles : purger les sessions expirées (et leurs adresses IP), fixer la durée des journaux
-- [ ] Compte : suppression et export des données par l'utilisateur lui-même
-- [ ] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
+- [x] Données personnelles : sessions expirées purgées toutes les heures ; journaux limités à 30 jours (`deploiement/journald-canape.conf`, à installer par root)
+- [x] Compte : export JSON et suppression par l utilisateur lui-même (page compte)
+- [x] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
 
 ## Phase 33 — Recherche de films et séries (1.19.0)
 
@@ -55,5 +56,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Réglages admin de l'IA, variables `CANAPE_IA_*`, tests unitaires des sources et de l'IA
 - [x] Essai réel sur « Doomsday » en VF (VF trouvée et classée en tête ; les deux torrents 2008 ont été retirés
   faute de sources)
-- [ ] Lancer la VF trouvée quand une source se présente
+- [ ] Lancer la VF quand une source se présente (le WEB-DL « complet » du 16/12 était en fait la bande-annonce,
+  5 min ; supprimé, vraie recherche relancée le soir du 17/12)
+- [x] Source Torznab (Jackett/Prowlarr) prête dans la recherche : `CANAPE_TORZNAB_URL` + `CANAPE_TORZNAB_CLE`, inactive par défaut
+- [ ] Déployer Prowlarr (docker, avec indexeurs francophones) et renseigner `CANAPE_TORZNAB_URL` : aucun n existe aujourd hui (accord de Charles : touche docker)
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
