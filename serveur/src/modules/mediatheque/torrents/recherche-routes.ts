@@ -6,7 +6,7 @@ import { interdit, requeteInvalide } from '../../../commun/erreurs.ts';
 import { lireReglages } from '../../comptes/service.ts';
 import { classerParIa, interpreter, type ConfigIa } from './ia.ts';
 import {
-  adresseApibay, adresseEztv, chercherBrut, classer, dedoublonner, lireApibay, lireEztv, SOURCES,
+  adresseApibay, adresseEztv, adresseTorznab, chercherBrut, chercherXml, lireTorznab, classer, dedoublonner, lireApibay, lireEztv, SOURCES,
   verifierMagnet, type ResultatRecherche as ResultatBrut, type SourceNom,
 } from './recherche.ts';
 import type { Torrents } from './service.ts';
@@ -23,7 +23,13 @@ function configIa(app: FastifyInstance): ConfigIa | null {
 }
 
 /** Une requête sur une source, en parallèle des autres. `null` : la source n'a pas répondu. */
-async function interrogerUn(requete: string, source: SourceNom, type: 'film' | 'serie' | undefined): Promise<ResultatBrut[] | null> {
+async function interrogerUn(requete: string, source: SourceNom, type: 'film' | 'serie' | undefined, torznab: { adresse: string; cle: string }): Promise<ResultatBrut[] | null> {
+  if (source === 'torznab') {
+    let url: URL;
+    try { url = adresseTorznab(torznab.adresse, torznab.cle, requete, type); } catch { return null; }
+    const xml = await chercherXml(url);
+    return xml === null ? null : lireTorznab(xml);
+  }
   if (source === 'eztv') {
     const brut = await chercherBrut(adresseEztv(requete));
     return brut === null ? null : lireEztv(brut);
@@ -34,10 +40,10 @@ async function interrogerUn(requete: string, source: SourceNom, type: 'film' | '
 }
 
 /** Interroge toutes les requêtes sur toutes les sources ; réunit les lignes et les sources muettes. */
-async function interroger(requetes: string[], sources: SourceNom[], type: 'film' | 'serie' | undefined): Promise<{
+async function interroger(requetes: string[], sources: SourceNom[], type: 'film' | 'serie' | undefined, torznab: { adresse: string; cle: string }): Promise<{
   resultats: ResultatBrut[]; enPanne: string[];
 }> {
-  const taches = requetes.flatMap((requete) => sources.map((source) => ({ source, p: interrogerUn(requete, source, type) })));
+  const taches = requetes.flatMap((requete) => sources.map((source) => ({ source, p: interrogerUn(requete, source, type, torznab) })));
   const faits = await Promise.all(taches.map((t) => t.p));
   const lignes: ResultatBrut[] = [];
   const enPanne = new Set<SourceNom>();
@@ -64,6 +70,8 @@ export function installerRoutesRecherche(app: FastifyInstance, torrents: Torrent
     const version = q.version === 'vf' || q.version === 'vostfr' ? q.version : 'peu importe';
     const ia = configIa(app);
     const sources: SourceNom[] = type === 'film' ? ['apibay'] : type === 'serie' ? ['eztv'] : ['apibay', 'eztv'];
+    const torznab = { adresse: app.config.torznabAdresse, cle: app.config.torznabCle };
+    if (torznab.adresse) sources.push('torznab');
     const reponse: ReponseRecherche = {
       resultats: [], sources: sources.map((s) => ({ nom: s, libelle: SOURCES[s].libelle })), enPanne: [], iaActive: ia !== null,
     };
@@ -82,7 +90,7 @@ export function installerRoutesRecherche(app: FastifyInstance, torrents: Torrent
       }
     }
 
-    const { resultats, enPanne } = await interroger(requetes, sources, type);
+    const { resultats, enPanne } = await interroger(requetes, sources, type, torznab);
     reponse.enPanne = enPanne;
     let gardes = dedoublonner(resultats).filter((r) => verifierMagnet(r.magnet) !== null);
     if (fr) gardes = gardes.filter((r) => r.langue !== 'inconnue');

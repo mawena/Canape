@@ -22,6 +22,11 @@ export const SOURCES: Record<SourceNom, { libelle: string; adresses: string[]; c
     adresses: ['https://eztvx.to/api/get-torrents'],
     catégories: [],
   },
+  torznab: {
+    libelle: 'Torznab (Jackett / Prowlarr)',
+    adresses: [],
+    catégories: [2000, 5000],
+  },
 };
 
 /** Réponse brute d'APIBay : `info_hash` en hexadécimal, `size` en octets sous forme de chaîne. */
@@ -86,6 +91,27 @@ export function adresseEztv(requete: string, tour = 1): URL {
 }
 
 // ----- Lecture des réponses -----
+
+/** Adresse de recherche Torznab (`base` : flux du indexeur, ex. `…/api/v2.0/indexers/all/results/torznab/api`). */
+export function adresseTorznab(base: string, cle: string, requete: string, type?: 'film' | 'serie'): URL {
+  const u = new URL(base);
+  u.searchParams.set('apikey', cle);
+  u.searchParams.set('t', type === 'serie' ? 'tvsearch' : type === 'film' ? 'movie' : 'search');
+  u.searchParams.set('q', requete);
+  u.searchParams.set('cat', type === 'serie' ? '5000' : type === 'film' ? '2000' : '2000,5000');
+  return u;
+}
+
+/** Réponse texte (XML) d'une source Torznab, bornée en taille et en durée. `null` : pas de réponse utile. */
+export async function chercherXml(url: URL): Promise<string | null> {
+  let r: Response;
+  try {
+    r = await fetch(url, { headers: { Accept: 'application/xml', 'User-Agent': 'Canape (recherche de films)' }, signal: AbortSignal.timeout(20_000) });
+  } catch { return null; }
+  if (!r.ok) return null;
+  const t = await r.text().catch(() => '');
+  return t && t.length <= 4_000_000 && /<rss[\s>]/.test(t) ? t : null;
+}
 
 /** Réponse JSON d'une source, bornée en taille et en durée. `null` si le serveur ne répond pas utilement. */
 export async function chercherBrut(url: URL): Promise<unknown | null> {
@@ -152,7 +178,39 @@ export function lireEztv(brut: unknown): ResultatRecherche[] {
   return sortie;
 }
 
-export const LECTURES: Record<SourceNom, (brut: unknown) => ResultatRecherche[]> = { apibay: lireApibay, eztv: lireEztv };
+const decoderXml = (s: string): string => s
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/** Lignes d'un flux Torznab : seul le hash (attribut `infohash` ou lien magnet) est retenu, le lien est reconstruit. */
+export function lireTorznab(xml: string): ResultatRecherche[] {
+  const sortie: ResultatRecherche[] = [];
+  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const attr = (nom: string): string => {
+      const m = new RegExp(`<torznab:attr\\s+name="${nom}"\\s+value="([^"]*)"`).exec(item!);
+      return m ? decoderXml(m[1]!) : '';
+    };
+    const balise = (nom: string): string => {
+      const m = new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`).exec(item!);
+      return m ? decoderXml(m[1]!.trim()) : '';
+    };
+    const hash = (attr('infohash') || /btih:([0-9a-fA-F]{40})/.exec(attr('magneturl') + balise('link'))?.[1] || '').toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(hash)) continue;
+    const nom = nettoyerNom(balise('title'));
+    if (!nom || !estProbablementVideo(nom)) continue;
+    const seeders = entier(attr('seeders'));
+    const date = Date.parse(balise('pubDate'));
+    sortie.push({
+      id: `torznab:${hash}`, source: 'torznab', nom, taille: entier(attr('size') || balise('size')), seeders,
+      leechers: Math.max(0, entier(attr('peers')) - seeders), date: Number.isNaN(date) ? null : new Date(date).toISOString(),
+      catégorie: /^5/.test(attr('category')) ? 'Série' : 'Film', langue: langueDe(nom), magnet: magnetDe(`torznab:${hash}`, hash, nom), imdb: attr('imdbid').replace(/^tt/, '') || null,
+    });
+  }
+  return sortie;
+}
+
+export const LECTURES: Record<SourceNom, (brut: unknown) => ResultatRecherche[]> = {
+  apibay: lireApibay, eztv: lireEztv, torznab: (brut) => (typeof brut === 'string' ? lireTorznab(brut) : []),
+};
 
 /** Lien magnet reconstruit (trackers publics standards TPB/EZTV, retirés ensuite par `securiserMagnet`). */
 const TRACKERS_PUBLICS = [

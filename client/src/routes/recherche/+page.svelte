@@ -140,7 +140,7 @@
     <p class="compte">{resultats.length} résultat{resultats.length > 1 ? 's' : ''}{#if avecIa && reponse.bilan}, du plus pertinent au moins bon{/if}</p>
     <Liste libelle="Torrents trouvés">
       {#each resultats as r (r.id)}
-        <LigneListe titre={r.nom} detail={`${formaterTaille(r.taille)} · ${r.seeders} source${r.seeders > 1 ? 's' : ''} · ${r.catégorie} · ${r.source === 'eztv' ? 'EZTV' : 'The Pirate Bay'}${r.date ? ` · ${new Date(r.date).toLocaleDateString('fr')}` : ''}`}>
+        <LigneListe titre={r.nom} detail={`${formaterTaille(r.taille)} · ${r.seeders} source${r.seeders > 1 ? 's' : ''} · ${r.catégorie} · ${r.source === 'eztv' ? 'EZTV' : r.source === 'torznab' ? 'Torznab' : 'The Pirate Bay'}${r.date ? ` · ${new Date(r.date).toLocaleDateString('fr')}` : ''}`}>
           {#snippet debut()}
             <Badge ton={r.langue === 'vf' ? 'ok' : r.langue === 'inconnue' ? 'neutre' : 'alerte'}>{LANGUES[r.langue as LangueRecherche]}</Badge>
           {/snippet}

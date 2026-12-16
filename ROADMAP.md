@@ -56,7 +56,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Essai réel sur « Doomsday » en VF (VF trouvée et classée en tête ; les deux torrents 2008 ont été retirés
   faute de sources)
 - [ ] Lancer la VF trouvée quand une source se présente
-- [ ] Ajouter d'autres sources VF (demande de Charles, 16/12/2026)
+- [x] Source Torznab (Jackett/Prowlarr) prête dans la recherche : `CANAPE_TORZNAB_URL` + `CANAPE_TORZNAB_CLE`, inactive par défaut
+- [ ] Déployer Prowlarr (docker, avec indexeurs francophones) et renseigner `CANAPE_TORZNAB_URL` : aucun n existe aujourd hui (accord de Charles : touche docker)
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
 
 ## Phase 34 — Versions allégées (1.20.0)

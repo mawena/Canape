@@ -98,7 +98,7 @@ export const INTERVALLE_SUIVI_TORRENTS = 2000;
 // ----- Recherche de torrents (phase 33) -----
 
 /** Source publique interrogée : The Pirate Bay (APIBay) ou EZTV (séries). */
-export type SourceRecherche = 'apibay' | 'eztv';
+export type SourceRecherche = 'apibay' | 'eztv' | 'torznab';
 
 /** Langue devinée dans le nom d'un torrent : simple tri, sans garantie. */
 export type LangueRecherche = 'vf' | 'vostfr' | 'multi' | 'inconnue';
