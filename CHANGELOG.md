@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.21.0] — 2026-12-16
+
+### Ajouté
+
+- **Source de recherche Torznab** (Prowlarr, Jackett) pour trouver des versions françaises : une adresse par indexeur
+  dans `CANAPE_TORZNAB_URL` (séparées par des virgules) et la clé dans `CANAPE_TORZNAB_CLE`. Les liens sans hash sont
+  résolus en magnet, uniquement vers l'adresse de l'indexeur. Désactivée par défaut.
+- **Mes données** (page compte) : export JSON de tout ce que Canapé garde sur toi, et suppression de ton compte
+  (mot de passe demandé, films et fichiers effacés ; le dernier administrateur ne peut pas partir).
+- Sessions expirées (et leurs adresses IP) purgées toutes les heures ; durée des journaux fixée à 30 jours
+  (`deploiement/journald-canape.conf`).
+
+### Corrigé
+
+- Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte.
+
 ## [1.20.0] — 2026-12-16
 
 ### Ajouté

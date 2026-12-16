@@ -28,6 +28,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.17.1 — logo « la séance » (phase 30)
 - [x] 1.19.0 — recherche de films et séries, avec ou sans IA (phase 33)
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
+- [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
