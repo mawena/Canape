@@ -181,9 +181,11 @@ export function lireEztv(brut: unknown): ResultatRecherche[] {
 const decoderXml = (s: string): string => s
   .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
-/** Lignes d'un flux Torznab : seul le hash (attribut `infohash` ou lien magnet) est retenu, le lien est reconstruit. */
-export function lireTorznab(xml: string): ResultatRecherche[] {
-  const sortie: ResultatRecherche[] = [];
+/** Un élément du flux Torznab, avant résolution : le hash vient de l'attribut `infohash`, d'un magnet, ou plus tard du lien. */
+interface LigneTorznab { res: ResultatRecherche | null; lien: string; nom: string; base: Omit<ResultatRecherche, 'id' | 'magnet' | 'nom'> }
+
+function extraireTorznab(xml: string): LigneTorznab[] {
+  const sortie: LigneTorznab[] = [];
   for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const attr = (nom: string): string => {
       const m = new RegExp(`<torznab:attr\\s+name="${nom}"\\s+value="([^"]*)"`).exec(item!);
@@ -193,19 +195,44 @@ export function lireTorznab(xml: string): ResultatRecherche[] {
       const m = new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`).exec(item!);
       return m ? decoderXml(m[1]!.trim()) : '';
     };
-    const hash = (attr('infohash') || /btih:([0-9a-fA-F]{40})/.exec(attr('magneturl') + balise('link'))?.[1] || '').toLowerCase();
-    if (!/^[0-9a-f]{40}$/.test(hash)) continue;
     const nom = nettoyerNom(balise('title'));
     if (!nom || !estProbablementVideo(nom)) continue;
     const seeders = entier(attr('seeders'));
     const date = Date.parse(balise('pubDate'));
-    sortie.push({
-      id: `torznab:${hash}`, source: 'torznab', nom, taille: entier(attr('size') || balise('size')), seeders,
+    const base = {
+      source: 'torznab' as const, taille: entier(attr('size') || balise('size')), seeders,
       leechers: Math.max(0, entier(attr('peers')) - seeders), date: Number.isNaN(date) ? null : new Date(date).toISOString(),
-      catégorie: /^5/.test(attr('category')) ? 'Série' : 'Film', langue: langueDe(nom), magnet: magnetDe(`torznab:${hash}`, hash, nom), imdb: attr('imdbid').replace(/^tt/, '') || null,
-    });
+      catégorie: /^5/.test(attr('category')) ? 'Série' : 'Film', langue: langueDe(nom), imdb: attr('imdbid').replace(/^tt/, '') || null,
+    };
+    const lien = balise('link');
+    const hash = (attr('infohash') || /btih:([0-9a-fA-F]{40})/.exec(attr('magneturl') + lien)?.[1] || '').toLowerCase();
+    sortie.push({ res: /^[0-9a-f]{40}$/.test(hash) ? { ...base, id: `torznab:${hash}`, nom, magnet: magnetDe('', hash, nom) } : null, lien, nom, base });
   }
   return sortie;
+}
+
+/** Lignes d'un flux Torznab portant déjà leur hash (sans appel réseau). */
+export function lireTorznab(xml: string): ResultatRecherche[] {
+  return extraireTorznab(xml).flatMap((l) => (l.res ? [l.res] : []));
+}
+
+/**
+ * Comme `lireTorznab`, mais résout aussi les éléments sans hash (trackers francophones) : le lien de Prowlarr redirige
+ * vers un magnet, dont on ne lit que le hash. Seuls les liens de la même origine que l'indexeur sont suivis ; au plus
+ * `max` éléments, les mieux fournis d'abord.
+ */
+export async function lireTorznabResolu(xml: string, origine: string, max = 30): Promise<ResultatRecherche[]> {
+  const lignes = extraireTorznab(xml);
+  const aResoudre = lignes.filter((l) => !l.res && l.lien.startsWith(`${origine}/`))
+    .sort((x, y) => y.base.seeders - x.base.seeders).slice(0, max);
+  await Promise.all(aResoudre.map(async (l) => {
+    try {
+      const r = await fetch(l.lien, { redirect: 'manual', signal: AbortSignal.timeout(8_000) });
+      const hash = (/btih:([0-9a-fA-F]{40})/.exec(r.headers.get('location') ?? '')?.[1] ?? '').toLowerCase();
+      if (hash) l.res = { ...l.base, id: `torznab:${hash}`, nom: l.nom, magnet: magnetDe('', hash, l.nom) };
+    } catch { /* lien muet : l'élément est simplement écarté */ }
+  }));
+  return lignes.flatMap((l) => (l.res ? [l.res] : []));
 }
 
 export const LECTURES: Record<SourceNom, (brut: unknown) => ResultatRecherche[]> = {

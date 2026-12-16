@@ -6,7 +6,7 @@ import { interdit, requeteInvalide } from '../../../commun/erreurs.ts';
 import { lireReglages } from '../../comptes/service.ts';
 import { classerParIa, interpreter, type ConfigIa } from './ia.ts';
 import {
-  adresseApibay, adresseEztv, adresseTorznab, chercherBrut, chercherXml, lireTorznab, classer, dedoublonner, lireApibay, lireEztv, SOURCES,
+  adresseApibay, adresseEztv, adresseTorznab, chercherBrut, chercherXml, lireTorznabResolu, classer, dedoublonner, lireApibay, lireEztv, SOURCES,
   verifierMagnet, type ResultatRecherche as ResultatBrut, type SourceNom,
 } from './recherche.ts';
 import type { Torrents } from './service.ts';
@@ -25,10 +25,15 @@ function configIa(app: FastifyInstance): ConfigIa | null {
 /** Une requête sur une source, en parallèle des autres. `null` : la source n'a pas répondu. */
 async function interrogerUn(requete: string, source: SourceNom, type: 'film' | 'serie' | undefined, torznab: { adresse: string; cle: string }): Promise<ResultatBrut[] | null> {
   if (source === 'torznab') {
-    let url: URL;
-    try { url = adresseTorznab(torznab.adresse, torznab.cle, requete, type); } catch { return null; }
-    const xml = await chercherXml(url);
-    return xml === null ? null : lireTorznab(xml);
+    // Une adresse par indexeur (Prowlarr ne propose pas de flux unique), séparées par des virgules.
+    const flux = await Promise.all(torznab.adresse.split(',').map((a) => a.trim()).filter(Boolean).map(async (a) => {
+      try {
+        const url = adresseTorznab(a, torznab.cle, requete, type);
+        const xml = await chercherXml(url);
+        return xml === null ? null : await lireTorznabResolu(xml, url.origin);
+      } catch { return null; }
+    }));
+    return flux.every((f) => f === null) ? null : flux.flatMap((f) => f ?? []);
   }
   if (source === 'eztv') {
     const brut = await chercherBrut(adresseEztv(requete));
