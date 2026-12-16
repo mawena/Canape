@@ -56,3 +56,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
   faute de sources)
 - [ ] Lancer la VF trouvée quand une source se présente
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
+
+## Phase 34 — Versions allégées 480p, 720p, 1080p
+
+- [ ] Après conversion en MP4, produire aussi des versions allégées (480p, 720p, 1080p) et laisser choisir la qualité à la lecture
+- [ ] Choix de la qualité par le spectateur, mémorisé ; automatique selon la connexion
