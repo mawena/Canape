@@ -74,3 +74,8 @@ CANAPE_TELECHARGEMENTS=/srv/canape/telechargements
 #CANAPE_PORTIER_RETOUR=https://canape.exemple.fr/api/portier/retour
 # Comptes liés (jamais de création) : nom-portier:identifiant-canape (le nom peut être un e-mail vérifié).
 #CANAPE_PORTIER_COMPTES=charles-gamligo:charles
+
+# Recherche de torrents francophones (Prowlarr ou Jackett). Une adresse de flux Torznab par indexeur, séparées par des
+# virgules ; la clé est celle de l'application. Vide : source désactivée.
+#CANAPE_TORZNAB_URL=http://127.0.0.1:9696/1/api,http://127.0.0.1:9696/2/api
+#CANAPE_TORZNAB_CLE=

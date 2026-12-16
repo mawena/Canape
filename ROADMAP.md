@@ -43,8 +43,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
 - [ ] Essais Transmission : de temps en temps, un téléchargement n'atteint jamais « terminé » en 40 s — à examiner
 - [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
-- [ ] Données personnelles : purger les sessions expirées (et leurs adresses IP), fixer la durée des journaux
-- [ ] Compte : suppression et export des données par l'utilisateur lui-même
+- [x] Données personnelles : sessions expirées purgées toutes les heures ; journaux limités à 30 jours (`deploiement/journald-canape.conf`, à installer par root)
+- [x] Compte : export JSON et suppression par l utilisateur lui-même (page compte)
 - [x] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
 
 ## Phase 33 — Recherche de films et séries (1.19.0)
