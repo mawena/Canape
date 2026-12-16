@@ -27,6 +27,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.17.0 — gestion des séances : suppression, « Toutes les séances » pour l'administrateur (phase 29)
 - [x] 1.17.1 — logo « la séance » (phase 30)
 - [x] 1.19.0 — recherche de films et séries, avec ou sans IA (phase 33)
+- [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -56,8 +57,3 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
   faute de sources)
 - [ ] Lancer la VF trouvée quand une source se présente
 - [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
-
-## Phase 34 — Versions allégées 480p, 720p, 1080p
-
-- [ ] Après conversion en MP4, produire aussi des versions allégées (480p, 720p, 1080p) et laisser choisir la qualité à la lecture
-- [ ] Choix de la qualité par le spectateur, mémorisé ; automatique selon la connexion

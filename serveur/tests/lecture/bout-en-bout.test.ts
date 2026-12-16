@@ -163,7 +163,7 @@ describe('lecture : préparation automatique et arrêt du serveur', () => {
     fabriquerMkvMpeg4(path.join(dossier, 'm.mkv'), 20);
     fabriquerMp4(path.join(dossier, 'd.mp4'), 3);
     faux = fauxMediatheque();
-    t = await creerAppTest({ env: { CANAPE_TRANSCODAGE_FILS: '2', CANAPE_PREPARATION_AUTO: '1' }, avantPret: (app) => installerFaux(app, faux) });
+    t = await creerAppTest({ env: { CANAPE_TRANSCODAGE_FILS: '2', CANAPE_PREPARATION_AUTO: '1', CANAPE_QUALITES_CHARGE: '100' }, avantPret: (app) => installerFaux(app, faux) });
     u = await creerUtilisateur(t);
   });
   after(async () => {
@@ -185,6 +185,28 @@ describe('lecture : préparation automatique et arrêt du serveur', () => {
     const l = t.app.lecture.preparations.ligne(m, 1)!;
     assert.ok(['attente', 'encours'].includes(l.etat));
     assert.ok(l.progression < 0.5);
+  });
+
+  test('version allégée : une préparation terminée en produit les versions plus basses, servies à la lecture', async () => {
+    fabriquerMkvMpeg4(path.join(dossier, 'hd.mkv'), 6, '1280x720');
+    const f = creerFilmDeTest(t, faux, u.id, path.join(dossier, 'hd.mkv')).id;
+    faux.declencherPret(f);
+    await attendreQue(async () => ((await get(t.app, `/api/films/${f}/preparations`, u)).json() as Preparation[])[0]?.etat === 'prete', 90_000, 300);
+    assert.ok(t.app.lecture.preparations.ligne(f, 1), 'préparation mise en file');
+
+    // Une préparation de 720p ne donne qu'une version 480p ; elle finit puis se lit.
+    await attendreQue(() => t.app.lecture.qualites.lignes(f, 1).some((q) => q.etat === 'prete'), 120_000, 300);
+    const lignes = t.app.lecture.qualites.lignes(f, 1);
+    assert.deepEqual(lignes.map((l) => l.qualite), ['480p']);
+    const info = ffprobeSync(path.join(t.config.films, f, 'preparations', '1-480p.mp4'));
+    assert.equal(info.streams.find((s: { codec_type: string }) => s.codec_type === 'video').height, 480);
+
+    const plan = (await get(t.app, `/api/films/${f}/lecture?qualite=480p`, u)).json() as PlanDeLecture;
+    assert.match(plan.url, /\/prepare\/1-480p\.mp4$/);
+    assert.equal(plan.qualites[0]?.url, `/media/${f}/prepare/1-480p.mp4`);
+    const r = await get(t.app, plan.url, u);
+    assert.equal(r.statusCode, 200);
+    assert.ok(r.rawPayload.length > 1000);
   });
 
   test('arrêt du serveur : plus aucun ffmpeg', async () => {

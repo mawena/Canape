@@ -16,7 +16,8 @@
    * (`<track>` ajoutés par `attacherLecture`), activés ici par le menu.
    */
   import { untrack } from 'svelte';
-  import type { PlanDeLecture } from '@canape/partage';
+  import type { ChoixQualite, PlanDeLecture } from '@canape/partage';
+  import { appliquerQualite, connexionFaible, connexionReseau } from './qualite.ts';
   import { ErreurApi } from '../api/client.ts';
   import { Chargement, EtatVide } from '../ui/index.ts';
   import { attacherLecture, chargerPlan, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
@@ -39,6 +40,7 @@
   let sousTitresChoisis = $state('');
   let decalage = $state(0);
   let reprise = $state(0);
+  let qualite = $state<ChoixQualite>(lirePrefs().qualite);
 
   $effect(() => {
     audioChoisi = pisteAudio;
@@ -48,12 +50,13 @@
   $effect(() => {
     const id = filmId;
     const audio = audioChoisi;
+    const choix = qualite;
     plan = null;
     erreur = null;
     let annule = false;
     chargerPlan(id, audio).then(
       (p) => {
-        if (!annule) plan = p;
+        if (!annule) plan = appliquerQualite(p, choix, connexionFaible(connexionReseau()));
       },
       (e: unknown) => {
         if (!annule) erreur = e instanceof ErreurApi && e.statut === 404 ? 'Ce film n’existe plus ou ne t’est pas partagé.' : e instanceof ErreurApi ? e.message : 'Impossible de charger le film.';
@@ -110,6 +113,13 @@
     ecrirePrefs({ ...prefs, sousTitres: decrireChoix(plan, sousTitresChoisis || null) });
   }
 
+  /** La qualité ne touche pas au temps de lecture : le plan est rechargé à la position courante. */
+  function changerQualite(q: ChoixQualite): void {
+    reprise = video?.currentTime ?? 0;
+    qualite = q;
+    ecrirePrefs({ ...lirePrefs(), qualite: q });
+  }
+
   function changerAudio(index: number): void {
     reprise = video?.currentTime ?? 0;
     audioChoisi = index;
@@ -132,6 +142,14 @@
         <label>Langue
           <select value={audioChoisi >= 0 ? audioChoisi : audioCourant} onchange={(e) => changerAudio(Number(e.currentTarget.value))}>
             {#each plan.pistesAudio as p (p.index)}<option value={p.index}>{p.libelle}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if plan.qualites.some((q) => q.etat === 'prete')}
+        <label>Qualité
+          <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as ChoixQualite)}>
+            <option value="auto">Automatique</option>
+            {#each plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}<option value={q.qualite}>{q.qualite}</option>{/each}
           </select>
         </label>
       {/if}

@@ -1,4 +1,11 @@
+import { QUALITES, type ChoixQualite } from '@canape/partage';
 import { choixValide, tailleValide, type ChoixSousTitres, type TailleSousTitres } from './sous-titres.ts';
+
+/** Qualité mémorisée : `auto`, une qualité connue, ou `null` tant que rien n'a été choisi. */
+export function qualiteValide(v: unknown): ChoixQualite | null {
+  if (v === 'auto' || QUALITES.find((q) => q === v)) return v as ChoixQualite;
+  return null;
+}
 
 // Préférences de la salle, mémorisées par appareil (le stockage peut être indisponible : on ne plante jamais).
 export type Coin = 'haut-gauche' | 'haut-droite' | 'bas-gauche' | 'bas-droite';
@@ -25,12 +32,14 @@ export interface PrefsSalle {
   /** Sous-titres de cet appareil, retrouvés d'un film à l'autre. */
   sousTitres: ChoixSousTitres;
   tailleSousTitres: TailleSousTitres;
+  /** Qualité image (versions allégées) : `auto` suit la connexion. */
+  qualite: ChoixQualite;
 }
 
 export const PREFS_DEFAUT: PrefsSalle = {
   volFilm: 0.8, volVoix: 1, baisseFilm: true, casque: false, conseilCasqueVu: false, coin: 'haut-droite',
   rangee: null, vignettesMasquees: false, grandes: false, chatOuvert: false, micro: null, camera: null,
-  sousTitres: 'auto', tailleSousTitres: 'normale',
+  sousTitres: 'auto', tailleSousTitres: 'normale', qualite: 'auto',
 };
 
 const CLE = 'canape.salle.prefs';
@@ -40,7 +49,10 @@ export function lirePrefs(stock: Pick<Storage, 'getItem'> | null = typeof localS
     const brut = stock?.getItem(CLE);
     if (!brut) return { ...PREFS_DEFAUT };
     const p = { ...PREFS_DEFAUT, ...(JSON.parse(brut) as Partial<PrefsSalle>) };
-    return { ...p, sousTitres: choixValide(p.sousTitres), tailleSousTitres: tailleValide(p.tailleSousTitres) };
+    return {
+      ...p, sousTitres: choixValide(p.sousTitres), tailleSousTitres: tailleValide(p.tailleSousTitres),
+      qualite: qualiteValide(p.qualite) ?? 'auto',
+    };
   } catch {
     return { ...PREFS_DEFAUT };
   }

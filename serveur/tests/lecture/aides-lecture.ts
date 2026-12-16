@@ -77,8 +77,8 @@ export function fabriquerMkvH264(chemin: string, duree = 26, srt?: string): void
 }
 
 /** MKV MPEG-4 + AAC (image à convertir). */
-export function fabriquerMkvMpeg4(chemin: string, duree = 30): void {
-  ffmpegSync([...MIRE(duree), ...SINUS(duree), '-c:v', 'mpeg4', '-q:v', '5', '-c:a', 'aac', '-shortest', chemin]);
+export function fabriquerMkvMpeg4(chemin: string, duree = 30, taille = '160x90'): void {
+  ffmpegSync([...MIRE(duree, taille), ...SINUS(duree), '-c:v', 'mpeg4', '-q:v', '5', '-c:a', 'aac', '-shortest', chemin]);
 }
 
 export function ffprobeSync(chemin: string): ReturnType<typeof JSON.parse> {
