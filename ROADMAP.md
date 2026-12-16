@@ -29,6 +29,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.19.0 — recherche de films et séries, avec ou sans IA (phase 33)
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
 - [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
+- [x] 1.22.0 — lecteur vidéo complet : commandes propres, vitesse, raccourcis, reprise, double-tap (phase 35)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -68,3 +69,11 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Plan de lecture avec les versions prêtes, `?qualite=` et repli sur le préparé
 - [x] Choix de la qualité par le spectateur, retenu par appareil ; automatique selon la connexion
 - [x] Administration : suivi des versions allégées ; tests unitaires et de bout en bout
+
+## Phase 35 — Lecteur vidéo complet (1.22.0)
+
+- [x] Commandes propres : lecture, barre de temps (infobulle, tampon), ±10 s, volume, vitesse, image dans l'image, plein écran
+- [x] Réglages : langue, qualité, sous-titres (choix, taille, décalage) ; raccourcis clavier et aide (?)
+- [x] Téléphone : double-tap ±10 s / plein écran ; reprise de la lecture par appareil ; Media Session
+- [x] Tests unitaires (reprise, vitesses) et de bout en bout (commandes du lecteur)
+- [ ] Éventuel : même barre de commandes améliorée dans la salle (vitesse locale impossible : lecture synchronisée)

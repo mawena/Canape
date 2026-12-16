@@ -19,6 +19,53 @@ test.describe('Lecture sur la fiche', () => {
     await expect(page.getByTestId('lecteur-seul')).toHaveCount(0);
   });
 
+  test('commandes du lecteur : clavier, vitesse, volume, reprise, aide', async ({ ouvrir, monde }) => {
+    const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
+    const { page } = await ouvrir(monde.admin);
+    await page.goto(`/galerie/${filmId}`);
+    await page.getByRole('button', { name: 'Regarder seul' }).click();
+    const lecteur = page.getByTestId('lecteur');
+    const video = lecteur.locator('video');
+    await expect(video).toBeVisible();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(20);
+    await video.evaluate((v: HTMLVideoElement) => { v.muted = true; });
+
+    // Lecture / pause au bouton, avance de 10 s, raccourcis clavier.
+    await lecteur.getByTestId('lecture').click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+    await lecteur.getByTestId('lecture').press('k');
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await lecteur.getByTestId('avancer').click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(10);
+    await lecteur.getByTestId('reculer').click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeLessThan(5);
+    await lecteur.getByTestId('lecture').press('5');
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(10);
+
+    // Vitesse par le panneau, puis par le clavier.
+    await lecteur.getByTestId('reglages').click();
+    await lecteur.getByTestId('vitesse-1.5').click();
+    expect(await video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.5);
+    await lecteur.getByTestId('aide').click();
+    await expect(lecteur.getByTestId('panneau-aide')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(lecteur.getByTestId('panneau-aide')).toHaveCount(0);
+    await lecteur.getByTestId('lecture').press('<');
+    expect(await video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.25);
+
+    // Volume : retenu par l'appareil.
+    await lecteur.getByTestId('volume').evaluate((el: HTMLInputElement) => { el.value = '0.4'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(await video.evaluate((v: HTMLVideoElement) => v.volume)).toBeCloseTo(0.4, 1);
+
+    // Reprise : on ferme à plus de 15 s, on rouvre, le lecteur propose de reprendre.
+    await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 20; });
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(20);
+    await lecteur.getByTestId('lecture').press('k');
+    await page.getByRole('button', { name: 'Fermer le lecteur' }).click();
+    await page.getByRole('button', { name: 'Regarder seul' }).click();
+    await expect.poll(() => page.getByTestId('lecteur').locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(19);
+  });
+
   test("le viewer à qui le film est partagé ne voit pas la préparation", async ({ ouvrir, monde }) => {
     const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const r = await monde.requeteAdmin.patch(`${monde.serveur.url}/api/films/${filmId}`, {

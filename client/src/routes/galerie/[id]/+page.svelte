@@ -215,7 +215,7 @@
         </div>
 
         {#if regarderSeul && f.etat === 'pret'}
-          <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} /></div>
+          <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} titre={f.titre} /></div>
         {/if}
 
         {#if f.etat === 'pret' && f.modifiable}

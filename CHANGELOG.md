@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.22.0] — 2026-12-17
+
+### Ajouté
+
+- **Lecteur vidéo (« Regarder seul ») refait**, avec ses propres commandes : barre de temps avec infobulle au survol et
+  tampon, ±10 s, volume (retenu par appareil), vitesse de 0,5× à 2×, langue, qualité, sous-titres (choix, taille,
+  décalage), image dans l'image, plein écran, indicateur de chargement, commandes qui se masquent pendant la lecture.
+- Raccourcis clavier : espace/K, ←/→ (5 s), J/L (10 s), ↑/↓ (volume), M, 0-9 (position), < > (vitesse), C
+  (sous-titres), F, P, ? (aide).
+- Téléphone : double-tap à gauche/droite pour ±10 s, au centre pour le plein écran ; un tap montre ou masque les commandes.
+- **Reprise** là où on s'était arrêté (par appareil), avec un bouton « Recommencer ».
+- Commandes du système (écran verrouillé, touches multimédia) par Media Session.
+
 ## [1.21.0] — 2026-12-16
 
 ### Ajouté

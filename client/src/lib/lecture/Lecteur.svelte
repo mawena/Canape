@@ -2,20 +2,43 @@
   /**
    * <Lecteur filmId="abc" pisteAudio={-1} position={0} />
    *
-   * Lecteur autonome minimal, pour regarder seul ou prévisualiser un film : charge le plan de lecture, branche la
-   * vidéo avec `attacherLecture`, propose le choix de la piste audio et des sous-titres, et dit en une phrase
-   * comment le film est lu (« Lu directement », « Son converti pour ton navigateur »…). Commandes natives du navigateur.
+   * Lecteur autonome, pour regarder seul : charge le plan de lecture, branche la vidéo avec `attacherLecture` et
+   * offre ses propres commandes : lecture, barre de temps avec infobulle et tampon, ±10 s, volume, vitesse,
+   * langue, qualité, sous-titres (choix, taille, décalage), image dans l'image, plein écran, double-tap sur
+   * téléphone, raccourcis clavier (touche « ? » pour la liste), reprise là où on s'était arrêté, commandes
+   * du système (écran verrouillé). Dit aussi en une phrase comment le film est lu (« Lu directement »…).
    *
    * Props :
    *   filmId     identifiant du film (obligatoire)
    *   pisteAudio piste audio de départ (index ffprobe) ; absent ou négatif = piste par défaut
    *   position   position de départ en secondes
+   *   titre      titre du film, pour les commandes du système
    *   surFin     appelé quand le film se termine
    *
    * Changer de piste audio recharge le plan et reprend à la même position. Les sous-titres sont ceux du plan
    * (`<track>` ajoutés par `attacherLecture`), activés ici par le menu.
    */
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
+  import Play from '@lucide/svelte/icons/play';
+  import Pause from '@lucide/svelte/icons/pause';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import RotateCw from '@lucide/svelte/icons/rotate-cw';
+  import Volume1 from '@lucide/svelte/icons/volume-1';
+  import Volume2 from '@lucide/svelte/icons/volume-2';
+  import VolumeX from '@lucide/svelte/icons/volume-x';
+  import Maximize from '@lucide/svelte/icons/maximize';
+  import Minimize from '@lucide/svelte/icons/minimize';
+  import Settings from '@lucide/svelte/icons/settings';
+  import Captions from '@lucide/svelte/icons/captions';
+  import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
+  import Keyboard from '@lucide/svelte/icons/keyboard';
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+  import BarreTemps from '../seance/BarreTemps.svelte';
+  import { formaterTemps } from '../seance/synchro.ts';
+  import { TAILLES_SOUS_TITRES } from '../seance/sous-titres.ts';
+  import {
+    ecrireReglages, lireReglages, lireReprise, positionDepuisChiffre, retenirReprise, texteVitesse, VITESSES, vitesseVoisine,
+  } from './reprise.ts';
   import type { ChoixQualite, PlanDeLecture } from '@canape/partage';
   import { appliquerQualite, connexionFaible, connexionReseau } from './qualite.ts';
   import { ErreurApi } from '../api/client.ts';
@@ -29,9 +52,10 @@
     filmId: string;
     pisteAudio?: number;
     position?: number;
+    titre?: string;
     surFin?: () => void;
   }
-  let { filmId, pisteAudio = -1, position = 0, surFin }: Props = $props();
+  let { filmId, pisteAudio = -1, position = 0, titre = '', surFin }: Props = $props();
 
   let video = $state<HTMLVideoElement | null>(null);
   let plan = $state<PlanDeLecture | null>(null);
@@ -42,9 +66,13 @@
   let reprise = $state(0);
   let qualite = $state<ChoixQualite>(lirePrefs().qualite);
 
+  // Reprise : la position demandée, sinon celle où cet appareil s'était arrêté.
+  let repriseAuto = $state(0);
   $effect(() => {
     audioChoisi = pisteAudio;
-    reprise = position;
+    const retenue = position > 0 ? 0 : lireReprise(filmId);
+    reprise = position > 0 ? position : retenue;
+    repriseAuto = retenue;
   });
 
   $effect(() => {
@@ -126,64 +154,441 @@
   }
 
   const audioCourant = $derived(plan?.pistesAudio.find((p) => p.parDefaut)?.index);
+
+  // ---- Commandes du lecteur ---------------------------------------------------------------------------------
+  const reglages = lireReglages();
+  let scene = $state<HTMLDivElement | null>(null);
+  let racine = $state<HTMLDivElement | null>(null);
+  let temps = $state(0);
+  let duree = $state(0);
+  let tampon = $state(0);
+  let enLecture = $state(false);
+  let attente = $state(false);
+  let volume = $state(reglages.volume);
+  let coupe = $state(reglages.coupe);
+  let vitesse = $state(reglages.vitesse);
+  let menu = $state<'reglages' | 'aide' | null>(null);
+  let actif = $state(true);
+  let pleinEcran = $state(false);
+  let enImage = $state(false);
+  let retour = $state<{ cle: number; texte: string } | null>(null);
+  let tailleSt = $state(lirePrefs().tailleSousTitres);
+  const peutImage = typeof document !== 'undefined' && document.pictureInPictureEnabled === true;
+  let minuteurActif: ReturnType<typeof setTimeout> | undefined;
+  let minuteurRetour: ReturnType<typeof setTimeout> | undefined;
+  let derniereSauvegarde = 0;
+
+  /** Les commandes se masquent 3 s après la dernière activité, mais seulement pendant la lecture. */
+  const visibles = $derived(actif || !enLecture || menu !== null);
+
+  function reveiller(): void {
+    actif = true;
+    clearTimeout(minuteurActif);
+    minuteurActif = setTimeout(() => (actif = false), 3000);
+  }
+
+  function annoncer(texte: string): void {
+    retour = { cle: (retour?.cle ?? 0) + 1, texte };
+    clearTimeout(minuteurRetour);
+    minuteurRetour = setTimeout(() => (retour = null), 900);
+  }
+
+  function lireOuPause(): void {
+    const v = video;
+    if (!v) return;
+    if (v.paused) void v.play().catch(() => undefined);
+    else v.pause();
+  }
+
+  function aller(s: number, annonce = true): void {
+    const v = video;
+    if (!v || !(duree > 0)) return;
+    const avant = v.currentTime;
+    v.currentTime = Math.max(0, Math.min(duree, s));
+    temps = v.currentTime;
+    if (annonce) annoncer(`${v.currentTime >= avant ? '+' : '−'}${Math.round(Math.abs(v.currentTime - avant))} s`);
+  }
+  const allerRelatif = (d: number): void => aller((video?.currentTime ?? 0) + d);
+
+  function reglerVolume(v: number): void {
+    const x = Math.max(0, Math.min(1, Math.round(v * 20) / 20));
+    volume = x;
+    coupe = false;
+    if (video) { video.volume = x; video.muted = false; }
+    ecrireReglages({ volume: x, coupe: false, vitesse });
+  }
+  function basculerSon(): void {
+    coupe = !coupe;
+    if (video) video.muted = coupe;
+    ecrireReglages({ volume, coupe, vitesse });
+  }
+  function reglerVitesse(v: number): void {
+    vitesse = v;
+    if (video) video.playbackRate = v;
+    ecrireReglages({ volume, coupe, vitesse: v });
+    annoncer(texteVitesse(v));
+  }
+
+  async function basculerPleinEcran(): Promise<void> {
+    const v = video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (racine?.requestFullscreen) await racine.requestFullscreen();
+      else v?.webkitEnterFullscreen?.(); // iPhone : seul le plein écran natif de la vidéo existe
+    } catch {
+      /* refusé par le navigateur */
+    }
+  }
+  async function basculerImage(): Promise<void> {
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await video?.requestPictureInPicture();
+    } catch {
+      /* non pris en charge pour cette vidéo */
+    }
+  }
+
+  /** Passe au choix suivant : aucun → première piste → … → aucun. */
+  function suivantSousTitres(): void {
+    const cles = ['', ...(plan?.sousTitres.map((s) => s.cle) ?? [])];
+    if (cles.length < 2) return annoncer('Pas de sous-titres');
+    sousTitresChoisis = cles[(cles.indexOf(sousTitresChoisis) + 1) % cles.length]!;
+    retenirSousTitres();
+    annoncer(sousTitresChoisis ? `Sous-titres : ${plan?.sousTitres.find((s) => s.cle === sousTitresChoisis)?.libelle ?? ''}` : 'Sous-titres coupés');
+  }
+  function changerTaille(t: typeof tailleSt): void {
+    tailleSt = t;
+    ecrirePrefs({ ...lirePrefs(), tailleSousTitres: t });
+  }
+
+  function clavier(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const cible = e.target as HTMLElement;
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(cible.tagName)) return;
+    const bouton = cible.tagName === 'BUTTON' || cible.getAttribute('role') === 'slider';
+    reveiller();
+    const k = e.key;
+    let pris = true;
+    if ((k === ' ' && !bouton) || k === 'k') lireOuPause();
+    else if (k === 'ArrowLeft' && cible.getAttribute('role') !== 'slider') allerRelatif(-5);
+    else if (k === 'ArrowRight' && cible.getAttribute('role') !== 'slider') allerRelatif(5);
+    else if (k === 'j') allerRelatif(-10);
+    else if (k === 'l') allerRelatif(10);
+    else if (k === 'ArrowUp' && !bouton) { reglerVolume(volume + 0.05); annoncer(`Volume ${Math.round(volume * 100)} %`); }
+    else if (k === 'ArrowDown' && !bouton) { reglerVolume(volume - 0.05); annoncer(`Volume ${Math.round(volume * 100)} %`); }
+    else if (k === 'm') { basculerSon(); annoncer(coupe ? 'Son coupé' : 'Son rétabli'); }
+    else if (k === 'f') void basculerPleinEcran();
+    else if (k === 'c' || k === 's') suivantSousTitres();
+    else if (k === 'p' && peutImage) void basculerImage();
+    else if (k === '>' || (k === '.' && e.shiftKey)) reglerVitesse(vitesseVoisine(vitesse, 1));
+    else if (k === '<' || (k === ',' && e.shiftKey)) reglerVitesse(vitesseVoisine(vitesse, -1));
+    else if (k === 'Home') aller(0);
+    else if (k === 'End') aller(duree - 1, false);
+    else if (/^[0-9]$/.test(k)) aller(positionDepuisChiffre(Number(k), duree), false);
+    else if (k === '?') menu = menu === 'aide' ? null : 'aide';
+    else if (k === 'Escape' && menu) menu = null;
+    else pris = false;
+    if (pris) e.preventDefault();
+  }
+
+  // Geste sur la scène : souris = un clic lit/pause, un double-clic plein écran ; doigt = un tap montre les commandes,
+  // un double-tap à gauche/droite recule/avance de 10 s, au centre bascule le plein écran.
+  let dernierTap = 0;
+  let minuteurTap: ReturnType<typeof setTimeout> | undefined;
+  function surScene(e: PointerEvent): void {
+    if ((e.target as HTMLElement).closest('.commandes, .panneau')) return;
+    if (menu) { menu = null; return; }
+    if (e.pointerType !== 'touch') { lireOuPause(); return; }
+    const maintenant = Date.now();
+    const r = scene!.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (maintenant - dernierTap < 320) {
+      clearTimeout(minuteurTap);
+      dernierTap = 0;
+      if (x < 0.35) allerRelatif(-10);
+      else if (x > 0.65) allerRelatif(10);
+      else void basculerPleinEcran();
+    } else {
+      dernierTap = maintenant;
+      minuteurTap = setTimeout(() => { if (actif && enLecture) actif = false; else reveiller(); }, 320);
+    }
+  }
+
+  function majTampon(): void {
+    const v = video;
+    if (!v) return;
+    let fin = 0;
+    for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > fin) fin = v.buffered.end(i);
+    tampon = fin;
+  }
+  function surTemps(): void {
+    const v = video;
+    if (!v) return;
+    temps = v.currentTime;
+    majTampon();
+    if (v.duration > 0) connue = { filmId, temps: v.currentTime, duree: v.duration };
+    // Position retenue au plus toutes les 5 s (et à la pause / la sortie).
+    if (Date.now() - derniereSauvegarde > 5000) sauverReprise();
+  }
+  // Dernière position connue : à la fermeture, la vidéo est déjà détachée (temps remis à zéro), on ne peut plus la relire.
+  let connue = { filmId: '', temps: 0, duree: 0 };
+  function sauverReprise(): void {
+    const v = video;
+    if (v && v.duration > 0 && v.currentTime > 0) connue = { filmId, temps: v.currentTime, duree: v.duration };
+    if (!connue.filmId || !(connue.duree > 0)) return;
+    derniereSauvegarde = Date.now();
+    retenirReprise(connue.filmId, connue.temps, connue.duree);
+  }
+
+  // Un nouveau film ou une nouvelle vidéo : on repart d'un état propre (volume et vitesse retenus par l'appareil).
+  $effect(() => {
+    const v = video;
+    if (!v) return;
+    v.volume = volume;
+    v.muted = coupe;
+    v.playbackRate = vitesse;
+    temps = 0; duree = 0; tampon = 0;
+    const surPleinEcran = (): void => { pleinEcran = document.fullscreenElement === racine; };
+    const entree = (): void => { enImage = true; };
+    const sortie = (): void => { enImage = false; };
+    document.addEventListener('fullscreenchange', surPleinEcran);
+    v.addEventListener('enterpictureinpicture', entree);
+    v.addEventListener('leavepictureinpicture', sortie);
+    return () => {
+      sauverReprise();
+      document.removeEventListener('fullscreenchange', surPleinEcran);
+      v.removeEventListener('enterpictureinpicture', entree);
+      v.removeEventListener('leavepictureinpicture', sortie);
+    };
+  });
+
+  // Commandes du système (notification média, écran verrouillé, touches multimédia).
+  $effect(() => {
+    const v = video;
+    if (!v || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    if (titre && typeof MediaMetadata !== 'undefined') ms.metadata = new MediaMetadata({ title: titre, artist: 'Canapé' });
+    const actions: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+      ['play', () => void v.play()],
+      ['pause', () => v.pause()],
+      ['seekbackward', (d) => allerRelatif(-(d.seekOffset ?? 10))],
+      ['seekforward', (d) => allerRelatif(d.seekOffset ?? 10)],
+      ['seekto', (d) => { if (d.seekTime != null) aller(d.seekTime, false); }],
+    ];
+    for (const [nom, fn] of actions) { try { ms.setActionHandler(nom, fn); } catch { /* action absente */ } }
+    return () => {
+      for (const [nom] of actions) { try { ms.setActionHandler(nom, null); } catch { /* action absente */ } }
+      ms.metadata = null;
+    };
+  });
+
+  onDestroy(() => {
+    clearTimeout(minuteurActif);
+    clearTimeout(minuteurRetour);
+    clearTimeout(minuteurTap);
+  });
 </script>
 
-<div class="lecteur" data-theme="sombre">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<div class="lecteur" data-theme="sombre" bind:this={racine} onkeydown={clavier} role="group" aria-label="Lecteur vidéo" tabindex="-1" data-test="lecteur">
   {#if erreur}
     <EtatVide titre="Ce film ne se lit pas" texte={erreur} icone="alerte" />
   {:else if !plan}
     <Chargement texte="Préparation de la lecture…" />
   {:else}
-    <!-- svelte-ignore a11y_media_has_caption -->
-    <video bind:this={video} controls playsinline preload="metadata" onended={() => surFin?.()}></video>
-    <div class="barre">
-      <span class="raison" aria-live="polite">{plan.raison}</span>
-      {#if plan.pistesAudio.length > 1}
-        <label>Langue
-          <select value={audioChoisi >= 0 ? audioChoisi : audioCourant} onchange={(e) => changerAudio(Number(e.currentTarget.value))}>
-            {#each plan.pistesAudio as p (p.index)}<option value={p.index}>{p.libelle}</option>{/each}
-          </select>
-        </label>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="scene" class:masque={!visibles} class:plein={pleinEcran} bind:this={scene} onpointerup={surScene} onpointermove={reveiller}>
+      <!-- svelte-ignore a11y_media_has_caption -->
+      <video
+        bind:this={video} playsinline preload="metadata" data-taille-st={tailleSt} aria-label={titre || 'Film'}
+        onplay={() => { enLecture = true; reveiller(); }} onpause={() => { enLecture = false; sauverReprise(); }}
+        onended={() => { enLecture = false; retenirReprise(filmId, 0, 0); surFin?.(); }}
+        ontimeupdate={surTemps} onprogress={majTampon} ondurationchange={() => (duree = video?.duration ?? 0)}
+        onloadedmetadata={() => (duree = video?.duration ?? 0)}
+        onwaiting={() => (attente = true)} onplaying={() => (attente = false)} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
+      ></video>
+
+      {#if attente}<div class="attente" role="status" aria-label="Chargement"><LoaderCircle size={44} class="tourne" /></div>{/if}
+      {#if retour}{#key retour.cle}<div class="retour" aria-live="polite" data-test="retour">{retour.texte}</div>{/key}{/if}
+      {#if !enLecture && !attente && temps === 0 && duree > 0}
+        <button type="button" class="grand-lecture" onclick={lireOuPause} aria-label="Lire le film" data-test="grand-lecture"><Play size={44} fill="currentColor" /></button>
       {/if}
-      {#if plan.qualites.some((q) => q.etat === 'prete')}
-        <label>Qualité
-          <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as ChoixQualite)}>
-            <option value="auto">Automatique</option>
-            {#each plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}<option value={q.qualite}>{q.qualite}</option>{/each}
-          </select>
-        </label>
+      {#if repriseAuto > 0 && temps > 0 && temps - repriseAuto < 8 && temps >= repriseAuto - 1}
+        <div class="reprise" role="status" data-test="reprise">
+          Reprise à {formaterTemps(repriseAuto)}
+          <button type="button" onclick={() => { aller(0, false); repriseAuto = 0; }}>Recommencer</button>
+        </div>
       {/if}
-      {#if plan.sousTitres.length > 0}
-        <label>Sous-titres
-          <select bind:value={sousTitresChoisis} onchange={retenirSousTitres}>
-            <option value="">Aucun</option>
-            {#each plan.sousTitres as s (s.cle)}<option value={s.cle}>{s.libelle}</option>{/each}
-          </select>
-        </label>
-      {/if}
-      {#if sousTitresChoisis}
-        <span class="decalage" role="group" aria-label="Décalage des sous-titres">
-          <button type="button" onclick={() => decaler(-PAS_DECALAGE)} aria-label="Sous-titres 0,5 seconde plus tôt" data-test="st-plus-tot">Plus tôt</button>
-          <output aria-live="polite" data-test="st-decalage">{texteDecalage(decalage)}</output>
-          <button type="button" onclick={() => decaler(PAS_DECALAGE)} aria-label="Sous-titres 0,5 seconde plus tard" data-test="st-plus-tard">Plus tard</button>
-          {#if decalage !== 0}<button type="button" onclick={() => decaler(null)} data-test="st-decalage-zero">Remettre à zéro</button>{/if}
-        </span>
-      {/if}
-      {#if plan.sousTitresImage?.length}
-        <span class="doux">Ces sous-titres sont des images : ils ne peuvent pas s’afficher ici.</span>
+
+      <div class="commandes" data-test="commandes">
+        <BarreTemps {temps} {duree} {tampon} surAller={(s) => aller(s, false)} />
+        <div class="rangee">
+          <button type="button" class="rond principal" onclick={lireOuPause} aria-label={enLecture ? 'Pause' : 'Lecture'} title={enLecture ? 'Pause (espace)' : 'Lecture (espace)'} data-test="lecture">
+            {#if enLecture}<Pause size={24} />{:else}<Play size={24} fill="currentColor" />{/if}
+          </button>
+          <button type="button" class="rond" onclick={() => allerRelatif(-10)} aria-label="Reculer de 10 secondes" title="Reculer de 10 s (J)" data-test="reculer"><RotateCcw size={22} /></button>
+          <button type="button" class="rond" onclick={() => allerRelatif(10)} aria-label="Avancer de 10 secondes" title="Avancer de 10 s (L)" data-test="avancer"><RotateCw size={22} /></button>
+          <span class="volume">
+            <button type="button" class="rond" onclick={basculerSon} aria-label={coupe ? 'Rétablir le son' : 'Couper le son'} title="Son (M)" data-test="son">
+              {#if coupe || volume === 0}<VolumeX size={22} />{:else if volume < 0.5}<Volume1 size={22} />{:else}<Volume2 size={22} />{/if}
+            </button>
+            <input type="range" min="0" max="1" step="0.05" value={coupe ? 0 : volume} oninput={(e) => reglerVolume(Number(e.currentTarget.value))} aria-label="Volume" data-test="volume" />
+          </span>
+          <span class="duree" aria-hidden="true">{formaterTemps(temps)} / {formaterTemps(duree)}</span>
+          <span class="espace"></span>
+          {#if vitesse !== 1}<button type="button" class="texte" onclick={() => reglerVitesse(1)} title="Revenir à la vitesse normale" data-test="vitesse-active">{texteVitesse(vitesse)}</button>{/if}
+          {#if plan.sousTitres.length > 0}
+            <button type="button" class="rond" class:actif={!!sousTitresChoisis} onclick={suivantSousTitres} aria-label="Sous-titres" aria-pressed={!!sousTitresChoisis} title="Sous-titres (C)" data-test="sous-titres"><Captions size={22} /></button>
+          {/if}
+          <button type="button" class="rond" class:actif={menu === 'reglages'} onclick={() => (menu = menu === 'reglages' ? null : 'reglages')} aria-label="Réglages" aria-expanded={menu === 'reglages'} title="Réglages" data-test="reglages"><Settings size={22} /></button>
+          {#if peutImage}
+            <button type="button" class="rond" class:actif={enImage} onclick={basculerImage} aria-label="Image dans l’image" title="Image dans l’image (P)" data-test="image-dans-image"><PictureInPicture2 size={22} /></button>
+          {/if}
+          <button type="button" class="rond" onclick={basculerPleinEcran} aria-label={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} title="Plein écran (F)" data-test="plein-ecran">
+            {#if pleinEcran}<Minimize size={22} />{:else}<Maximize size={22} />{/if}
+          </button>
+        </div>
+      </div>
+
+      {#if menu === 'reglages'}
+        <div class="panneau" role="dialog" aria-label="Réglages du lecteur" data-test="panneau-reglages">
+          <div class="champ">
+            <span>Vitesse</span>
+            <div class="choix" role="group" aria-label="Vitesse de lecture">
+              {#each VITESSES as v (v)}<button type="button" class:choisi={vitesse === v} onclick={() => reglerVitesse(v)} data-test="vitesse-{v}">{v === 1 ? '1×' : texteVitesse(v)}</button>{/each}
+            </div>
+          </div>
+          {#if plan.pistesAudio.length > 1}
+            <label class="champ"><span>Langue</span>
+              <select value={audioChoisi >= 0 ? audioChoisi : audioCourant} onchange={(e) => changerAudio(Number(e.currentTarget.value))}>
+                {#each plan.pistesAudio as p (p.index)}<option value={p.index}>{p.libelle}</option>{/each}
+              </select>
+            </label>
+          {/if}
+          {#if plan.qualites.some((q) => q.etat === 'prete')}
+            <label class="champ"><span>Qualité</span>
+              <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as ChoixQualite)}>
+                <option value="auto">Automatique</option>
+                {#each plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}<option value={q.qualite}>{q.qualite}</option>{/each}
+              </select>
+            </label>
+          {/if}
+          {#if plan.sousTitres.length > 0}
+            <label class="champ"><span>Sous-titres</span>
+              <select bind:value={sousTitresChoisis} onchange={retenirSousTitres}>
+                <option value="">Aucun</option>
+                {#each plan.sousTitres as s (s.cle)}<option value={s.cle}>{s.libelle}</option>{/each}
+              </select>
+            </label>
+            <div class="champ">
+              <span>Taille</span>
+              <div class="choix" role="group" aria-label="Taille des sous-titres">
+                {#each TAILLES_SOUS_TITRES as t (t.taille)}<button type="button" class:choisi={tailleSt === t.taille} onclick={() => changerTaille(t.taille)} data-test="taille-{t.taille}">{t.libelle}</button>{/each}
+              </div>
+            </div>
+          {/if}
+          {#if sousTitresChoisis}
+            <div class="champ">
+              <span>Décalage</span>
+              <span class="decalage" role="group" aria-label="Décalage des sous-titres">
+                <button type="button" onclick={() => decaler(-PAS_DECALAGE)} aria-label="Sous-titres 0,5 seconde plus tôt" data-test="st-plus-tot">Plus tôt</button>
+                <output aria-live="polite" data-test="st-decalage">{texteDecalage(decalage)}</output>
+                <button type="button" onclick={() => decaler(PAS_DECALAGE)} aria-label="Sous-titres 0,5 seconde plus tard" data-test="st-plus-tard">Plus tard</button>
+                {#if decalage !== 0}<button type="button" onclick={() => decaler(null)} data-test="st-decalage-zero">Remettre à zéro</button>{/if}
+              </span>
+            </div>
+          {/if}
+          {#if plan.sousTitresImage?.length}
+            <p class="doux">Certains sous-titres sont des images : ils ne peuvent pas s’afficher ici.</p>
+          {/if}
+          <button type="button" class="lien" onclick={() => { menu = 'aide'; racine?.focus(); }} data-test="aide"><Keyboard size={16} aria-hidden="true" /> Raccourcis clavier</button>
+        </div>
+      {:else if menu === 'aide'}
+        <div class="panneau aide" role="dialog" aria-label="Raccourcis clavier" data-test="panneau-aide">
+          <dl>
+            <dt>Espace · K</dt><dd>Lecture / pause</dd>
+            <dt>← →</dt><dd>5 s en arrière / avant</dd>
+            <dt>J · L</dt><dd>10 s en arrière / avant</dd>
+            <dt>↑ ↓</dt><dd>Volume</dd>
+            <dt>M</dt><dd>Couper le son</dd>
+            <dt>0 – 9</dt><dd>Aller à 0 – 90 % du film</dd>
+            <dt>&lt; &gt;</dt><dd>Vitesse plus lente / rapide</dd>
+            <dt>C</dt><dd>Sous-titres suivants</dd>
+            <dt>F</dt><dd>Plein écran</dd>
+            <dt>P</dt><dd>Image dans l’image</dd>
+            <dt>?</dt><dd>Cette aide</dd>
+          </dl>
+          <p class="doux">Sur téléphone : double-tap à gauche ou à droite pour 10 s, au centre pour le plein écran.</p>
+        </div>
       {/if}
     </div>
+    <p class="raison" aria-live="polite">{plan.raison}</p>
   {/if}
 </div>
 
 <style>
-  .lecteur { display: grid; gap: var(--espace-3); padding: var(--e-3); border-radius: var(--r-l); background: var(--fond); }
-  video { width: 100%; max-height: 80vh; background: #000; border-radius: var(--rayon); }
-  .barre { display: flex; flex-wrap: wrap; gap: var(--espace-4); align-items: center; color: var(--doux); font-size: 0.9rem; }
-  .raison { margin-right: auto; }
-  label { display: inline-flex; gap: var(--espace-2); align-items: center; }
-  .decalage { display: inline-flex; gap: var(--espace-2); align-items: center; }
-  .decalage output { min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; color: var(--creme); }
-  .decalage button { background: var(--fond-3); color: var(--creme); border: 1px solid var(--bordure); border-radius: var(--rayon-s); padding: var(--espace-1) var(--espace-2); font: inherit; }
-  select { background: var(--fond-3); color: var(--creme); border: 1px solid var(--bordure); border-radius: var(--rayon-s); padding: var(--espace-1) var(--espace-2); }
+  .lecteur { display: grid; gap: var(--espace-2); padding: var(--e-3); border-radius: var(--r-l); background: var(--fond); outline: none; }
+  .lecteur:fullscreen { padding: 0; border-radius: 0; background: #000; align-content: center; }
+  .scene { position: relative; overflow: hidden; border-radius: var(--rayon); background: #000; color: #fff; line-height: 0; }
+  .scene.plein { border-radius: 0; height: 100vh; }
+  video { display: block; width: 100%; max-height: 80vh; background: #000; }
+  .scene.plein video { height: 100%; max-height: none; }
+  video[data-taille-st='petite']::cue { font-size: 75%; }
+  video[data-taille-st='grande']::cue { font-size: 140%; }
+  .scene.masque { cursor: none; }
+  .scene.masque .commandes { opacity: 0; pointer-events: none; transform: translateY(8px); }
+
+  .commandes { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--espace-2) var(--espace-3) var(--espace-2); background: rgba(0, 0, 0, 0.62); line-height: 1.2; transition: opacity 160ms, transform 160ms; }
+  .rangee { display: flex; align-items: center; gap: var(--espace-1); flex-wrap: wrap; }
+  .espace { flex: 1; }
+  .duree { font-variant-numeric: tabular-nums; font-size: 0.85rem; margin-left: var(--espace-2); white-space: nowrap; }
+  .rond, .texte { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 var(--espace-2); border: 0; border-radius: var(--rayon-s); background: transparent; color: inherit; cursor: pointer; font: inherit; }
+  .texte { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .rond:hover, .texte:hover { background: rgba(255, 255, 255, 0.14); }
+  .rond:focus-visible, .texte:focus-visible, .panneau button:focus-visible, .grand-lecture:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .rond.actif { background: rgba(255, 255, 255, 0.22); }
+  .volume { display: inline-flex; align-items: center; }
+  .volume input { width: 0; opacity: 0; transition: width 160ms, opacity 160ms; accent-color: #fff; }
+  .volume:hover input, .volume:focus-within input { width: 90px; opacity: 1; margin-right: var(--espace-2); }
+  @media (hover: none) { .volume input { display: none; } }
+
+  .attente, .grand-lecture, .retour { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .attente { pointer-events: none; }
+  .attente :global(.tourne) { animation: tourne 0.9s linear infinite; }
+  @keyframes tourne { to { rotate: 360deg; } }
+  .grand-lecture { display: grid; place-items: center; width: 84px; height: 84px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
+  .retour { padding: var(--espace-2) var(--espace-4); border-radius: var(--rayon); background: rgba(0, 0, 0, 0.7); font-size: 1.1rem; pointer-events: none; animation: s-efface 900ms forwards; }
+  @keyframes s-efface { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+  .reprise { position: absolute; left: var(--espace-3); top: var(--espace-3); display: flex; gap: var(--espace-3); align-items: center; padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); background: rgba(0, 0, 0, 0.75); font-size: 0.9rem; }
+  .reprise button { border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-2); font: inherit; cursor: pointer; }
+
+  .panneau { position: absolute; right: var(--espace-3); bottom: 120px; width: min(360px, calc(100% - 2 * var(--espace-3))); max-height: calc(100% - 140px); overflow: auto; display: grid; gap: var(--espace-3); padding: var(--espace-3); border-radius: var(--rayon); background: rgba(20, 20, 20, 0.96); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.9rem; line-height: 1.35; }
+  .champ { display: grid; gap: var(--espace-1); }
+  .champ > span:first-child { color: rgba(255, 255, 255, 0.65); font-size: 0.8rem; }
+  .choix { display: flex; flex-wrap: wrap; gap: var(--espace-1); }
+  .choix button, .decalage button { padding: var(--espace-1) var(--espace-2); min-height: 32px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .choix button.choisi { background: #fff; color: #000; border-color: #fff; }
+  .decalage { display: inline-flex; flex-wrap: wrap; gap: var(--espace-2); align-items: center; }
+  .decalage output { min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; }
+  select { background: var(--fond-3); color: var(--creme); border: 1px solid var(--bordure); border-radius: var(--rayon-s); padding: var(--espace-1) var(--espace-2); min-height: 36px; }
+  .lien { display: inline-flex; gap: var(--espace-2); align-items: center; justify-self: start; border: 0; background: transparent; color: rgba(255, 255, 255, 0.75); font: inherit; cursor: pointer; padding: var(--espace-1) 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: var(--espace-1) var(--espace-4); margin: 0; }
+  dt { font-variant-numeric: tabular-nums; font-weight: 600; }
+  dd { margin: 0; color: rgba(255, 255, 255, 0.8); }
+  .panneau p { margin: 0; }
+  .doux { color: rgba(255, 255, 255, 0.65); }
+  .raison { margin: 0; color: var(--doux); font-size: 0.9rem; }
+  .lecteur:fullscreen .raison { display: none; }
+
+  @media (max-width: 640px) {
+    .commandes { padding: var(--espace-1) var(--espace-2); }
+    .duree { display: none; }
+    .rond, .texte { min-width: 40px; height: 40px; padding: 0 var(--espace-1); }
+    .panneau { right: var(--espace-2); bottom: 110px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .commandes, .volume input { transition: none; }
+    .retour { animation: none; }
+    .attente :global(.tourne) { animation-duration: 3s; }
+  }
 </style>
