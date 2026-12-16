@@ -26,6 +26,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.16.0 — direction artistique « éditorial cinéma » (phase 28)
 - [x] 1.17.0 — gestion des séances : suppression, « Toutes les séances » pour l'administrateur (phase 29)
 - [x] 1.17.1 — logo « la séance » (phase 30)
+- [x] 1.19.0 — recherche de films et séries, avec ou sans IA (phase 33)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -45,10 +46,13 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Compte : suppression et export des données par l'utilisateur lui-même
 - [ ] Accessibilité : un titre `h1` sur /regles, un seul `<main>` sur la page compte
 
-## Phase 33 — Recherche de films et séries (en cours)
+## Phase 33 — Recherche de films et séries (1.19.0)
 
 - [x] Sources publiques (APIBay, EZTV) relues et filtrées par le serveur, magnets reconstruits et revalidés, doublons retirés
 - [x] `GET /api/recherche` protégée (connexion, droit torrent, 30/min), page Recherche avec filtres film/série et langue
 - [x] Recherche assistée par IA facultative (phrase comprise, requêtes françaises, classement expliqué), repli sans IA
 - [x] Réglages admin de l'IA, variables `CANAPE_IA_*`, tests unitaires des sources et de l'IA
-- [ ] Essai réel sur « Doomsday » en VF, réglages de l'IA de production si Charles veut l'activer
+- [x] Essai réel sur « Doomsday » en VF (VF trouvée et classée en tête ; les deux torrents 2008 ont été retirés
+  faute de sources)
+- [ ] Lancer la VF trouvée quand une source se présente
+- [ ] Configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)

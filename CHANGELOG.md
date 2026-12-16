@@ -2,6 +2,23 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.19.0] — 2026-12-16
+
+### Ajouté
+
+- **Page Recherche** : on cherche un film ou une série par son titre (filtré sur film, série, VF ou VOSTFR) sur
+  The Pirate Bay et EZTV réunis, et on l'envoie d'un geste dans sa galerie.
+- **Recherche assistée par IA** (facultative) : une phrase vague est comprise, l'IA lance aussi des requêtes
+  françaises, écarte ce qui n'a rien à voir et explique son classement ; sans IA, la recherche fonctionne à
+  l'identique en mots-clés.
+- **Réglages de l'IA** dans l'administration (adresse, modèle, clé, gardée sur le serveur), avec les variables
+  `CANAPE_IA_ADRESSE`, `CANAPE_IA_MODELE` et `CANAPE_IA_CLE` en repli.
+
+### Modifié
+
+- Le choix de la version voulue (VF, VOSTFR) est visible en permanence sur la page Recherche, plus seulement
+  avec l'IA : une VF demandée remonte les noms français et écarte ceux sans langue.
+
 ## [1.18.0] — 2026-12-13
 
 ### Ajouté
