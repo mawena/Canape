@@ -37,7 +37,7 @@
               {#if v.codec}<Pastille>{v.codec}</Pastille>{/if}
               {#if v.audio}<Pastille>{v.audio}</Pastille>{/if}
               {#if v.equipe}<Pastille titre="Équipe de release">{v.equipe}</Pastille>{/if}
-              <Pastille titre="Site">{ORIGINES[v.source]}</Pastille>
+              <Pastille titre="Site">{v.indexeur ?? ORIGINES[v.source]}</Pastille>
             </span>
           </td>
           <td class="d num">{formaterTaille(v.taille)}</td>

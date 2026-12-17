@@ -35,7 +35,7 @@ export interface Filtres {
   sourcesVideo: string[];
   codecs: string[];
   hdr: boolean;
-  origines: SourceRecherche[];
+  origines: string[];
   /** En Go. */
   tailleMin: number | null;
   tailleMax: number | null;
@@ -82,7 +82,7 @@ export function filtrer(resultats: Resultat[], f: Filtres, sauf?: keyof Filtres)
     if (actif('sourcesVideo') && f.sourcesVideo.length && !f.sourcesVideo.includes(r.sourceVideo ?? '?')) return false;
     if (actif('codecs') && f.codecs.length && !f.codecs.includes(r.codec ?? '?')) return false;
     if (actif('hdr') && f.hdr && (!r.hdr || r.hdr === 'SDR')) return false;
-    if (actif('origines') && f.origines.length && !f.origines.includes(r.source)) return false;
+    if (actif('origines') && f.origines.length && !f.origines.includes(r.indexeur ?? r.source)) return false;
     if (actif('tailleMin') && f.tailleMin != null && r.taille < f.tailleMin * GO) return false;
     if (actif('tailleMax') && f.tailleMax != null && r.taille > f.tailleMax * GO) return false;
     if (actif('seedersMin') && r.seeders < f.seedersMin) return false;
@@ -138,7 +138,7 @@ export function compteurs(
       case 'langues': return r.langue;
       case 'sourcesVideo': return r.sourceVideo ?? null;
       case 'codecs': return r.codec ?? null;
-      default: return r.source;
+      default: return r.indexeur ?? r.source;
     }
   };
   const n = new Map<string, number>();
@@ -202,7 +202,7 @@ const nombre = (p: URLSearchParams, k: string) => { const v = p.get(k); if (v ==
 
 export function lireUrl(p: URLSearchParams): { filtres: Filtres; tri: Tri } {
   const langues = liste(p, 'l').filter((l): l is LangueRecherche => ['vf', 'multi', 'vostfr', 'inconnue'].includes(l));
-  const origines = liste(p, 's').filter((o): o is SourceRecherche => ['apibay', 'eztv', 'torznab'].includes(o));
+  const origines = liste(p, 's');
   const t = p.get('t');
   const tri = p.get('tri') as Tri | null;
   return {

@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.24.0] - 2026-12-17
+
+### Ajouté
+- Recherche de torrents : le filtre « Site » et les pastilles montrent le vrai indexeur (C411, Torrent9…) au lieu de « Torznab ».
+
+### Modifié
+- Trois téléchargements torrent en parallèle par défaut (au lieu de deux).
+
 ## [1.23.2] — 2026-12-17
 
 ### Ajouté
