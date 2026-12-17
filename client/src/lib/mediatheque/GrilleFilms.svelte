@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { EtatEnvie, Film } from '@canape/partage';
   import CarteAffiche from './CarteAffiche.svelte';
-  import { regrouperSeries, urlSerie, type Serie } from './series.ts';
+  import { regrouperSeries, urlSaga, urlSerie, type Saga, type Serie } from './series.ts';
 
   /** `surEnvie` : avec ce rappel, chaque film prêt porte le cœur « J'ai envie de le voir ». */
   interface Props {
@@ -10,25 +10,31 @@
     /** Mode sélection : films cochés (une série coche tous ses épisodes) et rappel avec les films d'une carte à basculer. */
     selection?: Set<string>;
     surBascule?: (films: Film[]) => void;
+    /** Regrouper les films d'une même saga en une carte (faux dans la page d'une saga). */
+    sagas?: boolean;
   }
-  let { films, surEnvie, selection, surBascule }: Props = $props();
-  const elements = $derived(regrouperSeries(films));
-  const estSerie = (e: Film | Serie): e is Serie => 'episodes' in e;
-  const filmsDe = (e: Film | Serie): Film[] => (estSerie(e) ? e.episodes : [e]);
-  const coche = (e: Film | Serie): boolean => !!selection && filmsDe(e).every((f) => selection.has(f.id));
+  let { films, surEnvie, selection, surBascule, sagas = true }: Props = $props();
+  const elements = $derived(regrouperSeries(films, sagas));
+  type Element = Film | Serie | Saga;
+  const estSerie = (e: Element): e is Serie => 'episodes' in e;
+  const estSaga = (e: Element): e is Saga => 'saga' in e;
+  const filmsDe = (e: Element): Film[] => (estSerie(e) ? e.episodes : estSaga(e) ? e.films : [e]);
+  const coche = (e: Element): boolean => !!selection && filmsDe(e).every((f) => selection.has(f.id));
 </script>
 
 <ul class="grille">
-  {#each elements as e (estSerie(e) ? e.cle : e.id)}
+  {#each elements as e (estSerie(e) || estSaga(e) ? e.cle : e.id)}
     <li class:coche={coche(e)}>
       {#if selection}
         <button type="button" class="cache" aria-pressed={coche(e)} data-test="selection-carte"
-          aria-label={`${coche(e) ? 'Décocher' : 'Cocher'} ${estSerie(e) ? e.representant.titre : e.titre}`} onclick={() => surBascule?.(filmsDe(e))}>
+          aria-label={`${coche(e) ? 'Décocher' : 'Cocher'} ${estSerie(e) || estSaga(e) ? e.representant.titre : e.titre}`} onclick={() => surBascule?.(filmsDe(e))}>
           <span class="case" aria-hidden="true">{coche(e) ? '✓' : ''}</span>
         </button>
       {/if}
       {#if estSerie(e)}
         <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} />
+      {:else if estSaga(e)}
+        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} />
       {:else}
         <CarteAffiche film={e} {surEnvie} />
       {/if}

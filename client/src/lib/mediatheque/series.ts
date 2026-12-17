@@ -10,8 +10,27 @@ export const codeEpisode = (f: Film): string =>
 
 export const parSaisonEpisode = (a: Film, b: Film): number => (a.saison ?? 0) - (b.saison ?? 0) || (a.episode ?? 0) - (b.episode ?? 0);
 
-/** Regroupe les épisodes en séries ; garde les films tels quels et l'ordre de la liste (la série prend la place de son premier épisode). */
-export function regrouperSeries(films: Film[]): Array<Film | Serie> {
+/** Une saga : plusieurs films d'un même titre de base (« Dune », « Dune : Deuxième partie », « Dune Part Three »…) chez un même propriétaire. */
+export interface Saga { saga: true; cle: string; base: string; proprietaireId: number; films: Film[]; representant: Film }
+
+const MOTS_PARTIE = '(?:partie|part|chapitre|chapter|volume|vol|acte|episode|film)';
+const ORDINAUX = '(?:premi[eè]re?|deuxi[eè]me|seconde?|troisi[eè]me|quatri[eè]me|cinqui[eè]me|first|second|third|fourth|fifth|one|two|three|four|five|un|deux|trois|quatre|cinq)';
+const NOMBRE = `(?:\\d{1,2}|[ivx]{1,4}|${ORDINAUX})`;
+
+/** Titre de base d'un film : sans accents ni casse, sans sous-titre (« : … », « - … »), sans « partie N », « 2 », « III »… */
+export function baseSaga(titre: string): string {
+  let t = titre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' et ');
+  t = t.replace(/\s*[:–—]\s.*$/, '').replace(/\s+-\s+.*$/, '');
+  t = t.replace(new RegExp(`\\s+(?:${MOTS_PARTIE}\\s+)?${NOMBRE}(?:\\s+${MOTS_PARTIE})?\\s*$`, 'i'), '');
+  t = t.replace(new RegExp(`\\s+(?:${ORDINAUX}\\s+${MOTS_PARTIE}|${MOTS_PARTIE}\\s+${NOMBRE})\\s*$`, 'i'), '');
+  return t.replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+export const cleSaga = (f: Film): string => `${f.proprietaireId}|saga|${baseSaga(f.titre)}`;
+export const urlSaga = (s: Saga): string => `/galerie/saga?c=${encodeURIComponent(baseSaga(s.base))}&p=${s.proprietaireId}`;
+
+/** Regroupe les épisodes en séries, puis les films d'une même saga (deux au moins) ; garde l'ordre de la liste (le groupe prend la place de son premier élément). */
+export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie | Saga> {
   const series = new Map<string, Serie>();
   const sortie: Array<Film | Serie> = [];
   for (const f of films) {
@@ -23,7 +42,22 @@ export function regrouperSeries(films: Film[]): Array<Film | Serie> {
     if (!s.representant.aAffiche && f.aAffiche) s.representant = f;
   }
   for (const s of series.values()) s.episodes.sort(parSaisonEpisode);
-  return sortie;
+  if (!sagas) return sortie;
+  const parBase = new Map<string, Film[]>();
+  for (const e of sortie) {
+    if ('episodes' in e || e.categorie !== 'film' || baseSaga(e.titre).length < 2) continue;
+    parBase.set(cleSaga(e), [...(parBase.get(cleSaga(e)) ?? []), e]);
+  }
+  const vus = new Set<string>();
+  return sortie.flatMap((e): Array<Film | Serie | Saga> => {
+    if ('episodes' in e || e.categorie !== 'film') return [e];
+    const cle = cleSaga(e); const groupe = parBase.get(cle);
+    if (!groupe || groupe.length < 2) return [e];
+    if (vus.has(cle)) return [];
+    vus.add(cle);
+    const films = [...groupe].sort((a, b) => (a.annee ?? 9999) - (b.annee ?? 9999) || a.titre.localeCompare(b.titre, 'fr', { numeric: true }));
+    return [{ saga: true, cle, base: baseSaga(e.titre), proprietaireId: e.proprietaireId, films, representant: films.find((f) => f.aAffiche) ?? films[0]! }];
+  });
 }
 
 export const urlSerie = (s: { titre: string; proprietaireId: number }): string =>

@@ -24,3 +24,11 @@ describe('médiathèque : titre et année depuis le nom de fichier', () => {
     test(nom, () => assert.deepEqual(analyserNomFichier(nom), { titre, annee }));
   }
 });
+
+test('titre d’un morceau d’après son nom de fichier', async () => {
+  const { titreMusique, extensionAudioPlausible } = await import('../../src/modules/mediatheque/noms.ts');
+  assert.equal(titreMusique('03 - Daft Punk - Digital Love.mp3'), 'Daft Punk - Digital Love');
+  assert.equal(titreMusique('/tmp/mon_titre.flac'), 'mon titre');
+  assert.equal(extensionAudioPlausible('a.m4a'), true);
+  assert.equal(extensionAudioPlausible('a.mkv'), false);
+});

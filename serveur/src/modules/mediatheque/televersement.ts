@@ -7,7 +7,7 @@ import { FileStore } from '@tus/file-store';
 import { Server } from '@tus/server';
 import { ErreurHttp, interdit, nonConnecte } from '../../commun/erreurs.ts';
 import { idBase32, maintenantIso } from '../../commun/identifiants.ts';
-import { extensionVideoPlausible } from './noms.ts';
+import { extensionAudioPlausible, extensionVideoPlausible } from './noms.ts';
 import type { Mediatheque } from './mediatheque.ts';
 
 const PREFIXE = '/api/televersement';
@@ -62,17 +62,17 @@ export function installerTeleversement(app: FastifyInstance, med: Mediatheque): 
       return {};
     },
     async onUploadFinish(_req, upload) {
-      await terminer(upload.id, upload.metadata?.['filename'] ?? '');
+      await terminer(upload.id, upload.metadata?.['filename'] ?? '', upload.metadata?.['categorie'] === 'musique' ? 'musique' : undefined);
       return {};
     },
   });
 
-  async function terminer(id: string, nom: string): Promise<void> {
+  async function terminer(id: string, nom: string, categorie?: 'musique'): Promise<void> {
     const ligne = db.prepare('SELECT utilisateur_id FROM televersements WHERE id = ?').get(id) as { utilisateur_id: number } | undefined;
     const fichier = path.join(config.televersements, id);
     if (!ligne) return;
     try {
-      await med.creerFilm({ proprietaireId: ligne.utilisateur_id, nomOrigine: nom || id, source: fichier });
+      await med.creerFilm({ proprietaireId: ligne.utilisateur_id, nomOrigine: nom || id, source: fichier, ...(categorie ? { categorie } : {}) });
     } finally {
       db.prepare('DELETE FROM televersements WHERE id = ?').run(id);
       await rm(`${fichier}.json`, { force: true });
@@ -105,8 +105,8 @@ export function installerTeleversement(app: FastifyInstance, med: Mediatheque): 
       const meta = lireMetadonnees(req.headers['upload-metadata'] as string | undefined);
       const nom = (meta['filename'] ?? '').trim();
       if (!nom) throw new ErreurHttp(400, 'requete_invalide', 'Le nom du fichier est obligatoire (filename).');
-      if (!extensionVideoPlausible(nom)) {
-        throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce fichier n'a pas l'air d'une vidéo (extension non reconnue).");
+      if (!extensionVideoPlausible(nom) && !extensionAudioPlausible(nom)) {
+        throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce fichier n'a pas l'air d'une vidéo ni d'un son (extension non reconnue).");
       }
       if (u.role !== 'admin' && u.quotaOctets !== null && octetsUtilises(app, u.id) + taille > u.quotaOctets) {
         throw new ErreurHttp(507, 'quota_depasse', "Ton espace est plein : ce fichier dépasse ton quota.");

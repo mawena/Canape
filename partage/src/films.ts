@@ -2,6 +2,7 @@
 
 export type EtatFilm = 'analyse' | 'pret' | 'erreur';
 export type Visibilite = 'prive' | 'partage' | 'tous';
+export type CategorieFilm = 'film' | 'musique';
 export type VueFilms = 'miens' | 'partages' | 'tous';
 
 /** Piste vidéo vue par ffprobe. */
@@ -50,6 +51,8 @@ export interface PisteSousTitresAnalysee {
 export interface Analyse {
   /** Noms de format ffprobe (« mov,mp4,m4a,3gp,3g2,mj2 », « matroska,webm »…). */
   conteneur: string;
+  /** Étiquettes d'un fichier audio (titre, artiste, album, piste, année). */
+  etiquettes?: { titre: string | null; artiste: string | null; album: string | null; piste: number | null; annee: number | null };
   duree: number;
   debit: number | null;
   video: PisteVideoAnalysee | null;
@@ -73,6 +76,11 @@ export interface Film {
   resume: string | null;
   genres: string[];
   tmdbId: number | null;
+  /** `musique` : titre (audio seul) ou clip (vidéo) de la section Musique. */
+  categorie: CategorieFilm;
+  artiste: string | null;
+  album: string | null;
+  piste: number | null;
   /** Épisode d'une série : saison et numéro (`null` pour un film). Le titre est alors celui de la série. */
   saison: number | null;
   episode: number | null;
@@ -104,6 +112,9 @@ export interface Film {
 
 /** `PATCH /api/films/:id` */
 export interface CorpsModifierFilm {
+  categorie?: CategorieFilm;
+  artiste?: string | null;
+  album?: string | null;
   titre?: string;
   annee?: number | null;
   resume?: string | null;

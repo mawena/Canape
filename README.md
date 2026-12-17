@@ -39,6 +39,7 @@ même temps, chacun avec son volume. Les caméras et les micros circulent direct
   un bouton « Ajouter » qui les envoie directement dans la galerie. Facultativement, une recherche assistée par IA
   comprend une phrase vague, lance d'autres requêtes dont des françaises, et classe les résultats (voir « Recherche de
   torrents »).
+- **Musique et sagas** : onglet « Musique » (titres audio avec lecteur fixe, clips vidéo ; étiquettes et pochette lues dans les fichiers) ; les films d'une même saga (« Dune », « Dune : Deuxième partie »…) se regroupent en une carte « Saga ».
 - **Playlists et lecture enchaînée** : listes de films personnelles (onglet « Playlists »), à lire d'une traite ou à lancer en soirée. La page `/regarder` enchaîne les films avec le bandeau « À suivre » façon Netflix (épisode suivant automatique, annulable). La position et le « vu » sont retenus par compte : les séries proposent « Reprendre S01E03 », « Regarder la saison » et l'avancement de chaque épisode.
 - Sous-titres intégrés extraits à la demande ; choix de la langue et des sous-titres.
 

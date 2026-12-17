@@ -1,11 +1,11 @@
 // Appels de l'API médiathèque.
-import type { CandidatTmdb, CorpsPlaylist, CorpsSuivi, Playlist, PlaylistResume, Suivi, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
+import type { CategorieFilm, CandidatTmdb, CorpsPlaylist, CorpsSuivi, Playlist, PlaylistResume, Suivi, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
 
-export type TriFilms = 'recents' | 'titre' | 'annee';
+export type TriFilms = 'recents' | 'titre' | 'annee' | 'artiste';
 
-export const listerFilms = (vue: VueFilms, q: string, tri: TriFilms, signal?: AbortSignal) => {
-  const p = new URLSearchParams({ vue, tri });
+export const listerFilms = (vue: VueFilms, q: string, tri: TriFilms, signal?: AbortSignal, categorie: CategorieFilm = 'film') => {
+  const p = new URLSearchParams({ vue, tri, categorie });
   if (q.trim()) p.set('q', q.trim());
   return api.get<Film[]>(`/api/films?${p}`, signal ? { signal } : undefined);
 };

@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.28.0] - 2026-12-17
+
+### Ajouté
+- **Section Musique** (`/musique`) : titres audio et clips vidéo, envoi par la page, titre, artiste, album, piste et pochette lus dans les fichiers ; recherche et tri par artiste.
+- **Lecteur de musique** fixe en bas : file, précédent/suivant, position, arrêt, commandes système (Media Session).
+- **Sagas** : les films d'un même titre de base (« Dune », « Dune : Deuxième partie », « Dune Partie 3 », « Iron Man 3 »…) se regroupent en une carte « Saga » avec sa page.
+- Migration `120_musique` (catégorie, artiste, album, piste).
+
+### Modifié
+- Nouvelle icône de l'application (favicon, iOS, Android, écrans de démarrage).
+- La galerie, l'accueil et les playlists n'affichent plus la musique.
+
 ## [1.27.0] - 2026-12-17
 
 ### Ajouté
