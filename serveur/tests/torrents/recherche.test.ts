@@ -96,3 +96,91 @@ test('magnets : reconstruits avec trackers publics, revérifiés', () => {
   assert.equal(verifierMagnet(m), m);
   assert.equal(verifierMagnet('magnet:?dn=sans-hash'), null);
 });
+
+// ----- Analyse des noms de release (release.ts) et plafond équilibré -----
+import { analyserRelease } from '../../src/modules/mediatheque/torrents/release.ts';
+import { enrichir, plafonner } from '../../src/modules/mediatheque/torrents/recherche.ts';
+import { CacheAffiches } from '../../src/modules/mediatheque/torrents/recherche-routes.ts';
+
+test('analyserRelease : coffret 4K Matrix', () => {
+  const a = analyserRelease('Matrix.COLLECTION.1999.2021.MULTI.VFF.2160p.BluRay.4KLight.DV.HDR10.TrueHD.Atmos.7.1.x265-QTZ');
+  assert.equal(a.titre, 'Matrix');
+  assert.equal(a.annee, 1999);
+  assert.equal(a.saison, null);
+  assert.equal(a.cleTitre, 'matrix 1999 collection');
+  assert.equal(a.resolution, '2160p');
+  assert.equal(a.sourceVideo, '4KLight');
+  assert.equal(a.codec, 'x265');
+  assert.equal(a.hdr, 'DV · HDR10');
+  assert.equal(a.audio, 'TrueHD Atmos 7.1');
+  assert.equal(a.equipe, 'QTZ');
+  assert.equal(a.langue, 'multi');
+  assert.equal(a.versionLangue, 'MULTI VFF');
+});
+
+test('analyserRelease : épisode de série', () => {
+  const a = analyserRelease('12.12.12.2026.S01E06.AD.MULTI.VFF.2160p.WEBRip.DV.HDR10Plus.EAC3.Atmos.5.1.x265-Amen');
+  assert.equal(a.titre, '12 12 12');
+  assert.equal(a.annee, 2026);
+  assert.equal(a.saison, 1);
+  assert.equal(a.episode, 6);
+  assert.equal(a.cleTitre, '12 12 12 2026 s01');
+  assert.equal(a.sourceVideo, 'WEBRip');
+  assert.equal(a.hdr, 'DV · HDR10+');
+  assert.equal(a.audio, 'EAC3 Atmos 5.1');
+  assert.equal(a.equipe, 'Amen');
+});
+
+test('analyserRelease : EZTV sans année, étiquette de site', () => {
+  const a = analyserRelease('ted.the.animated.series.s01e01.1080p.web.h264-cakes[EZTVx.to].mkv');
+  assert.equal(a.titre, 'Ted The Animated Series');
+  assert.equal(a.annee, null);
+  assert.equal(a.cleTitre, 'ted the animated series s01');
+  assert.equal(a.resolution, '1080p');
+  assert.equal(a.sourceVideo, 'WEB');
+  assert.equal(a.codec, 'H.264');
+  assert.equal(a.equipe, 'cakes');
+  assert.equal(a.langue, 'inconnue');
+  assert.equal(a.versionLangue, null);
+});
+
+test('analyserRelease : deux épisodes ont la même clé, un coffret a la sienne, langues fines', () => {
+  assert.equal(analyserRelease('Show.S02E01.1080p.WEB-DL.DDP5.1.x264-GRP').cleTitre, analyserRelease('Show.S02E09.720p.WEB-DL.AAC.x264-GRP').cleTitre);
+  assert.equal(analyserRelease('Show.S02E01.1080p.WEB-DL.DDP5.1.x264-GRP').audio, 'DDP5.1');
+  assert.equal(analyserRelease('Show.S01-S03.MULTI.1080p').cleTitre, 'show collection');
+  assert.equal(analyserRelease('Blade.Runner.2049.2017.TRUEFRENCH.1080p.mkv').titre, 'Blade Runner 2049');
+  assert.equal(analyserRelease('Film.2020.MULTI.VF2.1080p.WEB-DL.x264-X').versionLangue, 'MULTI VF2');
+  assert.equal(analyserRelease('Film.2020.VFQ.1080p.mkv').versionLangue, 'VFQ');
+  assert.equal(analyserRelease('Film.2020.VOSTFR.1080p.mkv').langue, 'vostfr');
+  assert.equal(analyserRelease('Film.2020.TRUEFRENCH.DVDRip.XviD-GRP').versionLangue, 'TRUEFRENCH');
+  assert.equal(analyserRelease('Film.2020.1080p.WEB-DL').equipe, null);
+  assert.equal(langueDe('Film.MULTI.VF2.mkv'), 'multi');
+  assert.equal(langueDe('Film.VF2.mkv'), 'vf');
+  assert.equal(langueDe('Film.VFQ.mkv'), 'vf');
+});
+
+test('enrichir : affiche servie par Canapé, jamais une adresse externe', () => {
+  const brut = { id: 'a', source: 'eztv' as const, nom: 'Show.2020.S01E02.1080p.x264-G', taille: 1, seeders: 1, leechers: 0, date: null, catégorie: 'Série', langue: 'inconnue' as const, magnet: '', imdb: null };
+  const r = enrichir(brut);
+  assert.equal(r.image, '/api/recherche/affiche?titre=Show&annee=2020&type=serie');
+  assert.equal(r.saison, 1);
+});
+
+test('plafonner : une source ne chasse pas les autres, l’ordre est conservé', () => {
+  const liste = [
+    ...Array.from({ length: 300 }, (_, i) => ({ source: 'eztv', i })),
+    ...Array.from({ length: 10 }, (_, i) => ({ source: 'torznab', i: 1000 + i })),
+  ];
+  const sortie = plafonner(liste, 200);
+  assert.equal(sortie.length, 200);
+  assert.equal(sortie.filter((r) => r.source === 'torznab').length, 10);
+  assert.ok(sortie.every((r, k) => k === 0 || r.i > sortie[k - 1]!.i));
+  assert.equal(plafonner([{ source: 'a' }], 200).length, 1);
+});
+
+test('cache d’affiches borné', () => {
+  const c = new CacheAffiches(2);
+  c.ecrire('a', null); c.ecrire('b', null); c.ecrire('c', null);
+  assert.equal(c.lire('a'), undefined);
+  assert.equal(c.lire('c'), null);
+});
