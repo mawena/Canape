@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.23.1] — 2026-12-17
+
+### Corrigé
+
+- **Téléversements depuis l'ordinateur** : les fichiers choisis sont gardés dans le navigateur (IndexedDB) ; après un
+  rechargement de la page, l'envoi reprend tout seul là où il s'était arrêté, sans rechoisir le fichier.
+
 ## [1.23.0] — 2026-12-17
 
 ### Ajouté
