@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sectionImposee } from '$lib/interface/section.svelte.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { CandidatTmdb, Film, Visibilite, UtilisateurPublic } from '@canape/partage';
@@ -18,6 +19,9 @@
 
   const id = $derived(page.params['id'] ?? '');
   let film: Film | null = $state(null);
+  /** Un clip ou un titre de musique vit dans l'onglet Musique, pas dans les films. */
+  const clip = $derived((film as Film | null)?.categorie === 'musique');
+  $effect(() => { sectionImposee.valeur = clip ? 'musique' : null; return () => { sectionImposee.valeur = null; }; });
   let regarderSeul = $state(false);
   let choixPlaylist = $state(false);
   /** Où j'en suis sur ce film (suivi côté serveur) : le lecteur y reprend, sur n'importe quel appareil. */
@@ -158,7 +162,7 @@
 
   async function supprimer(): Promise<void> {
     if (!film) return;
-    try { await supprimerFilm(film.id); toast.ok(`« ${film.titre} » est supprimé.`); await goto('/galerie'); }
+    try { await supprimerFilm(film.id); toast.ok(`« ${film.titre} » est supprimé.`); await goto(clip ? '/musique' : '/galerie'); }
     catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Suppression impossible.'); confirmation = false; }
   }
 
@@ -176,10 +180,10 @@
   });
 </script>
 
-<svelte:head><title>{film ? `${film.titre} · Canapé` : 'Film · Canapé'}</title></svelte:head>
+<svelte:head><title>{film ? `${film.titre} · Canapé` : (clip ? 'Musique' : 'Film') + ' · Canapé'}</title></svelte:head>
 
 <main>
-  <p class="retour"><a href="/galerie">← Tous les films</a></p>
+  <p class="retour"><a href={clip ? '/musique' : '/galerie'}>{clip ? '← Toute la musique' : '← Tous les films'}</a></p>
 
   {#if introuvable}
     <EtatVide titre="Ce film n’existe pas" texte="Il a été supprimé, ou tu n’y as pas accès." />
@@ -318,7 +322,7 @@
         <Champ libelle="Titre" bind:value={titre} required maxlength={300} />
         <Champ libelle="Année" bind:value={annee} inputmode="numeric" pattern="[0-9]{'{4}'}" placeholder="2024" />
         <label class="zone"><span>Résumé</span><textarea bind:value={resume} rows="5" maxlength="5000"></textarea></label>
-        <div class="tmdb">
+        {#if !clip}<div class="tmdb">
           <p class="discret">Retrouver la fiche sur TMDB (affiche, résumé, genres)</p>
           <div class="rangee">
             <input class="recherche" bind:value={requeteTmdb} aria-label="Titre à chercher sur TMDB" />
@@ -334,7 +338,7 @@
               {:else}<li class="discret">Aucun résultat.</li>{/each}
             </ul>
           {/if}
-        </div>
+        </div>{/if}
         <div class="boutons">
           <Bouton variante="discret" onclick={() => { edition = false; }}>Annuler</Bouton>
           <Bouton type="submit" chargement={enregistrement}>Enregistrer</Bouton>

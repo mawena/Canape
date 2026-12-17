@@ -4,6 +4,7 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { Avatar, Bouton, EtatVide, Icone, Logo, Menu, Modale, Toasts, toast, type ElementMenu, type NomIcone } from '$lib/ui/index.ts';
+  import { sectionImposee } from '$lib/interface/section.svelte.ts';
   import { estRouteLibre, estSalle, sectionActive } from '$lib/interface/routes.ts';
   import { session } from '$lib/interface/session.svelte.ts';
   import { theme, LIBELLES_THEME, type PreferenceTheme } from '$lib/interface/theme.svelte.ts';
@@ -16,7 +17,7 @@
   const chemin = $derived(page.url.pathname);
   const libre = $derived(estRouteLibre(chemin));
   const salle = $derived(estSalle(chemin));
-  const section = $derived(sectionActive(chemin));
+  const section = $derived(sectionImposee.valeur ?? sectionActive(chemin));
   const connecte = $derived(session.utilisateur !== null);
   /** Page d'erreur (404, 500) : jamais renvoyée vers /connexion ; sans session, elle s'affiche nue, comme une page publique. */
   const enErreur = $derived(page.error !== null);
