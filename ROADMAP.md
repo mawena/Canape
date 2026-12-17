@@ -97,3 +97,9 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Série : reprendre, regarder la saison, avancement par épisode
 - [x] Playlist → séance (soirée) par `?films=`
 - [x] Tests serveur, client et e2e
+
+## Phase 38 — Sélection multiple et torrents complets (1.27.0)
+
+- [x] Galerie : sélection multiple, ajout à une playlist et suppression en lot
+- [x] Torrent à plusieurs fichiers : tout choisi par défaut, « Tout cocher »
+- [x] Page série : liste d'épisodes refaite

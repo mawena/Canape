@@ -3,7 +3,8 @@
   import { page } from '$app/state';
   import type { EtatEnvie, Film, VueFilms } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, type TriFilms } from '$lib/mediatheque/api.ts';
+  import { listerFilms, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
+  import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
@@ -25,6 +26,37 @@
   let films: Film[] | null = $state(null);
   let erreur: string | null = $state(null);
   let survol = $state(false);
+  // Sélection multiple : cocher des films pour les ajouter à une playlist ou les supprimer.
+  let selectionActive = $state(false);
+  let selection: Set<string> = $state(new Set());
+  let playlistOuverte = $state(false);
+  let suppressionOuverte = $state(false);
+  let suppressionEnCours = $state(false);
+  const tous = $derived((films ?? []) as Film[]);
+  const choisis = $derived(tous.filter((f) => selection.has(f.id)));
+  const supprimables = $derived(choisis.filter((f) => f.modifiable));
+  function basculerSelection(fs: Film[]): void {
+    const s = new Set(selection);
+    if (fs.every((f) => s.has(f.id))) fs.forEach((f) => s.delete(f.id)); else fs.forEach((f) => s.add(f.id));
+    selection = s;
+  }
+  function quitterSelection(): void { selectionActive = false; selection = new Set(); }
+  function toutSelectionner(): void {
+    selection = selection.size === tous.length ? new Set() : new Set(tous.map((f) => f.id));
+  }
+  async function supprimerChoisis(): Promise<void> {
+    suppressionEnCours = true;
+    let echecs = 0;
+    for (const f of supprimables) {
+      try { await supprimerFilm(f.id); } catch { echecs++; }
+    }
+    suppressionEnCours = false; suppressionOuverte = false;
+    const ok = supprimables.length - echecs;
+    if (ok) toast.ok(`${ok} film${ok > 1 ? 's' : ''} supprimé${ok > 1 ? 's' : ''}.`);
+    if (echecs) toast.erreur(`${echecs} film${echecs > 1 ? 's n’ont' : ' n’a'} pas pu être supprimé${echecs > 1 ? 's' : ''}.`);
+    quitterSelection();
+    await charger();
+  }
   let selecteur: HTMLInputElement | undefined = $state();
   // `/galerie?ajouter=1` (bouton « Ajouter un film » de la barre du haut) : ouvre le choix de fichiers. La navigation
   // monopage garde l'activation du clic d'origine ; si le navigateur refuse, le bouton de la page reste là.
@@ -155,7 +187,12 @@
 <main>
   <header class="entete">
     <h1>Films</h1>
-    <Bouton icone="plus" onclick={ouvrirAjout} data-test="ajouter-film">Ajouter un film</Bouton>
+    <div class="actions-entete">
+      {#if films && films.length}
+        <Bouton variante="discret" onclick={() => (selectionActive ? quitterSelection() : (selectionActive = true))} data-test="selectionner">{selectionActive ? 'Terminer' : 'Sélectionner'}</Bouton>
+      {/if}
+      <Bouton icone="plus" onclick={ouvrirAjout} data-test="ajouter-film">Ajouter un film</Bouton>
+    </div>
     <input bind:this={selecteur} type="file" multiple accept="video/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.ts,.m2ts" hidden
       onchange={() => { if (selecteur?.files) ajouter(Array.from(selecteur.files)); if (selecteur) selecteur.value = ''; }} />
   </header>
@@ -195,9 +232,26 @@
       </EtatVide>
     {/if}
   {:else}
-    <GrilleFilms {films} {surEnvie} />
+    {#if selectionActive}
+      <div class="barre-selection" role="toolbar" aria-label="Sélection" data-test="barre-selection">
+        <strong class="tn" aria-live="polite">{choisis.length} sélectionné{choisis.length > 1 ? 's' : ''}</strong>
+        <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === films.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
+        <Bouton disabled={!choisis.length} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Ajouter à une playlist</Bouton>
+        <Bouton variante="discret" disabled={!supprimables.length} onclick={() => (suppressionOuverte = true)} data-test="selection-supprimer">Supprimer{supprimables.length ? ` (${supprimables.length})` : ''}</Bouton>
+      </div>
+    {/if}
+    <GrilleFilms {films} {surEnvie} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
   {/if}
 </main>
+
+<AjouterPlaylist bind:ouverte={playlistOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} />
+<Modale bind:ouverte={suppressionOuverte} titre="Supprimer la sélection ?">
+  <p>{supprimables.length} film{supprimables.length > 1 ? 's seront supprimés' : ' sera supprimé'} pour de bon{choisis.length > supprimables.length ? ` (les ${choisis.length - supprimables.length} films des autres ne sont pas touchés)` : ''}.</p>
+  <div class="boutons-modale">
+    <Bouton variante="discret" onclick={() => (suppressionOuverte = false)}>Annuler</Bouton>
+    <Bouton chargement={suppressionEnCours} onclick={supprimerChoisis} data-test="confirmer-suppression">Supprimer</Bouton>
+  </div>
+</Modale>
 
 {#if telechargements.peutAjouter}
 <Modale bind:ouverte={choixOuvert} titre="Ajouter un film">
@@ -231,6 +285,10 @@
   main { padding: 0 0 64px; display: grid; gap: var(--e-5); }
   .entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: var(--e-4); border-bottom: 2px solid var(--filet); }
   h1 { font-family: var(--titre); font-size: clamp(2.75rem, 7vw, 4.5rem); line-height: 0.97; margin: 0; font-weight: 400; letter-spacing: -0.01em; }
+  .actions-entete { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .barre-selection { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m); }
+  .barre-selection strong { margin-right: auto; }
+  .boutons-modale { display: flex; gap: 8px; justify-content: flex-end; }
   .outils { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
   .onglets { display: flex; gap: var(--e-6); overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .onglets button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0; height: 44px; color: var(--doux); white-space: nowrap; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.1em; text-transform: uppercase; }

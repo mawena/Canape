@@ -119,28 +119,38 @@
 <AjouterPlaylist bind:ouverte={choixPlaylist} filmIds={ids} libelle={titre} />
 
 <style>
-  .page { padding: 24px; display: grid; gap: 20px; }
-  .retour { color: var(--discret, #9f99ad); text-decoration: none; font-size: 0.875rem; }
-  .tete { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-  .tete img { width: 160px; border-radius: 4px; aspect-ratio: 2/3; object-fit: cover; }
-  h1 { margin: 0; font: 400 2rem/1.1 var(--titre); }
-  h2 { margin: 0 0 8px; font-size: 1.1rem; }
-  .meta { margin: 6px 0; color: var(--discret, #9f99ad); }
-  .resume { max-width: 75ch; margin: 8px 0 0; }
-  .episodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-  .avance { margin: 8px 0 0; color: var(--discret, #9f99ad); font-size: 0.875rem; }
-  .saison-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-  .saison-tete h2 { margin: 0; }
-  .episodes li { display: flex; gap: 4px; align-items: stretch; }
-  .episodes a { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--bordure, #3a3745); border-radius: 4px; text-decoration: none; color: inherit; min-height: 44px; }
-  .episodes a:hover { border-color: var(--lampe, #b3201b); }
-  .vu a { opacity: 0.7; }
-  .infos { flex: 1; min-width: 0; display: grid; gap: 4px; }
-  .outil { width: 44px; border: 1px solid var(--bordure, #3a3745); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center; }
-  .outil:hover { border-color: var(--lampe, #b3201b); }
+  .page { padding: 0 0 64px; display: grid; gap: var(--e-5, 24px); }
+  .retour { color: var(--doux); text-decoration: none; font-size: 0.875rem; min-height: 44px; display: inline-flex; align-items: center; width: fit-content; }
+  .retour:hover { color: var(--texte); }
+  .tete { display: flex; gap: var(--e-6, 32px); align-items: flex-start; }
+  .tete img { width: clamp(120px, 22vw, 240px); flex: none; border-radius: var(--r-affiche, 4px); aspect-ratio: 2/3; object-fit: cover; box-shadow: var(--ombre-3); }
+  .tete > div { min-width: 0; flex: 1; }
+  h1 { margin: 0; font: 400 clamp(2rem, 5vw, 3.5rem)/1.02 var(--titre); letter-spacing: -0.01em; }
+  .meta { margin: 8px 0; color: var(--doux); }
+  .resume { max-width: 75ch; margin: 12px 0 0; line-height: 1.55; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .avance { margin: 12px 0 0; color: var(--doux); font-size: 0.875rem; }
+  section { display: grid; gap: 10px; }
+  .saison-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--filet); }
+  h2 { margin: 0; font: 400 1.6rem/1.1 var(--titre); }
+  .episodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .episodes li { display: flex; align-items: stretch; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m, 6px); overflow: hidden; transition: border-color var(--d-1) var(--ease), background var(--d-1) var(--ease); }
+  .episodes li:hover, .episodes li:focus-within { border-color: var(--lampe); }
+  .episodes a { flex: 1; min-width: 0; display: flex; gap: var(--e-4, 16px); align-items: center; padding: 8px var(--e-4, 16px); text-decoration: none; color: inherit; min-height: 56px; }
+  .episodes a:focus-visible, .outil:focus-visible { outline: 3px solid var(--lampe); outline-offset: -3px; }
+  .vu .code, .vu .nom { color: var(--doux); }
+  .code { font-variant-numeric: tabular-nums; font-weight: 650; flex: none; min-width: 5.5ch; letter-spacing: 0.02em; }
+  .infos { flex: 1; min-width: 0; display: grid; gap: 6px; }
+  .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .duree { color: var(--doux); font-size: 0.875rem; flex: none; text-align: right; min-width: 4.5ch; font-variant-numeric: tabular-nums; }
+  .vu .duree { color: var(--ok, #2f8f5b); font-weight: 600; }
+  .outil { width: 52px; flex: none; border: 0; border-left: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--doux); cursor: pointer; display: grid; place-items: center; }
+  .outil:hover { background: var(--lampe-fond); color: var(--texte); }
   .outil[aria-pressed='true'] { color: var(--ok, #2f8f5b); }
-  .code { font-variant-numeric: tabular-nums; font-weight: 650; }
-  .nom { flex: 1; }
-  .duree { color: var(--discret, #9f99ad); font-size: 0.875rem; }
+  @media (max-width: 640px) {
+    .tete { gap: 16px; }
+    .tete img { width: 96px; }
+    .resume { display: none; }
+    .outil { width: 48px; }
+  }
 </style>

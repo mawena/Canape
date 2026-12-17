@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.27.0] - 2026-12-17
+
+### Ajouté
+- **Sélection multiple** dans la galerie : bouton « Sélectionner », cases sur les affiches (une série coche tous ses épisodes), « Tout cocher », ajout à une playlist et suppression en lot.
+- Choix des fichiers d'un torrent : « Tout cocher / Tout décocher » et compteur.
+
+### Modifié
+- **Torrents à plusieurs fichiers** : toutes les vidéos (hors échantillons) et leurs sous-titres sont choisies par défaut, au lieu de la plus grosse seule.
+- Page série : épisodes en lignes pleine largeur (code, titre, durée, avancement, lecture et vu), affiche plus grande.
+
 ## [1.26.0] - 2026-12-17
 
 ### Ajouté

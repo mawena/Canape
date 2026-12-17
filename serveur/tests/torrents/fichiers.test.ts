@@ -34,12 +34,12 @@ test('lien magnet : refus des liens invalides et des paramètres qui font appele
 
 const f = (index: number, chemin: string, taille: number) => ({ index, chemin, taille });
 
-test('choix par défaut : la plus grosse vidéo et les sous-titres de son dossier, jamais un échantillon', () => {
+test('choix par défaut : toutes les vidéos et les sous-titres de leur dossier, jamais un échantillon', () => {
   const fichiers = decrire([
     f(0, 'Film/Film.mkv', 5000), f(1, 'Film/Film.fr.srt', 10), f(2, 'Film/Film.en.vtt', 10), f(3, 'Film/sample.mkv', 9000),
     f(4, 'Film/Sample/film-sample.mkv', 9999), f(5, 'Film/info.nfo', 1), f(6, 'Autre/Autre.srt', 10), f(7, 'Film/Subs/fr.srt', 10), f(8, 'Film/Extras/bonus.mkv', 4000),
   ]);
-  assert.deepEqual(choixParDefaut(fichiers), [0, 1, 2, 7]);
+  assert.deepEqual(choixParDefaut(fichiers), [0, 1, 2, 7, 8]);
   const choisis = appliquerChoix(fichiers, [0, 1]);
   assert.deepEqual(choisis.filter((x) => x.choisi).map((x) => x.index), [0, 1]);
   assert.equal(choisis[0]?.video, true);
