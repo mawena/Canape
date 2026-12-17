@@ -1,5 +1,5 @@
 // Appels de l'API médiathèque.
-import type { CandidatTmdb, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
+import type { CandidatTmdb, CorpsPlaylist, CorpsSuivi, Playlist, PlaylistResume, Suivi, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
 
 export type TriFilms = 'recents' | 'titre' | 'annee';
@@ -29,3 +29,15 @@ export const urlImage = (f: Pick<Film, 'id' | 'versionImages'>, quoi: 'affiche' 
 export const listerEnvies = () => api.get<FilmAVoir[]>('/api/envies');
 export const marquerEnvie = (id: string) => api.put<EtatEnvie>(`/api/films/${id}/envie`);
 export const retirerEnvie = (id: string) => api.supprimer<EtatEnvie>(`/api/films/${id}/envie`);
+
+// ---- Playlists et suivi de lecture ----
+export const listerPlaylists = () => api.get<PlaylistResume[]>('/api/playlists');
+export const obtenirPlaylist = (id: string) => api.get<Playlist>(`/api/playlists/${id}`);
+export const creerPlaylist = (corps: CorpsPlaylist) => api.post<Playlist>('/api/playlists', corps);
+export const modifierPlaylist = (id: string, corps: CorpsPlaylist) => api.patch<Playlist>(`/api/playlists/${id}`, corps);
+export const supprimerPlaylist = (id: string) => api.supprimer(`/api/playlists/${id}`);
+export const ajouterAPlaylist = (id: string, filmId: string) => api.post<Playlist>(`/api/playlists/${id}/films/${filmId}`);
+export const playlistsDuFilm = (filmId: string) => api.get<string[]>(`/api/films/${filmId}/playlists`);
+export const listerSuivi = (ids: string[]) => api.get<Suivi[]>(`/api/suivi${ids.length ? `?ids=${ids.join(',')}` : ''}`);
+export const noterSuivi = (filmId: string, corps: CorpsSuivi) => api.put<Suivi>(`/api/films/${filmId}/suivi`, corps);
+export const effacerSuivi = (filmId: string) => api.supprimer(`/api/films/${filmId}/suivi`);

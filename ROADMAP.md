@@ -88,3 +88,12 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Ajout par lien : .torrent par adresse, fichier vidéo direct
 - [ ] Installer l'IPA sur l'iPhone de Charles et essayer avec la production (Charles, Codemagic compte 3)
 - [ ] Éventuel : soirées et salle dans l'appli (aujourd'hui : galerie, fiche et lecture seule)
+
+## Phase 37 — Playlists et lecture de saison (1.26.0)
+
+- [x] Playlists personnelles : création, ajout depuis fiche et série, ordre, renommage, suppression
+- [x] Suivi de lecture serveur par film (position, vu) et reprise
+- [x] Lecture enchaînée `/regarder`, bandeau « À suivre » et épisode suivant automatique
+- [x] Série : reprendre, regarder la saison, avancement par épisode
+- [x] Playlist → séance (soirée) par `?films=`
+- [x] Tests serveur, client et e2e

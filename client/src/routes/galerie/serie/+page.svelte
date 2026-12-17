@@ -1,22 +1,31 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import type { Film } from '@canape/partage';
+  import { goto } from '$app/navigation';
+  import type { Film, Suivi } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, urlImage } from '$lib/mediatheque/api.ts';
+  import { effacerSuivi, listerFilms, listerSuivi, noterSuivi, urlImage } from '$lib/mediatheque/api.ts';
+  import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import { formaterDuree } from '$lib/mediatheque/formats.ts';
+  import { fractionVue, indexerSuivi, ouReprendre, urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
   import { codeEpisode, parSaisonEpisode } from '$lib/mediatheque/series.ts';
-  import { Chargement, EtatVide } from '$lib/ui/index.ts';
+  import { BarreProgression, Bouton, Chargement, EtatVide, Icone, toast } from '$lib/ui/index.ts';
 
   const titre = $derived(page.url.searchParams.get('t') ?? '');
   const proprio = $derived(Number(page.url.searchParams.get('p')));
   let episodes = $state<Film[] | null>(null);
   let erreur: string | null = $state(null);
+  let suivi = $state(new Map<string, Suivi>());
+  let choixPlaylist = $state(false);
 
   $effect(() => {
     const t = titre.trim().toLowerCase(); const p = proprio;
     episodes = null; erreur = null;
     listerFilms('tous', titre, 'recents')
-      .then((l) => { episodes = l.filter((f) => f.saison != null && f.proprietaireId === p && f.titre.trim().toLowerCase() === t).sort(parSaisonEpisode); })
+      .then(async (l) => {
+        const eps = l.filter((f) => f.saison != null && f.proprietaireId === p && f.titre.trim().toLowerCase() === t).sort(parSaisonEpisode);
+        suivi = indexerSuivi(await listerSuivi(eps.map((f) => f.id)).catch(() => []));
+        episodes = eps;
+      })
       .catch((e) => { erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger la série.'; });
   });
 
@@ -26,6 +35,31 @@
     for (const f of episodes ?? []) m.set(f.saison ?? 0, [...(m.get(f.saison ?? 0) ?? []), f]);
     return [...m];
   });
+  const ids = $derived((episodes ?? []).map((f) => f.id));
+  const reprise = $derived(episodes ? ouReprendre(episodes, suivi) : null);
+  const episodeReprise = $derived(reprise && episodes ? episodes[reprise.index] ?? null : null);
+  const vus = $derived((episodes ?? []).filter((f) => suivi.get(f.id)?.termine).length);
+
+  const libelleBouton = $derived.by(() => {
+    const e = episodeReprise;
+    if (!e || !reprise) return 'Regarder';
+    const c = codeEpisode(e);
+    return reprise.type === 'reprise' ? `Reprendre ${c}` : reprise.type === 'suite' ? `Continuer · ${c}` : reprise.type === 'recommencer' ? 'Revoir depuis le début' : `Regarder ${c}`;
+  });
+
+  function lire(depart: number, position = 0): void { void goto(urlRegarder(ids, depart, position)); }
+  function lireSaison(n: number): void {
+    const dansSaison = (episodes ?? []).filter((f) => f.saison === n);
+    const premier = dansSaison.find((f) => f.etat === 'pret' && !suivi.get(f.id)?.termine) ?? dansSaison.find((f) => f.etat === 'pret');
+    if (premier) lire(ids.indexOf(premier.id), suivi.get(premier.id)?.termine ? 0 : suivi.get(premier.id)?.position ?? 0);
+  }
+  async function basculerVu(f: Film): Promise<void> {
+    try {
+      if (suivi.get(f.id)?.termine) { await effacerSuivi(f.id); const m = new Map(suivi); m.delete(f.id); suivi = m; }
+      else suivi = new Map(suivi).set(f.id, await noterSuivi(f.id, { position: f.duree ?? 0, duree: f.duree, termine: true }));
+    } catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible de mettre à jour.'); }
+  }
+  const libelleDuree = (f: Film): string => (f.etat === 'analyse' ? 'Analyse…' : f.etat === 'erreur' ? 'Illisible' : formaterDuree(f.duree));
 </script>
 
 <svelte:head><title>{titre} · Canapé</title></svelte:head>
@@ -45,19 +79,35 @@
         <h1>{titre}</h1>
         <p class="meta">{[tete?.annee, `${episodes.length} épisode${episodes.length > 1 ? 's' : ''}`, tete?.genres.join(', ')].filter(Boolean).join(' · ')}</p>
         {#if tete?.resume}<p class="resume">{tete.resume}</p>{/if}
+        <div class="actions">
+          {#if reprise}<Bouton icone="lecture" onclick={() => lire(reprise!.index, reprise!.type === 'reprise' ? reprise!.position : 0)} data-test="lire-serie">{libelleBouton}</Bouton>{/if}
+          <Bouton variante="secondaire" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="serie-playlist">Ajouter à une playlist</Bouton>
+        </div>
+        {#if vus > 0}<p class="avance">{vus} épisode{vus > 1 ? 's' : ''} vu{vus > 1 ? 's' : ''} sur {episodes.length}</p>{/if}
       </div>
     </header>
     {#each saisons as [n, liste] (n)}
       <section>
-        <h2>Saison {n}</h2>
+        <div class="saison-tete">
+          <h2>Saison {n}</h2>
+          <Bouton variante="discret" taille="s" icone="lecture" onclick={() => lireSaison(n)} data-test="lire-saison">Regarder la saison</Bouton>
+        </div>
         <ul class="episodes">
           {#each liste as f (f.id)}
-            <li>
+            {@const s = suivi.get(f.id)}
+            <li class:vu={s?.termine}>
               <a href="/galerie/{f.id}">
                 <span class="code">{codeEpisode(f)}</span>
-                <span class="nom">Épisode {f.episode}</span>
-                <span class="duree">{f.etat === 'analyse' ? 'Analyse…' : f.etat === 'erreur' ? 'Illisible' : formaterDuree(f.duree)}</span>
+                <span class="infos">
+                  <span class="nom">Épisode {f.episode}</span>
+                  {#if s && !s.termine && s.position > 0}<BarreProgression valeur={fractionVue(s, f.duree)} libelle="Avancement de l'épisode {f.episode}" fine />{/if}
+                </span>
+                <span class="duree">{s?.termine ? 'Vu' : libelleDuree(f)}</span>
               </a>
+              {#if f.etat === 'pret'}
+                <button type="button" class="outil" onclick={() => lire(ids.indexOf(f.id), s && !s.termine ? s.position : 0)} aria-label="Lire l'épisode {f.episode}" data-test="lire-episode"><Icone nom="lecture" taille={18} /></button>
+              {/if}
+              <button type="button" class="outil" onclick={() => void basculerVu(f)} aria-label={s?.termine ? `Marquer l'épisode ${f.episode} comme non vu` : `Marquer l'épisode ${f.episode} comme vu`} aria-pressed={!!s?.termine} data-test="basculer-vu"><Icone nom={s?.termine ? 'verifier' : 'oeil'} taille={18} /></button>
             </li>
           {/each}
         </ul>
@@ -65,6 +115,8 @@
     {/each}
   {/if}
 </div>
+
+<AjouterPlaylist bind:ouverte={choixPlaylist} filmIds={ids} libelle={titre} />
 
 <style>
   .page { padding: 24px; display: grid; gap: 20px; }
@@ -76,8 +128,18 @@
   .meta { margin: 6px 0; color: var(--discret, #9f99ad); }
   .resume { max-width: 75ch; margin: 8px 0 0; }
   .episodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .episodes a { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--bordure, #3a3745); border-radius: 4px; text-decoration: none; color: inherit; min-height: 44px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .avance { margin: 8px 0 0; color: var(--discret, #9f99ad); font-size: 0.875rem; }
+  .saison-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .saison-tete h2 { margin: 0; }
+  .episodes li { display: flex; gap: 4px; align-items: stretch; }
+  .episodes a { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--bordure, #3a3745); border-radius: 4px; text-decoration: none; color: inherit; min-height: 44px; }
   .episodes a:hover { border-color: var(--lampe, #b3201b); }
+  .vu a { opacity: 0.7; }
+  .infos { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .outil { width: 44px; border: 1px solid var(--bordure, #3a3745); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center; }
+  .outil:hover { border-color: var(--lampe, #b3201b); }
+  .outil[aria-pressed='true'] { color: var(--ok, #2f8f5b); }
   .code { font-variant-numeric: tabular-nums; font-weight: 650; }
   .nom { flex: 1; }
   .duree { color: var(--discret, #9f99ad); font-size: 0.875rem; }

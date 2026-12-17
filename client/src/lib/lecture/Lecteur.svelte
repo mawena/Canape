@@ -54,8 +54,28 @@
     position?: number;
     titre?: string;
     surFin?: () => void;
+    /** Position retenue (toutes les 5 s, à la pause, au saut et à la fin : `fini` vrai) : pour le suivi côté serveur. */
+    surProgres?: (filmId: string, position: number, duree: number, fini: boolean) => void;
+    /** Épisode ou film suivant : proposé dans les dernières secondes, lancé 8 s après la fin sauf si on annule. */
+    suivant?: { libelle: string; action: () => void } | null;
   }
-  let { filmId, pisteAudio = -1, position = 0, titre = '', surFin }: Props = $props();
+  let { filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null }: Props = $props();
+
+  const DELAI_SUIVANT = 8;
+  const FENETRE_SUIVANT = 25;
+  let termine = $state(false);
+  let decompte = $state(DELAI_SUIVANT);
+  let decompteAnnule = $state(false);
+  $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; });
+  $effect(() => {
+    if (!termine || !suivant || decompteAnnule) return;
+    decompte = DELAI_SUIVANT;
+    const i = setInterval(() => {
+      decompte -= 1;
+      if (decompte <= 0) { clearInterval(i); suivant?.action(); }
+    }, 1000);
+    return () => clearInterval(i);
+  });
 
   let video = $state<HTMLVideoElement | null>(null);
   let plan = $state<PlanDeLecture | null>(null);
@@ -161,6 +181,7 @@
   let racine = $state<HTMLDivElement | null>(null);
   let temps = $state(0);
   let duree = $state(0);
+  const proposerSuivant = $derived(!!suivant && duree > 0 && (termine || (temps > 0 && duree - temps <= FENETRE_SUIVANT)));
   let tampon = $state(0);
   let enLecture = $state(false);
   let attente = $state(false);
@@ -338,6 +359,7 @@
     if (!connue.filmId || !(connue.duree > 0)) return;
     derniereSauvegarde = Date.now();
     retenirReprise(connue.filmId, connue.temps, connue.duree);
+    surProgres?.(connue.filmId, connue.temps, connue.duree, false);
   }
 
   // Un nouveau film ou une nouvelle vidéo : on repart d'un état propre (volume et vitesse retenus par l'appareil).
@@ -402,7 +424,7 @@
       <video
         bind:this={video} playsinline preload="metadata" data-taille-st={tailleSt} aria-label={titre || 'Film'}
         onplay={() => { enLecture = true; reveiller(); }} onpause={() => { enLecture = false; sauverReprise(); }}
-        onended={() => { enLecture = false; retenirReprise(filmId, 0, 0); surFin?.(); }}
+        onended={() => { enLecture = false; termine = true; retenirReprise(filmId, 0, 0); surProgres?.(filmId, video?.duration ?? duree, video?.duration ?? duree, true); surFin?.(); }}
         ontimeupdate={surTemps} onprogress={majTampon} ondurationchange={() => (duree = video?.duration ?? 0)}
         onloadedmetadata={() => (duree = video?.duration ?? 0)}
         onwaiting={() => (attente = true)} onplaying={() => (attente = false)} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
@@ -417,6 +439,14 @@
         <div class="reprise" role="status" data-test="reprise">
           Reprise à {formaterTemps(repriseAuto)}
           <button type="button" onclick={() => { aller(0, false); repriseAuto = 0; }}>Recommencer</button>
+        </div>
+      {/if}
+
+      {#if proposerSuivant && suivant}
+        <div class="suivant" role="status" data-test="suivant">
+          <span class="suivant-texte"><small>{termine && !decompteAnnule ? `Dans ${decompte} s` : 'À suivre'}</small>{suivant.libelle}</span>
+          <button type="button" class="plein-bouton" onclick={() => suivant?.action()} data-test="suivant-lire">Lire maintenant</button>
+          {#if termine && !decompteAnnule}<button type="button" onclick={() => { decompteAnnule = true; }} data-test="suivant-annuler">Annuler</button>{/if}
         </div>
       {/if}
 
@@ -559,6 +589,11 @@
   .grand-lecture { display: grid; place-items: center; width: 84px; height: 84px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
   .retour { padding: var(--espace-2) var(--espace-4); border-radius: var(--rayon); background: rgba(0, 0, 0, 0.7); font-size: 1.1rem; pointer-events: none; animation: s-efface 900ms forwards; }
   @keyframes s-efface { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+  .suivant { position: absolute; right: var(--espace-3); bottom: 120px; z-index: 2; display: flex; gap: var(--espace-2); align-items: center; flex-wrap: wrap; max-width: calc(100% - 2 * var(--espace-3)); padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); background: rgba(20, 20, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 0.95rem; line-height: 1.3; }
+  .suivant-texte { display: grid; margin-right: var(--espace-2); }
+  .suivant-texte small { color: rgba(255, 255, 255, 0.65); }
+  .suivant button { min-height: 40px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-3); font: inherit; cursor: pointer; }
+  .suivant .plein-bouton { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
   .reprise { position: absolute; left: var(--espace-3); top: var(--espace-3); display: flex; gap: var(--espace-3); align-items: center; padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); background: rgba(0, 0, 0, 0.75); font-size: 0.9rem; }
   .reprise button { border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-2); font: inherit; cursor: pointer; }
 

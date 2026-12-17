@@ -24,9 +24,11 @@
   let erreur: string | null = $state(null);
   const filmDemande = page.url.searchParams.get('film');
   /** Les films de la séance, dans l'ordre (un seul : une séance ordinaire). */
-  let programme: string[] = $state(filmDemande ? [filmDemande] : []);
+  /** `?films=a,b,c` : une soirée déjà composée (playlist). */
+  const filmsDemandes = (page.url.searchParams.get('films') ?? '').split(',').filter(Boolean).slice(0, MAX_FILMS_PROGRAMME);
+  let programme: string[] = $state(filmsDemandes.length ? [...new Set(filmsDemandes)] : filmDemande ? [filmDemande] : []);
   /** « Ajouter un autre film » : la liste devient des cases à cocher, l'ordre se règle au-dessus. */
-  let soiree = $state(false);
+  let soiree = $state(filmsDemandes.length > 1);
   let statut = $state('');
   let listeProgramme: HTMLOListElement | undefined = $state();
   let recherche = $state('');
@@ -49,6 +51,8 @@
         api.get<UtilisateurPublic[]>('/api/utilisateurs'),
       ]);
       films = f.filter((x) => x.etat === 'pret');
+      programme = programme.filter((id) => films.some((x) => x.id === id));
+      if (programme.length < 2) soiree = false;
       comptes = u.filter((x) => x.id !== moi.id);
       invites = inviteesDemandes.filter((id) => comptes.some((c) => c.id === id));
     } catch (e) {

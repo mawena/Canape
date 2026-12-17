@@ -4,19 +4,35 @@
   import type { CandidatTmdb, Film, Visibilite, UtilisateurPublic } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
   import {
-    ajouterSousTitre, appliquerTmdb, listerComptes, modifierFilm, obtenirFilm, rechercherTmdb, retirerSousTitre, supprimerFilm, urlImage,
+    ajouterSousTitre, appliquerTmdb, listerComptes, listerSuivi, noterSuivi, modifierFilm, obtenirFilm, rechercherTmdb, retirerSousTitre, supprimerFilm, urlImage,
   } from '$lib/mediatheque/api.ts';
   import { formaterDuree, formaterTaille, libelleCanaux, nomLangue } from '$lib/mediatheque/formats.ts';
   import { Bouton, Champ, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
   import ChercherCompte from '$lib/comptes/ChercherCompte.svelte';
   import { session } from '$lib/comptes/session.svelte.ts';
   import BoutonEnvie from '$lib/mediatheque/BoutonEnvie.svelte';
+  import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
+  import { urlSerie } from '$lib/mediatheque/series.ts';
   import Lecteur from '$lib/lecture/Lecteur.svelte';
   import Preparation from '$lib/lecture/Preparation.svelte';
 
   const id = $derived(page.params['id'] ?? '');
   let film: Film | null = $state(null);
   let regarderSeul = $state(false);
+  let choixPlaylist = $state(false);
+  /** Où j'en suis sur ce film (suivi côté serveur) : le lecteur y reprend, sur n'importe quel appareil. */
+  let positionServeur = $state(0);
+  let dernierEnvoi = 0;
+  $effect(() => {
+    const cible = id;
+    positionServeur = 0;
+    listerSuivi([cible]).then((l) => { const s = l[0]; if (cible === id && s && !s.termine) positionServeur = s.position; }, () => undefined);
+  });
+  function progres(filmId: string, position: number, duree: number, fini: boolean): void {
+    if (!fini && Date.now() - dernierEnvoi < 4000) return;
+    dernierEnvoi = Date.now();
+    void noterSuivi(filmId, fini ? { position: duree, duree, termine: true } : { position, duree }).catch(() => undefined);
+  }
   let introuvable = $state(false);
   let erreur: string | null = $state(null);
 
@@ -208,6 +224,8 @@
             <Bouton href={`/seances/nouvelle?film=${f.id}`} icone="lecture">Lancer une séance</Bouton>
             <BoutonEnvie filmId={f.id} actif={f.envie} nombre={f.nbEnvies} surChangement={(e) => { if (film) film = { ...film, envie: e.moi, nbEnvies: e.nombre }; }} />
             <Bouton variante="secondaire" onclick={() => { regarderSeul = !regarderSeul; }}>{regarderSeul ? 'Fermer le lecteur' : 'Regarder seul'}</Bouton>
+            <Bouton variante="secondaire" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="ajouter-playlist">Ajouter à une playlist</Bouton>
+            {#if f.saison != null}<Bouton variante="secondaire" icone="film" href={urlSerie(f)}>Voir la série</Bouton>{/if}
           {/if}
           {#if f.modifiable}
             <Bouton variante="secondaire" icone="reglages" onclick={commencerEdition}>Modifier la fiche</Bouton>
@@ -216,7 +234,7 @@
         </div>
 
         {#if regarderSeul && f.etat === 'pret'}
-          <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} titre={f.titre} /></div>
+          <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} /></div>
         {/if}
 
         {#if f.etat === 'pret' && f.modifiable}
@@ -333,6 +351,8 @@
     </Modale>
   {/if}
 </main>
+
+{#if film}<AjouterPlaylist bind:ouverte={choixPlaylist} filmIds={[film.id]} libelle={film.titre} />{/if}
 
 <style>
   main { position: relative; max-width: 1100px; margin: 0 auto; padding: 0 0 64px; }

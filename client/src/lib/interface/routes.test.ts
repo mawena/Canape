@@ -26,6 +26,9 @@ describe('routes', () => {
   it('trouve la section active', () => {
     assert.equal(sectionActive('/'), 'accueil');
     assert.equal(sectionActive('/galerie'), 'films');
+    assert.equal(sectionActive('/playlists'), 'playlists');
+    assert.equal(sectionActive('/playlists/abc'), 'playlists');
+    assert.equal(sectionActive('/regarder'), 'films');
     assert.equal(sectionActive('/seances/nouvelle'), 'seances');
     assert.equal(sectionActive('/historique'), 'historique');
     assert.equal(sectionActive('/compte'), null);
