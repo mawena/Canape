@@ -11,7 +11,7 @@ test.describe('Téléphone', () => {
     for (const [chemin, titre] of [['/', /Ce soir/], ['/galerie', /Films/], [`/galerie/${filmId}`, /Mire/], ['/seances', /Séances/], ['/compte', /Mon compte/]] as const) {
       await page.goto(chemin);
       await expect(page).toHaveTitle(titre);
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('load'); // « networkidle » ne se stabilise pas toujours sous WebKit
       const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(debord, `défilement horizontal sur ${chemin}`).toBeLessThanOrEqual(1);
     }

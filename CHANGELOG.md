@@ -17,6 +17,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Deux sélecteurs de l'essai d'inscription suivaient l'ancien écran (lien des règles, bouton d'enregistrement de la
   carte « Inscriptions libres ») ; l'essai des liens de séance réagit au film court en cas de fin pendant les
   contrôles, et l'essai de partage attend l'analyse du film.
+- Essais sous WebKit (moteur de Safari) : plus d'attente « réseau au repos », qui ne se stabilise pas toujours avec le
+  service worker et la vidéo ; une même attente à l'état `load`. Les essais d'accessibilité, du téléphone et des
+  captures s'y tiennent. L'essai de soirée ferme l'écran de fin avant d'ouvrir le programme (vidéo et voile le
+  recouvrent), l'essai d'installation attend le bouton de déconnexion, l'essai d'inscription recharge la galerie si
+  le retour arrière la rend vide, et l'essai de partage rouvre la page si la galerie se retrouve vide.
 
 ## [1.22.0] — 2026-12-17
 

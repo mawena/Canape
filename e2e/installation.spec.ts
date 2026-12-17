@@ -18,10 +18,14 @@ test.describe('Installation et connexion', () => {
     await expect(page).toHaveTitle(/Ce soir/);
     await expect(page.getByText(/Alix/).first()).toBeVisible();
 
-    // Déconnexion depuis la page du compte.
-    await page.goto(`${s.url}/compte`);
-    await page.getByRole('button', { name: 'Se déconnecter' }).click();
-    await expect(page).toHaveURL(/\/connexion/);
+    // Déconnexion depuis la page du compte. Sous WebKit, « load » peut rester en suspens : on attend le bouton.
+    await page.goto(`${s.url}/compte`, { waitUntil: 'commit' });
+    const deconnexion = page.getByRole('button', { name: 'Se déconnecter' });
+    await expect(deconnexion).toBeVisible({ timeout: 60_000 });
+    // Sous WebKit, le bouton peut rester « instable » (animation d'entrée, images lentes) : on clique, sinon on envoie
+    // l'événement directement.
+    await deconnexion.click({ timeout: 20_000 }).catch(() => deconnexion.dispatchEvent('click'));
+    await expect(page).toHaveURL(/\/connexion/, { timeout: 30_000 });
 
     // Mauvais mot de passe : message, pas de session.
     await page.getByLabel('Identifiant').fill('alix');

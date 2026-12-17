@@ -153,9 +153,21 @@ test.describe('Soirée à plusieurs films', () => {
       for (const p of [a, b]) await expect(p.getByTestId('entracte')).toHaveCount(0);
       for (const p of [a, b]) await expect(p.getByTestId('salle')).toHaveAttribute('data-lecture', 'true', { timeout: 30_000 });
       await expect(b.getByTestId('titre-seance')).toBeVisible();
-      await b.getByTestId('bouton-programme').click();
-      await expect(b.getByTestId('programme').getByTestId('programme-film').first()).toHaveAttribute('data-etat', 'vu');
-      await expect(b.getByTestId('programme').getByTestId('programme-film').nth(1)).toHaveAttribute('data-etat', 'en-cours');
+      // Le film d'essai ne dure que 25 s : sous charge la vidéo ou l'écran de fin peut recouvrir le bouton.
+      // Comme dans lien-seance, on ferme l'écran de fin, on recule et on relance avant d'ouvrir le programme.
+      const programmeB = b.getByTestId('programme');
+      await expect.poll(async () => {
+        if (await programmeB.isVisible()) return true; // un clic précédent a abouti
+        if (await b.getByTestId('fin-seance').count()) {
+          await b.getByTestId('revoir-fin').click();
+          await b.getByTestId('reculer').click();
+          await b.getByTestId('lecture').click();
+        }
+        await b.getByTestId('bouton-programme').click({ timeout: 3_000 }).catch(() => {});
+        return programmeB.isVisible({ timeout: 2_000 }).catch(() => false);
+      }, { timeout: 30_000 }).toBe(true);
+      await expect(programmeB.getByTestId('programme-film').first()).toHaveAttribute('data-etat', 'vu');
+      await expect(programmeB.getByTestId('programme-film').nth(1)).toHaveAttribute('data-etat', 'en-cours');
       await b.keyboard.press('Escape');
 
       // ---- Fin du second (dernier) film : l'écran de fin parle de la soirée ----

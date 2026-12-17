@@ -4,6 +4,7 @@ import { creerSeance } from './support/salle.ts';
 // Base d'accessibilité : pas d'erreur console, un titre de page, un focus visible au clavier.
 test.describe('Accessibilité de base', () => {
   test('chaque page principale : sans erreur console, titre, focus visible', async ({ ouvrir, monde }) => {
+    test.setTimeout(300_000); // 13 pages, WebKit est lent
     const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const seanceId = await creerSeance(monde.serveur, monde.requeteAdmin, filmId, [monde.viewer.id]);
     const { page } = await ouvrir(monde.admin);
@@ -31,8 +32,8 @@ test.describe('Accessibilité de base', () => {
       await test.step(chemin, async () => {
         await page.goto(chemin);
         await expect(page).toHaveTitle(titre);
-        await expect(page.locator('h1, h2').first()).toBeVisible();
-        await page.waitForLoadState('networkidle');
+        await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 60_000 });
+        await page.waitForLoadState('load'); // « networkidle » ne se stabilise pas sous WebKit (service worker, média)
         // Le clavier fait apparaître un contour de focus.
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
@@ -59,7 +60,7 @@ test.describe('Accessibilité de base', () => {
     const { page } = await ouvrir(monde.admin);
     for (const chemin of ['/', '/galerie', '/seances', '/compte', '/admin', '/admin/utilisateurs']) {
       await page.goto(chemin);
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('load');
       const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(debord, `défilement horizontal sur ${chemin}`).toBeLessThanOrEqual(1);
     }

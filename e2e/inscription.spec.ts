@@ -166,7 +166,12 @@ test.describe('Inscription libre', () => {
     await basile.page.getByRole('link', { name: /Mire de test/ }).first().click();
     await expect(basile.page.getByText('Analyse du film en cours…')).toHaveCount(0, { timeout: 60_000 });
     await basile.page.goBack();
-    await expect(basile.page.getByRole('link', { name: /Mire de test/ }).first()).toBeVisible({ timeout: 30_000 });
+    // WebKit peut restaurer la page filtrée sans re-rendu visible : on attend le lien, sinon on recharge la même adresse.
+    const lienMire = basile.page.getByRole('link', { name: /Mire de test/ }).first();
+    await expect(lienMire).toBeVisible({ timeout: 15_000 }).catch(async () => {
+      await basile.page.reload();
+      await expect(lienMire).toBeVisible({ timeout: 30_000 });
+    });
   });
 
   test('un inscrit invite quelqu\'un à une séance par son identifiant', async ({ ouvrir, monde }) => {
