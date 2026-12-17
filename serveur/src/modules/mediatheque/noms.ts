@@ -18,6 +18,8 @@ const MOTS_TECHNIQUES = new RegExp(
 );
 const EXTENSIONS_VIDEO = /\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|wmv|flv|mpe?g|ogv|3gp|divx|vob)$/i;
 
+const EXTENSIONS_AUDIO = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?)$/i;
+
 const EPISODE = /^(?:s(\d{1,2})[ ._-]?e(\d{1,3})(?:[ ._-]?e\d{1,3})*|(\d{1,2})x(\d{2,3}))$/i;
 
 function numerosEpisode(j: string): { saison: number; episode: number } | null {
@@ -34,7 +36,7 @@ function estTechnique(jetons: string[], i: number): boolean {
 
 /** « Tell.Me.What.You.Want.2024.MULTi.1080p…mkv » → { titre: « Tell Me What You Want », annee: 2024 }. */
 export function analyserNomFichier(nom: string): NomAnalyse {
-  let base = nom.replace(/^.*[\\/]/, '').replace(EXTENSIONS_VIDEO, '').trim();
+  let base = nom.replace(/^.*[\\/]/, '').replace(EXTENSIONS_VIDEO, '').replace(EXTENSIONS_AUDIO, '').trim();
   // Étiquette de groupe en tête : « [Groupe] Titre … ».
   base = base.replace(/^\s*\[[^\]]{1,30}\]\s*(?=\S)/, '');
   if (!/\s/.test(base)) base = base.replace(/\./g, ' ');
@@ -72,6 +74,16 @@ export function analyserNomFichier(nom: string): NomAnalyse {
 
 export function extensionVideoPlausible(nom: string): boolean {
   return EXTENSIONS_VIDEO.test(nom);
+}
+
+export function extensionAudioPlausible(nom: string): boolean {
+  return EXTENSIONS_AUDIO.test(nom);
+}
+
+/** Titre d'un morceau d'après son nom de fichier : « 03 - Artiste - Titre.mp3 » → « Artiste - Titre ». */
+export function titreMusique(nom: string): string {
+  const base = nom.replace(/^.*[\\/]/, '').replace(EXTENSIONS_VIDEO, '').replace(EXTENSIONS_AUDIO, '').replace(/_/g, ' ').replace(/^\s*\d{1,3}\s*[-.)]\s*/, '').trim();
+  return base || nom;
 }
 
 /** Extension (avec le point, minuscule) d'un nom de fichier vidéo. */

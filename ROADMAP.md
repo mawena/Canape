@@ -103,3 +103,13 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Galerie : sélection multiple, ajout à une playlist et suppression en lot
 - [x] Torrent à plusieurs fichiers : tout choisi par défaut, « Tout cocher »
 - [x] Page série : liste d'épisodes refaite
+
+## Phase 39 — Musique, sagas et nouvelle icône (1.28.0)
+
+- [x] Section Musique : titres audio (mp3, flac, m4a…) et clips vidéo, étiquettes et pochette lues par ffprobe/ffmpeg
+- [x] Lecteur audio fixe (file, précédent/suivant, position, Media Session)
+- [x] Sagas : « Dune », « Dune : Deuxième partie », « Dune Partie 3 »… regroupés en une carte « Saga »
+- [x] Nouvelle icône de l'application
+- [x] Tests : titre de base de saga, nom de morceau
+- [ ] Musique : torrents, lien direct et ligne de commande
+

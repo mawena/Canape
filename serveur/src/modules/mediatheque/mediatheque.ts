@@ -2,7 +2,7 @@
 import { statSync } from 'node:fs';
 import { copyFile, link, mkdir, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Analyse, Film, SousTitreExterne } from '@canape/partage';
+import type { Analyse, CategorieFilm, Film, SousTitreExterne } from '@canape/partage';
 import type { FilmService, RegleAcces, ServiceMediatheque } from '../../commun/services.ts';
 import type { UtilisateurConnecte } from '../../commun/auth.ts';
 import { etatEnvie } from '../../commun/envies.ts';
@@ -11,8 +11,8 @@ import type { Config } from '../../config.ts';
 import { transaction, type Base } from '../../db/index.ts';
 import { comptesCiblables } from '../comptes/connus.ts';
 import { analyserFichier } from './analyse.ts';
-import { couleurDeImage, extraireImages } from './images.ts';
-import { analyserNomFichier, extensionDe } from './noms.ts';
+import { couleurDeImage, extraireImages, extrairePochette } from './images.ts';
+import { analyserNomFichier, extensionAudioPlausible, extensionDe, titreMusique } from './noms.ts';
 import { deviner, versVtt } from './sous-titres.ts';
 import { Tmdb } from './tmdb.ts';
 
@@ -28,6 +28,7 @@ export interface LigneFilm {
   affiche: string | null; fond: string | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null;
   saison: number | null; episode: number | null;
+  categorie: CategorieFilm; artiste: string | null; album: string | null; piste: number | null;
 }
 
 /** Déplace un fichier (copie puis suppression si les dossiers sont sur des disques différents). */
@@ -133,6 +134,8 @@ export class Mediatheque implements ServiceMediatheque {
     proprietaireId: number; nomOrigine: string; source: string; copier?: boolean; taille?: number; analyser?: boolean;
     /** Lien physique (repli : copie) : le fichier source reste en place (torrent encore partagé). */
     lier?: boolean;
+    /** Par défaut : `musique` pour un fichier audio, `film` sinon. */
+    categorie?: CategorieFilm;
   }): Promise<string> {
     const id = idBase32(12);
     const ext = extensionDe(o.nomOrigine);
@@ -148,11 +151,12 @@ export class Mediatheque implements ServiceMediatheque {
       throw e;
     }
     const taille = o.taille ?? (await stat(cible)).size;
-    const { titre, annee, saison, episode } = analyserNomFichier(o.nomOrigine);
+    const categorie: CategorieFilm = o.categorie ?? (extensionAudioPlausible(o.nomOrigine) ? 'musique' : 'film');
+    const { titre, annee, saison, episode } = categorie === 'musique' ? { titre: titreMusique(o.nomOrigine), annee: null, saison: undefined, episode: undefined } : analyserNomFichier(o.nomOrigine);
     this.db.prepare(
-      `INSERT INTO films (id, proprietaire_id, titre, annee, fichier, nom_origine, taille, etat, ajoute_le, saison, episode)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'analyse', ?, ?, ?)`,
-    ).run(id, o.proprietaireId, titre, annee, `${id}/original${ext}`, o.nomOrigine, taille, maintenantIso(), saison ?? null, episode ?? null);
+      `INSERT INTO films (id, proprietaire_id, titre, annee, fichier, nom_origine, taille, etat, ajoute_le, saison, episode, categorie)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'analyse', ?, ?, ?, ?)`,
+    ).run(id, o.proprietaireId, titre, annee, `${id}/original${ext}`, o.nomOrigine, taille, maintenantIso(), saison ?? null, episode ?? null, categorie);
     if (o.analyser !== false) this.planifier(id);
     return id;
   }
@@ -168,7 +172,7 @@ export class Mediatheque implements ServiceMediatheque {
   /** Films restés à l'état « analyse » (arrêt du serveur en plein traitement). */
   /** Films ajoutés avant la gestion des séries : relit leur nom de fichier pour y retrouver saison, épisode et titre de la série. */
   rattraperSeries(): void {
-    const l = this.db.prepare('SELECT id, nom_origine FROM films WHERE saison IS NULL').all() as Array<{ id: string; nom_origine: string }>;
+    const l = this.db.prepare("SELECT id, nom_origine FROM films WHERE saison IS NULL AND categorie = 'film'").all() as Array<{ id: string; nom_origine: string }>;
     for (const { id, nom_origine } of l) {
       const a = analyserNomFichier(nom_origine);
       if (a.saison == null || a.episode == null) continue;
@@ -197,7 +201,7 @@ export class Mediatheque implements ServiceMediatheque {
       const chemin = path.join(this.config.films, l.fichier);
       let analyse: Analyse;
       try {
-        analyse = await analyserFichier(chemin, { nice });
+        analyse = await analyserFichier(chemin, { nice }, l.categorie === 'musique');
       } catch (e) {
         if (this.ligne(id)) {
           this.db.prepare("UPDATE films SET etat = 'erreur', erreur = ? WHERE id = ?").run((e as Error).message, id);
@@ -208,18 +212,30 @@ export class Mediatheque implements ServiceMediatheque {
       this.db.prepare('UPDATE films SET analyse = ?, duree = ?, erreur = NULL WHERE id = ?').run(JSON.stringify(analyse), analyse.duree, id);
 
       const dossier = path.join(this.config.films, id);
+      const e = analyse.etiquettes;
+      if (e) {
+        this.db.prepare('UPDATE films SET titre = COALESCE(?, titre), artiste = ?, album = ?, piste = ?, annee = COALESCE(?, annee) WHERE id = ?')
+          .run(e.titre, e.artiste, e.album, e.piste, e.annee, id);
+      }
       try {
-        const images = await extraireImages(chemin, dossier, analyse, nice);
-        if (images && this.ligne(id)) {
-          const couleur = await couleurDeImage(images.affiche, nice);
-          this.db.prepare('UPDATE films SET affiche = ?, fond = ?, couleur = ? WHERE id = ?').run(`${id}/affiche.jpg`, `${id}/fond.jpg`, couleur, id);
+        if (!analyse.video) {
+          const pochette = await extrairePochette(chemin, dossier, nice);
+          if (pochette && this.ligne(id)) {
+            this.db.prepare('UPDATE films SET affiche = ?, couleur = ? WHERE id = ?').run(`${id}/affiche.jpg`, await couleurDeImage(pochette, nice), id);
+          }
+        } else {
+          const images = await extraireImages(chemin, dossier, analyse, nice);
+          if (images && this.ligne(id)) {
+            const couleur = await couleurDeImage(images.affiche, nice);
+            this.db.prepare('UPDATE films SET affiche = ?, fond = ?, couleur = ? WHERE id = ?').run(`${id}/affiche.jpg`, `${id}/fond.jpg`, couleur, id);
+          }
         }
       } catch (e) {
         this.journal.warn({ err: e, id }, "extraction des images impossible");
       }
 
       l = this.ligne(id);
-      if (l && this.tmdb.actif) {
+      if (l && l.categorie === 'film' && this.tmdb.actif) {
         try {
           await this.ficheParTmdb(l);
         } catch (e) {
@@ -339,6 +355,7 @@ export class Mediatheque implements ServiceMediatheque {
       resume: l.resume, genres, tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
       erreur: l.erreur, visibilite: l.visibilite, partages: modifiable ? this.partages(l.id) : [],
       aAffiche: !!l.affiche, aFond: !!l.fond, couleur: l.couleur, versionImages: this.versionImages(l),
+      categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste,
       saison: l.saison, episode: l.episode, modifiable, ajouteLe: l.ajoute_le, nbEnvies: envie.nombre, envie: envie.moi,
     };
     if (detail) {

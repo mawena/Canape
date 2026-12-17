@@ -19,7 +19,7 @@ export interface Envoi {
 
 interface Memorise { nom: string; taille: number }
 const CLE_MEMOIRE = 'canape.envois-interrompus';
-const EXTENSIONS = /\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|wmv|flv|mpe?g|ogv|3gp|divx|vob)$/i;
+const EXTENSIONS = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?|mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|wmv|flv|mpe?g|ogv|3gp|divx|vob)$/i;
 export const RETRY_DELAYS = [0, 1000, 3000, 5000, 10000];
 
 /** Message d'erreur français selon la réponse du serveur. */
@@ -121,15 +121,19 @@ class GestionnaireTeleversements {
   }
 
   /** Ajoute des fichiers (glisser-déposer ou sélecteur). Les non-vidéos sont refusées tout de suite. */
-  ajouter(fichiers: Iterable<File>): { refuses: string[] } {
+  /** Envois classés « musique » (titres et clips) : le serveur les range dans la section Musique. */
+  private musique = new Set<number>();
+
+  ajouter(fichiers: Iterable<File>, categorie: 'film' | 'musique' = 'film'): { refuses: string[] } {
     const refuses: string[] = [];
     for (const f of fichiers) {
-      if (!EXTENSIONS.test(f.name) && !f.type.startsWith('video/')) { refuses.push(f.name); continue; }
+      if (!EXTENSIONS.test(f.name) && !f.type.startsWith('video/') && !f.type.startsWith('audio/')) { refuses.push(f.name); continue; }
       // Reprise d'un envoi interrompu par un rechargement : même nom, même taille.
       const ancien = this.envois.find((e) => e.etat === 'interrompu' && e.nom === f.name && e.taille === f.size);
       const envoi: Envoi = ancien ?? { id: this.suivant++, nom: f.name, taille: f.size, octets: 0, etat: 'attente', debit: 0, reste: null, message: null };
       envoi.etat = 'attente'; envoi.message = null;
       if (!ancien) this.envois.push(envoi);
+      if (categorie === 'musique') this.musique.add(envoi.id); else this.musique.delete(envoi.id);
       this.fichiers.set(envoi.id, f);
       this.garder(f);
       this.memoriser();
@@ -159,7 +163,7 @@ class GestionnaireTeleversements {
       endpoint: '/api/televersement',
       chunkSize: TAILLE_MORCEAU_TUS,
       retryDelays: RETRY_DELAYS,
-      metadata: { filename: fichier.name, filetype: fichier.type || 'application/octet-stream' },
+      metadata: { filename: fichier.name, filetype: fichier.type || 'application/octet-stream', ...(this.musique.has(envoi.id) ? { categorie: 'musique' } : {}) },
       removeFingerprintOnSuccess: true,
       onShouldRetry: (err, nb, options) => {
         const statut = err.originalResponse?.getStatus() ?? 0;

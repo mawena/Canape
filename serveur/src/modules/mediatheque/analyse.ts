@@ -89,28 +89,33 @@ function sousTitres(f: Flux): PisteSousTitresAnalysee {
 }
 
 /** Transforme la sortie de ffprobe en `Analyse` ; lève une erreur française si ce n'est pas une vidéo. */
-export function construireAnalyse(sortie: SortieFfprobe): Analyse {
+export function construireAnalyse(sortie: SortieFfprobe, audioSeul = false): Analyse {
   const flux = sortie.streams ?? [];
   const videos = flux.filter((f) => f.codec_type === 'video' && disposition(f)['attached_pic'] !== 1);
   const principale = videos[0];
-  if (!principale) throw new Error("Aucune piste vidéo n'a été trouvée dans ce fichier.");
-  const duree = nombre(sortie.format?.duration) ?? nombre(principale['duration']) ?? 0;
+  const pistesAudio = flux.filter((f) => f.codec_type === 'audio');
+  if (!principale && !(audioSeul && pistesAudio.length)) throw new Error(audioSeul ? "Aucune piste audio n'a été trouvée dans ce fichier." : "Aucune piste vidéo n'a été trouvée dans ce fichier.");
+  const duree = nombre(sortie.format?.duration) ?? nombre(principale?.['duration']) ?? 0;
+  const t = Object.fromEntries(Object.entries(sortie.format?.tags ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
+  const annee = /(\d{4})/.exec(t['date'] ?? t['year'] ?? '')?.[1];
+  const piste = /^(\d+)/.exec(t['track'] ?? '')?.[1];
   return {
     conteneur: sortie.format?.format_name ?? 'inconnu',
+    ...(audioSeul ? { etiquettes: { titre: texte(t['title']), artiste: texte(t['artist'] ?? t['album_artist']), album: texte(t['album']), piste: piste ? Number(piste) : null, annee: annee ? Number(annee) : null } } : {}),
     duree,
     debit: nombre(sortie.format?.bit_rate),
-    video: video(principale),
-    audio: flux.filter((f) => f.codec_type === 'audio').map(audio),
+    video: principale ? video(principale) : null,
+    audio: pistesAudio.map(audio),
     sousTitres: flux.filter((f) => f.codec_type === 'subtitle').map(sousTitres),
   };
 }
 
-export async function analyserFichier(chemin: string, options: OptionsExecuter = {}): Promise<Analyse> {
+export async function analyserFichier(chemin: string, options: OptionsExecuter = {}, audioSeul = false): Promise<Analyse> {
   let sortie: SortieFfprobe;
   try {
     sortie = await ffprobeJson(chemin, options);
   } catch {
-    throw new Error("Ce fichier n'est pas une vidéo que le serveur sait lire.");
+    throw new Error(audioSeul ? "Ce fichier n'est pas un son que le serveur sait lire." : "Ce fichier n'est pas une vidéo que le serveur sait lire.");
   }
-  return construireAnalyse(sortie);
+  return construireAnalyse(sortie, audioSeul);
 }

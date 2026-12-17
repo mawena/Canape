@@ -138,3 +138,15 @@ export async function couleurDeImage(image: string, nice: number): Promise<strin
     await rm(tmp, { recursive: true, force: true });
   }
 }
+
+/** Pochette intégrée à un fichier audio → `affiche.jpg` carrée (600×600) ; `null` s'il n'y en a pas. */
+export async function extrairePochette(fichier: string, dossier: string, nice: number): Promise<string | null> {
+  const sortie = path.join(dossier, 'affiche.jpg');
+  const r = await executer(
+    'ffmpeg',
+    ['-v', 'error', '-y', '-i', fichier, '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=600:600:force_original_aspect_ratio=increase,crop=600:600', sortie],
+    { nice },
+  );
+  if (r.code !== 0) { await rm(sortie, { force: true }); return null; }
+  return (await stat(sortie).catch(() => null)) ? sortie : null;
+}

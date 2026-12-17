@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import Music from '@lucide/svelte/icons/music';
   import Play from '@lucide/svelte/icons/play';
   import Pause from '@lucide/svelte/icons/pause';
   import Plus from '@lucide/svelte/icons/plus';
@@ -73,7 +74,7 @@
     micro: Mic, 'micro-coupe': MicOff, camera: Video, 'camera-coupee': VideoOff, chat: MessageCircle,
     'plein-ecran': Maximize, volume: Volume2, 'sous-titres': Subtitles, televerser: Upload, recherche: Search,
     deconnexion: LogOut, lien: Link, supprimer: Trash2, 'fleche-gauche': ChevronLeft, 'fleche-droite': ChevronRight,
-    popcorn: Popcorn,
+    popcorn: Popcorn, musique: Music,
     // Ajouts
     'volume-coupe': VolumeX, 'quitter-plein-ecran': Minimize, langues: Languages, casque: Headphones,
     'wifi-faible': WifiLow, telecharger: Download, 'chevron-bas': ChevronDown, clap: Clapperboard, canape: Sofa,

@@ -13,11 +13,13 @@
     surEnvie?: (e: EtatEnvie) => void;
     /** Carte d'une série : nombre d'épisodes (le film donné sert d'affiche). */
     nbEpisodes?: number;
+    /** Carte d'une saga : nombre de films regroupés. */
+    nbFilms?: number;
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms }: Props = $props();
 
   const teinte = $derived(teinteTitre(film.titre));
-  const details = $derived((nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
+  const details = $derived((nbFilms ? [`${nbFilms} films`] : nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
   const etat = $derived(film.etat === 'pret' ? 'prêt' : film.etat === 'erreur' ? 'illisible' : 'analyse en cours');
   const libelle = $derived(`${film.titre}${film.annee ? `, ${film.annee}` : ''}${film.duree ? `, ${formaterDuree(film.duree)}` : ''}, ${etat}`);
   const lueur = $derived(film.couleur ?? '#b3201b');
@@ -35,6 +37,7 @@
     <span class="pied"></span>
     <span class="badges" data-theme="sombre">
       {#if nbEpisodes}<span class="puce">Série</span>{/if}
+      {#if nbFilms}<span class="puce">Saga</span>{/if}
       {#if !nbEpisodes && film.etat === 'analyse'}<span class="puce alerte">Analyse…</span>{/if}
       {#if !nbEpisodes && film.etat === 'erreur'}<span class="puce mal"><Icone nom="alerte" taille={14} />Illisible</span>{/if}
       {#if !nbEpisodes && film.etat === 'pret' && film.visibilite !== 'prive'}<span class="puce rose"><Icone nom="utilisateurs" taille={14} />Partagé</span>{/if}

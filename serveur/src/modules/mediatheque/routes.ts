@@ -16,6 +16,7 @@ import { estHls, playlistMedias, telechargerHls } from './torrents/hls.ts';
 import { extensionVideoPlausible } from './noms.ts';
 import { idBase32 } from '../../commun/identifiants.ts';
 import { octetsUtilises } from './televersement.ts';
+import { servirFichier } from '../lecture/media.ts';
 import { type LigneFilm, type Mediatheque } from './mediatheque.ts';
 
 const VUES = new Set<VueFilms>(['miens', 'partages', 'tous']);
@@ -87,7 +88,8 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
   });
 
   app.get('/api/films', pre, async (req): Promise<Film[]> => {
-    const q = req.query as { vue?: string; q?: string; tri?: string };
+    const q = req.query as { vue?: string; q?: string; tri?: string; categorie?: string };
+    const categorie = q.categorie === 'musique' ? 'musique' : 'film';
     const vue = (q.vue ?? 'tous') as VueFilms;
     if (!VUES.has(vue)) throw requeteInvalide('Vue inconnue (miens, partages ou tous).');
     const u = req.utilisateur;
@@ -95,13 +97,15 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     const tri = q.tri ?? 'recents';
     const lignes = app.db.prepare('SELECT * FROM films').all() as unknown as LigneFilm[];
     const retenues = lignes.filter((l) => {
+      if (l.categorie !== categorie) return false;
       if (vue === 'miens') { if (l.proprietaire_id !== u.id) return false; }
       else if (!med.peutVoir(u, l.id)) return false;
       else if (vue === 'partages' && l.proprietaire_id === u.id) return false;
-      if (recherche && !l.titre.toLowerCase().includes(recherche) && !l.nom_origine.toLowerCase().includes(recherche)) return false;
+      if (recherche && !l.titre.toLowerCase().includes(recherche) && !(l.artiste ?? '').toLowerCase().includes(recherche) && !(l.album ?? '').toLowerCase().includes(recherche) && !l.nom_origine.toLowerCase().includes(recherche)) return false;
       return true;
     });
     retenues.sort((a, b) => {
+      if (tri === 'artiste') return (a.artiste ?? '').localeCompare(b.artiste ?? '', 'fr', { sensitivity: 'base' }) || (a.album ?? '').localeCompare(b.album ?? '', 'fr', { sensitivity: 'base' }) || (a.piste ?? 0) - (b.piste ?? 0) || a.titre.localeCompare(b.titre, 'fr');
       if (tri === 'titre') return a.titre.localeCompare(b.titre, 'fr', { sensitivity: 'base' });
       if (tri === 'annee') return (b.annee ?? 0) - (a.annee ?? 0) || a.titre.localeCompare(b.titre, 'fr');
       return b.ajoute_le.localeCompare(a.ajoute_le);
@@ -134,6 +138,16 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
       if (c.resume !== null && String(c.resume).length > 5000) throw requeteInvalide('Le résumé est trop long.');
       sets.push('resume = ?'); vals.push(c.resume === null || String(c.resume).trim() === '' ? null : String(c.resume).trim());
     }
+    for (const champ of ['artiste', 'album'] as const) {
+      const v = c[champ];
+      if (v === undefined) continue;
+      if (v !== null && String(v).length > 300) throw requeteInvalide('Texte trop long.');
+      sets.push(`${champ} = ?`); vals.push(v === null || String(v).trim() === '' ? null : String(v).trim());
+    }
+    if (c.categorie !== undefined) {
+      if (!['film', 'musique'].includes(c.categorie)) throw requeteInvalide('Catégorie inconnue.');
+      sets.push('categorie = ?'); vals.push(c.categorie);
+    }
     if (c.visibilite !== undefined) {
       if (!['prive', 'partage', 'tous'].includes(c.visibilite)) throw requeteInvalide('Visibilité inconnue.');
       sets.push('visibilite = ?'); vals.push(c.visibilite);
@@ -156,6 +170,13 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     modifiable(req, id);
     await med.supprimer(id);
     return reply.code(204).send();
+  });
+
+  // ----- Audio d'un titre (le fichier d'origine, avec Range) -----
+  app.get('/api/films/:id/audio', pre, async (req, reply) => {
+    const l = visible(req, (req.params as { id: string }).id);
+    if (l.categorie !== 'musique' || l.etat !== 'pret') throw introuvable('Ce titre n’est pas prêt.');
+    return servirFichier(req, reply, path.join(app.config.films, l.fichier), { type: typeAudio(l.fichier) });
   });
 
   // ----- Images -----
@@ -225,3 +246,10 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     return reply.code(204).send();
   });
 }
+
+const TYPES_AUDIO: Record<string, string> = {
+  '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg; codecs=opus', '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac', '.wav': 'audio/wav', '.wma': 'audio/x-ms-wma', '.aif': 'audio/aiff', '.aiff': 'audio/aiff',
+  '.mp4': 'video/mp4', '.webm': 'video/webm',
+};
+const typeAudio = (fichier: string): string => TYPES_AUDIO[path.extname(fichier).toLowerCase()] ?? 'application/octet-stream';
