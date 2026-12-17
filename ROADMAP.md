@@ -30,7 +30,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
 - [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
 - [x] 1.22.0 — lecteur vidéo complet : commandes propres, vitesse, raccourcis, reprise, double-tap (phase 35)
-- [x] 1.22.1 — essais Transmission : attente de l'effacement des données après un retrait (échecs intermittents)
+- [x] 1.22.1 — essais Transmission : attente de l'effacement des données après un retrait (échecs intermittents) ; CI par navigateur, sélecteurs d'essai à jour
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 

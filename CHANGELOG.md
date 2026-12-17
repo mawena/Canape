@@ -9,6 +9,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Essais Transmission : l'attente de l'effacement des données après un retrait (Transmission les supprime après avoir
   répondu) remplace une vérification immédiate, source d'échecs intermittents.
 
+### Essais et intégration continue
+
+- La CI vérifie types, tests et construction, puis lance les essais de bout en bout dans cinq navigateurs, un travail
+  par navigateur, sans annulation entre eux et avec un délai propre à chacun (45 min pour WebKit). Un push sur
+  `develop` annule seulement le passage précédent de cette branche ; sur `main` et sur un tag, rien n'est annulé.
+- Deux sélecteurs de l'essai d'inscription suivaient l'ancien écran (lien des règles, bouton d'enregistrement de la
+  carte « Inscriptions libres ») ; l'essai des liens de séance réagit au film court en cas de fin pendant les
+  contrôles, et l'essai de partage attend l'analyse du film.
+
 ## [1.22.0] — 2026-12-17
 
 ### Ajouté
