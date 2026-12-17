@@ -74,6 +74,8 @@ printf '%s %s\n' "$VERSION" "$COMMIT" > "$STAGE/VERSION"
 echo "== Archive"
 mkdir -p dist
 rm -f "dist/$NOM.tar.gz" dist/SHA256SUMS
+# Droits indépendants de l'umask de celui qui construit : le service (utilisateur canape) doit pouvoir lire tout le paquet.
+chmod -R u+rwX,go+rX,go-w "$STAGE"
 # Date fixe = celle du commit, propriétaire root, ordre trié : deux constructions du même commit donnent le même paquet.
 DATE_COMMIT="$(git log -1 --format=%ct 2>/dev/null || date +%s)"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$DATE_COMMIT" -C "$STAGE" -cf - . | gzip -n -9 > "dist/$NOM.tar.gz"
