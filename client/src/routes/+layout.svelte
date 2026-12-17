@@ -27,6 +27,7 @@
   const ONGLETS: Array<{ id: NonNullable<typeof section>; libelle: string; court: string; href: string; icone: NomIcone }> = [
     { id: 'accueil', libelle: 'Ce soir', court: 'Ce soir', href: '/', icone: 'maison' },
     { id: 'films', libelle: 'Films', court: 'Films', href: '/galerie', icone: 'film' },
+    { id: 'series', libelle: 'Séries', court: 'Séries', href: '/series', icone: 'film' },
     { id: 'musique', libelle: 'Musique', court: 'Musique', href: '/musique', icone: 'musique' },
     { id: 'playlists', libelle: 'Playlists', court: 'Playlists', href: '/playlists', icone: 'playlist' },
     { id: 'recherche', libelle: 'Recherche', court: 'Chercher', href: '/recherche', icone: 'recherche' },

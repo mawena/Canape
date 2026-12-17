@@ -29,6 +29,8 @@ describe('routes', () => {
     assert.equal(sectionActive('/playlists'), 'playlists');
     assert.equal(sectionActive('/playlists/abc'), 'playlists');
     assert.equal(sectionActive('/regarder'), 'films');
+    assert.equal(sectionActive('/series'), 'series');
+    assert.equal(sectionActive('/galerie/serie'), 'series');
     assert.equal(sectionActive('/seances/nouvelle'), 'seances');
     assert.equal(sectionActive('/historique'), 'historique');
     assert.equal(sectionActive('/compte'), null);
