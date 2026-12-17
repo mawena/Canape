@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.34.0] - 2026-12-18
+
+### Ajouté
+- **Renommer une saga** : bouton « Renommer » sur la page de la saga ; le nouveau nom remplace le début du titre de chaque film du groupe.
+
 ## [1.33.0] - 2026-12-17
 
 ### Ajouté
