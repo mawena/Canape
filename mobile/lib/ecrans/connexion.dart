@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import 'portier.dart';
 
 class ConnexionEcran extends StatefulWidget {
   const ConnexionEcran({super.key, required this.api, required this.surConnecte});
@@ -34,6 +35,20 @@ class _ConnexionEcranState extends State<ConnexionEcran> {
       if (mounted) setState(() => _erreur = e.message);
     } finally {
       if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  Future<void> _portier() async {
+    var adresse = _adresse.text.trim().isEmpty ? serveurParDefaut : _adresse.text.trim();
+    if (!adresse.startsWith('http')) adresse = 'https://$adresse';
+    final erreur = await Navigator.of(context).push<String?>(
+      MaterialPageRoute(builder: (_) => PortierEcran(api: widget.api, adresse: adresse)),
+    );
+    if (!mounted) return;
+    if (erreur != null) {
+      setState(() => _erreur = erreur);
+    } else if (widget.api.connecte) {
+      widget.surConnecte();
     }
   }
 
@@ -81,6 +96,11 @@ class _ConnexionEcranState extends State<ConnexionEcran> {
               child: _enCours
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Text('Se connecter'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _enCours ? null : _portier,
+              child: const Text('Se connecter avec Portier'),
             ),
           ],
         ),

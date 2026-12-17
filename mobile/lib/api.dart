@@ -90,6 +90,13 @@ class Api {
     await _sauver();
   }
 
+  /// Adopte une session obtenue hors de l'appli (connexion Portier).
+  Future<void> adopterSession(String adresse, String cookieSession) async {
+    serveur = adresse;
+    cookie = cookieSession;
+    await _sauver();
+  }
+
   Future<void> deconnexion() async {
     try {
       await _http.post(url('/api/deconnexion'), headers: enTetes);

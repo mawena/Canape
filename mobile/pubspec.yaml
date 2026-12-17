@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_inappwebview: ^6.1.5
   http: ^1.2.0
   shared_preferences: ^2.2.0
   video_player: ^2.9.0
