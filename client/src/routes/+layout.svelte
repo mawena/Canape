@@ -210,7 +210,7 @@
   @media (hover: hover) { .nav a:not([aria-current='page']):hover { color: var(--texte); } }
   .actions-haut { display: flex; align-items: center; gap: var(--e-4); }
 
-  main { max-width: 1320px; margin: 0 auto; padding: 48px var(--gouttiere) 96px; outline: none; }
+  main { padding: 48px var(--gouttiere) 96px; outline: none; }
 
   .haut-mobile, .onglets-bas { display: none; }
 
