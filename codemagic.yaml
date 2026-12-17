@@ -23,12 +23,10 @@ workflows:
           # puis on remet nos fichiers par-dessus ce que flutter create a pu écraser.
           mkdir -p /tmp/sauve
           cp -R lib test pubspec.yaml /tmp/sauve/
-          cp ios/Runner/Info.plist ios/Runner/AppDelegate.swift /tmp/sauve/
           flutter create --platforms=ios --org cloud.mawena --project-name canape_mobile .
-          cp /tmp/sauve/Info.plist /tmp/sauve/AppDelegate.swift ios/Runner/
           cp /tmp/sauve/pubspec.yaml pubspec.yaml
           rm -rf lib test && cp -R /tmp/sauve/lib /tmp/sauve/test .
-          sed -i 's/cloud\.mawena\.canapeMobile/cloud.mawena.canape/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/cloud\.mawena\.canapeMobile/cloud.mawena.canape/g' ios/Runner.xcodeproj/project.pbxproj; /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Canapé' ios/Runner/Info.plist
           grep -c 'cloud.mawena.canape;' ios/Runner.xcodeproj/project.pbxproj
       - name: Dépendances
         script: |
@@ -73,12 +71,10 @@ workflows:
           # puis on remet nos fichiers par-dessus ce que flutter create a pu écraser.
           mkdir -p /tmp/sauve
           cp -R lib test pubspec.yaml /tmp/sauve/
-          cp ios/Runner/Info.plist ios/Runner/AppDelegate.swift /tmp/sauve/
           flutter create --platforms=ios --org cloud.mawena --project-name canape_mobile .
-          cp /tmp/sauve/Info.plist /tmp/sauve/AppDelegate.swift ios/Runner/
           cp /tmp/sauve/pubspec.yaml pubspec.yaml
           rm -rf lib test && cp -R /tmp/sauve/lib /tmp/sauve/test .
-          sed -i 's/cloud\.mawena\.canapeMobile/cloud.mawena.canape/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/cloud\.mawena\.canapeMobile/cloud.mawena.canape/g' ios/Runner.xcodeproj/project.pbxproj; /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Canapé' ios/Runner/Info.plist
           grep -c 'cloud.mawena.canape;' ios/Runner.xcodeproj/project.pbxproj
       - name: Dépendances
         script: |
