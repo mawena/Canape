@@ -4,6 +4,7 @@
   import { urlImage } from './api.ts';
   import BoutonEnvie from './BoutonEnvie.svelte';
   import { formaterDuree, teinteTitre } from './formats.ts';
+  import { menuContextuel } from './menu-contextuel.svelte.ts';
 
   interface Props {
     film: Film;
@@ -15,8 +16,10 @@
     nbEpisodes?: number;
     /** Carte d'une saga : nombre de films regroupés. */
     nbFilms?: number;
+    /** Série ou saga : tous les films du groupe (pour le menu au clic droit). */
+    groupe?: Film[];
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe }: Props = $props();
 
   const teinte = $derived(teinteTitre(film.titre));
   const details = $derived((nbFilms ? [`${nbFilms} films`] : nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
@@ -26,7 +29,7 @@
 </script>
 
 <div class="boite">
-<a class="carte" {href} aria-label={libelle} style:--lueur={lueur}>
+<a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre: film.titre, href })} style:--lueur={lueur}>
   <div class="affiche" class:sans={!film.aAffiche} style:--teinte={teinte}>
     {#if film.aAffiche}
       <img src={urlImage(film, 'affiche')} alt="" loading="lazy" />

@@ -6,6 +6,7 @@
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
+  import { EVENEMENT_CATALOGUE, menuContextuel } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { lecteurMusique as L } from '$lib/musique/lecteur.svelte.ts';
   import { Bouton, Champ, Chargement, EnTetePage, EtatVide, Icone } from '$lib/ui/index.ts';
 
@@ -25,7 +26,12 @@
     try { films = await listerFilms('tous', recherche, 'artiste', undefined, 'musique'); erreur = null; }
     catch (e) { erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger la musique.'; }
   }
-  onMount(() => { void charger(); return () => clearTimeout(minuteur); });
+  onMount(() => {
+    void charger();
+    const maj = () => void charger();
+    window.addEventListener(EVENEMENT_CATALOGUE, maj);
+    return () => { clearTimeout(minuteur); window.removeEventListener(EVENEMENT_CATALOGUE, maj); };
+  });
   $effect(() => { recherche; clearTimeout(minuteur); minuteur = setTimeout(() => void charger(), 250); });
   // Recharger quand un envoi se termine.
   let dernier = $state(0);
@@ -65,7 +71,7 @@
     <ul class="liste">
       {#each titres as f, i (f.id)}
         <li class:courant={L.courant?.id === f.id}>
-          <button type="button" onclick={() => L.jouer(titres, i)} aria-label={`Lire ${f.titre}`}>
+          <button type="button" onclick={() => L.jouer(titres, i)} aria-label={`Lire ${f.titre}`} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: [f], titre: f.titre, href: `/galerie/${f.id}`, lire: () => L.jouer(titres, i) })}>
             {#if f.aAffiche}<img src={urlImage(f, 'affiche')} alt="" width="44" height="44" loading="lazy" />{:else}<span class="vide"><Icone nom="musique" /></span>{/if}
             <span class="t"><strong>{f.titre}</strong><small>{[f.artiste, f.album].filter(Boolean).join(' · ') || 'Artiste inconnu'}</small></span>
             <span class="d">{mm(f.duree)}</span>

@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.32.0] - 2026-12-17
+
+### Ajouté
+- **Menu au clic droit** sur un film, une série, une saga ou un morceau : Lire, Ouvrir la fiche, Lancer une séance, Ajouter à une playlist, Déplacer vers la Musique ou les Films, Supprimer (série et saga : tous leurs fichiers).
+- **Sélection multiple** : « Déplacer vers la Musique » et « Lancer une séance » s'ajoutent à la barre.
+
+### Modifié
+- Les envois et téléchargements en cours s'affichent désormais sous le catalogue.
+
 ## [1.31.1] - 2026-12-17
 
 ### Corrigé

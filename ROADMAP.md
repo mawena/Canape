@@ -120,3 +120,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 ## Phase 41 — Films et séries séparés (1.30.0)
 - [x] Onglet « Séries » (`/series`), la galerie ne montre que les films
+- [x] Séparation Films / Séries / Musique, fiches de clips, envois par section, changement de section (1.30.1 à 1.31.1)
+
+## Phase 42 — Menu au clic droit (1.32.0)
+- [x] Menu contextuel (lire, séance, playlist, déplacer, supprimer) ; sélection multiple étendue ; envois sous le catalogue
