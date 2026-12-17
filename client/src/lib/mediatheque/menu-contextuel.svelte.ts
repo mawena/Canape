@@ -19,6 +19,7 @@ class MenuContextuel {
   cible: CibleMenu | null = $state(null);
   playlist = $state(false);
   suppression = $state(false);
+  deplacement = $state(false);
 
   /** À brancher sur `oncontextmenu` : remplace le menu du navigateur. */
   ouvrir(e: MouseEvent, cible: CibleMenu): void {

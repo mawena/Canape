@@ -148,6 +148,13 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
       if (!['film', 'musique'].includes(c.categorie)) throw requeteInvalide('Catégorie inconnue.');
       sets.push('categorie = ?'); vals.push(c.categorie);
     }
+    if (c.saison !== undefined || c.episode !== undefined) {
+      const { saison, episode } = c;
+      const nul = saison === null && episode === null;
+      const ok = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 10000;
+      if (!nul && !(ok(saison) && ok(episode))) throw requeteInvalide('Saison et épisode doivent aller ensemble (nombres entiers).');
+      sets.push('saison = ?', 'episode = ?'); vals.push(saison as number | null, episode as number | null);
+    }
     if (c.visibilite !== undefined) {
       if (!['prive', 'partage', 'tous'].includes(c.visibilite)) throw requeteInvalide('Visibilité inconnue.');
       sets.push('visibilite = ?'); vals.push(c.visibilite);

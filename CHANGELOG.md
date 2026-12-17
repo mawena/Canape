@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.33.0] - 2026-12-17
+
+### Ajouté
+- **Déplacer vers…** (menu au clic droit et sélection multiple) : Films, Séries (titre, saison, premier épisode ; les épisodes sont numérotés à la suite) ou Musique. Le serveur accepte `saison` et `episode` dans la modification d'une fiche.
+
 ## [1.32.0] - 2026-12-17
 
 ### Ajouté

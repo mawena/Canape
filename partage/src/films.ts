@@ -113,6 +113,9 @@ export interface Film {
 /** `PATCH /api/films/:id` */
 export interface CorpsModifierFilm {
   categorie?: CategorieFilm;
+  /** Saison et épisode : les deux ensemble (série), ou `null` pour les deux (film). */
+  saison?: number | null;
+  episode?: number | null;
   artiste?: string | null;
   album?: string | null;
   titre?: string;
