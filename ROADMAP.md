@@ -117,3 +117,6 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Phase 40 — Renommer et regrouper les séries (1.29.0)
 
 - [x] Bouton « Renommer / regrouper » sur la page série (fusion par titre existant)
+
+## Phase 41 — Films et séries séparés (1.30.0)
+- [x] Onglet « Séries » (`/series`), la galerie ne montre que les films

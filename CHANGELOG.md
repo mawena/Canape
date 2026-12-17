@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.30.0] - 2026-12-17
+
+### Modifié
+- **Films et séries séparés** : un onglet « Séries » (`/series`) a sa propre page ; l'onglet « Films » ne montre plus que les films. Même recherche, tri, sélection et ajout dans les deux.
+
 ## [1.29.1] - 2026-12-17
 
 ### Corrigé

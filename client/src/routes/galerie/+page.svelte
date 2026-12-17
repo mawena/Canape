@@ -32,7 +32,11 @@
   let playlistOuverte = $state(false);
   let suppressionOuverte = $state(false);
   let suppressionEnCours = $state(false);
-  const tous = $derived((films ?? []) as Film[]);
+  /** `/series` montre seulement les séries, `/galerie` seulement les films. */
+  const modeSerie = $derived(page.url.pathname.startsWith('/series'));
+  const mot = $derived(modeSerie ? 'série' : 'film');
+  const affiches = $derived((films as Film[] | null)?.filter((f) => (f.saison != null) === modeSerie) ?? null);
+  const tous = $derived((affiches ?? []) as Film[]);
   const choisis = $derived(tous.filter((f) => selection.has(f.id)));
   const supprimables = $derived(choisis.filter((f) => f.modifiable));
   function basculerSelection(fs: Film[]): void {
@@ -186,12 +190,12 @@
 
 <main>
   <header class="entete">
-    <h1>Films</h1>
+    <h1>{modeSerie ? 'Séries' : 'Films'}</h1>
     <div class="actions-entete">
-      {#if films && films.length}
+      {#if affiches && affiches.length}
         <Bouton variante="discret" onclick={() => (selectionActive ? quitterSelection() : (selectionActive = true))} data-test="selectionner">{selectionActive ? 'Terminer' : 'Sélectionner'}</Bouton>
       {/if}
-      <Bouton icone="plus" onclick={ouvrirAjout} data-test="ajouter-film">Ajouter un film</Bouton>
+      <Bouton icone="plus" onclick={ouvrirAjout} data-test="ajouter-film">{modeSerie ? 'Ajouter une série' : 'Ajouter un film'}</Bouton>
     </div>
     <input bind:this={selecteur} type="file" multiple accept="video/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.ts,.m2ts" hidden
       onchange={() => { if (selecteur?.files) ajouter(Array.from(selecteur.files)); if (selecteur) selecteur.value = ''; }} />
@@ -203,7 +207,7 @@
         <button role="tab" type="button" aria-selected={filtre === f.valeur} class:actif={filtre === f.valeur} onclick={() => naviguer({ filtre: f.valeur === 'tous' ? null : f.valeur })}>{f.libelle}</button>
       {/each}
     </div>
-    <input class="recherche" type="search" placeholder="Chercher un film" aria-label="Chercher un film" bind:value={recherche} />
+    <input class="recherche" type="search" placeholder={`Chercher ${modeSerie ? 'une série' : 'un film'}`} aria-label={`Chercher ${modeSerie ? 'une série' : 'un film'}`} bind:value={recherche} />
     <label class="tri">
       <span class="vh">Trier par</span>
       <select bind:value={tri} aria-label="Trier par">
@@ -221,13 +225,13 @@
     <p class="erreur" role="alert">{erreur}</p>
   {:else if films === null}
     <Chargement />
-  {:else if films.length === 0}
+  {:else if affiches!.length === 0}
     {#if q}
-      <EtatVide titre="Rien ne correspond" texte={`Aucun film ne s’appelle « ${q} ».`} />
+      <EtatVide titre="Rien ne correspond" texte={`Aucun titre ne s’appelle « ${q} ».`} />
     {:else if filtre === 'partages'}
       <EtatVide titre="Rien n’est partagé avec toi" texte="Quand quelqu’un partagera un film avec toi, il apparaîtra ici." />
     {:else}
-      <EtatVide titre="Rien à l’affiche pour l’instant" texte="Dépose un film ici, il sera prêt à regarder dès qu’il est arrivé.">
+      <EtatVide titre="Rien à l’affiche pour l’instant" texte={modeSerie ? 'Dépose les épisodes d’une série ici, ils seront regroupés par titre.' : 'Dépose un film ici, il sera prêt à regarder dès qu’il est arrivé.'}>
         {#snippet actions()}<Bouton icone="plus" onclick={ouvrirAjout}>Ajouter un film</Bouton>{/snippet}
       </EtatVide>
     {/if}
@@ -235,12 +239,12 @@
     {#if selectionActive}
       <div class="barre-selection" role="toolbar" aria-label="Sélection" data-test="barre-selection">
         <strong class="tn" aria-live="polite">{choisis.length} sélectionné{choisis.length > 1 ? 's' : ''}</strong>
-        <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === films.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
+        <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === affiches!.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
         <Bouton disabled={!choisis.length} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Ajouter à une playlist</Bouton>
         <Bouton variante="discret" disabled={!supprimables.length} onclick={() => (suppressionOuverte = true)} data-test="selection-supprimer">Supprimer{supprimables.length ? ` (${supprimables.length})` : ''}</Bouton>
       </div>
     {/if}
-    <GrilleFilms {films} {surEnvie} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
+    <GrilleFilms films={affiches!} {surEnvie} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
   {/if}
 </main>
 
