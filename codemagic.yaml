@@ -54,10 +54,6 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-    when:
-      changeset:
-        includes:
-          - 'mobile/'
     triggering:
       events: [push]
       cancel_previous_builds: true
