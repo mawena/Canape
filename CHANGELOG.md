@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.31.0] - 2026-12-17
+
+### Ajouté
+- **Changer de section** : « Modifier la fiche » propose « Films et séries » ou « Musique », pour corriger un fichier que Canapé a mal rangé (un clip pris pour un film, par exemple).
+
+### Corrigé
+- Erreurs de types de la 1.30.2 (fiche : nom de l'élément).
+
 ## [1.30.2] - 2026-12-17
 
 ### Corrigé
