@@ -113,3 +113,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Tests : titre de base de saga, nom de morceau
 - [ ] Musique : torrents, lien direct et ligne de commande
 
+
+## Phase 40 — Renommer et regrouper les séries (1.29.0)
+
+- [x] Bouton « Renommer / regrouper » sur la page série (fusion par titre existant)
