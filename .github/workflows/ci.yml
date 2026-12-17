@@ -52,7 +52,8 @@ jobs:
     name: Essais dans le navigateur — ${{ matrix.projet }}
     needs: verifier
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # WebKit sous Linux est lent (médias par GStreamer) : il a droit à plus de temps.
+    timeout-minutes: ${{ matrix.delai }}
     strategy:
       # Un navigateur en échec ne doit pas priver des résultats des autres.
       fail-fast: false
@@ -60,14 +61,19 @@ jobs:
         include:
           - projet: chromium
             navigateurs: chromium
+            delai: 25
           - projet: firefox
             navigateurs: firefox
+            delai: 25
           - projet: chrome
             navigateurs: chrome
+            delai: 25
           - projet: webkit
             navigateurs: webkit
+            delai: 45
           - projet: telephone
             navigateurs: chromium
+            delai: 25
     steps:
       - uses: actions/checkout@v4
 

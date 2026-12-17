@@ -79,7 +79,9 @@ Ils se créent par `gh secret set VPS_HOTE --env production -R mawena/Canape` (e
 
 ### 4. Ce que fait un push
 
-- Push sur `develop` ou pull request : `ci.yml` (typage, tests, construction, e2e Playwright).
+- Push sur `develop` ou pull request : `ci.yml` (typage, tests, construction, puis e2e Playwright, un travail par
+  navigateur : chromium, firefox, chrome, webkit, téléphone). Sur `develop`, une nouvelle poussée annule le passage
+  précédent ; sur `main` et sur un tag, rien n'est annulé.
 - Push sur `main` : `deploiement.yml` : `verifier` (CI) → `paquet` (construit `canape-<version>.tar.gz` + `SHA256SUMS`, artefact) →
   `deployer` (environnement `production`, une seule mise en production à la fois, sans annulation) : `ssh … "deployer <sha256>" < paquet`.
   Côté serveur, `recevoir` (commande forcée) n'accepte que cette forme, borne la taille (400 Mo), vérifie le SHA-256, puis lance

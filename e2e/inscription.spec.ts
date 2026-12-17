@@ -43,7 +43,7 @@ test.describe('Inscription libre', () => {
 
     // Les règles s'ouvrent dans un autre onglet : le formulaire n'est pas perdu.
     await page.getByTestId('champ-prenom').fill('Inès');
-    const [regles] = await Promise.all([contexte.waitForEvent('page'), page.getByRole('link', { name: "règles d'usage" }).click()]);
+    const [regles] = await Promise.all([contexte.waitForEvent('page'), page.getByTestId('lien-regles').click()]);
     await expect(regles.getByTestId('page-regles')).toBeVisible();
     await regles.close();
     await expect(page.getByTestId('champ-prenom')).toHaveValue('Inès');
@@ -136,6 +136,7 @@ test.describe('Inscription libre', () => {
     await selecteur.setFiles(cheminMedia(FILM_WEBM));
     const carte = page.getByRole('link', { name: /Mire de test/ }).first();
     await expect(carte).toBeVisible({ timeout: 60_000 });
+    // La fiche s'ouvre : on attend la fin de l'analyse (bandeau sur le film) avant d'y travailler.
     await carte.click();
     await expect(page.getByText('Analyse du film en cours…')).toHaveCount(0, { timeout: 60_000 });
 
@@ -160,7 +161,12 @@ test.describe('Inscription libre', () => {
 
     const basile = await ouvrir(b);
     await basile.page.goto('/galerie?filtre=partages');
-    await expect(basile.page.getByRole('link', { name: /Mire de test/ })).toBeVisible();
+    // Le film arrive par la liste : on l'ouvre pour que son analyse démarre, puis on revient sur le filtre.
+    await expect(basile.page.getByRole('link', { name: /Mire de test/ }).first()).toBeVisible({ timeout: 60_000 });
+    await basile.page.getByRole('link', { name: /Mire de test/ }).first().click();
+    await expect(basile.page.getByText('Analyse du film en cours…')).toHaveCount(0, { timeout: 60_000 });
+    await basile.page.goBack();
+    await expect(basile.page.getByRole('link', { name: /Mire de test/ }).first()).toBeVisible({ timeout: 30_000 });
   });
 
   test('un inscrit invite quelqu\'un à une séance par son identifiant', async ({ ouvrir, monde }) => {
@@ -205,7 +211,8 @@ test.describe('Inscription libre', () => {
     await expect(page.getByRole('switch', { name: 'Torrents pour les inscrits' })).not.toBeChecked();
     await page.getByTestId('quota-inscrit').fill('5 Go');
     await page.getByTestId('max-inscrits').fill('7');
-    await page.getByRole('button', { name: 'Enregistrer' }).last().click();
+    // Le bouton de la carte « Inscriptions libres », pas ceux des autres cartes.
+    await page.getByTestId('reglages-inscription').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('Enregistré.').first()).toBeVisible();
     await page.getByRole('switch', { name: 'Inscriptions libres' }).click();
     await expect(page.getByText('Enregistré.').first()).toBeVisible();
