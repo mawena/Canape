@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.30.1] - 2026-12-17
+
+### Corrigé
+- **Clips et titres de musique** : leur fiche s'ouvre dans l'onglet Musique (retour vers la musique, plus de recherche TMDB, suppression qui ramène à la musique), et non plus comme un film.
+
 ## [1.30.0] - 2026-12-17
 
 ### Modifié
