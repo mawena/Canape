@@ -80,7 +80,7 @@
   <GrilleFilms films={clips} />
 {/if}
 
-<PanneauTeleversement />
+<PanneauTeleversement categorie="musique" />
 
 <style>
   .actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }

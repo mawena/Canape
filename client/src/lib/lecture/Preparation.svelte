@@ -2,7 +2,7 @@
   /**
    * <Preparation filmId="abc" pisteAudio={1} />
    *
-   * Section « Préparation » de la fiche d'un film : « Préparer ce film pour qu'il se lance plus vite », avec l'état
+   * Section « Préparation » de la fiche d'un film : « Préparer {ce} pour qu'il se lance plus vite », avec l'état
    * (en attente, en cours avec progression, prête, erreur), un bouton pour la lancer et un autre pour l'annuler ou
    * supprimer la version préparée. Se met à jour toute seule (toutes les 3 s) tant qu'une préparation est active.
    *
@@ -21,11 +21,13 @@
   import { formatPourcent, TEXTE_ETAT } from './formats.ts';
 
   interface Props {
+    /** Comment nommer l'élément : « ce film », « cet épisode », « ce morceau ». */
+    ce?: string;
     filmId: string;
     pisteAudio?: number;
     surChange?: (etat: LignePreparation | null) => void;
   }
-  let { filmId, pisteAudio = -1, surChange }: Props = $props();
+  let { filmId, pisteAudio = -1, ce = 'ce film', surChange }: Props = $props();
 
   let charge = $state(false);
   let echec = $state<string | null>(null);
@@ -101,10 +103,10 @@
   {:else if echec}
     <p class="erreur" role="alert">{echec}</p>
   {:else if inutile}
-    <p class="doux">Ce film se lit directement dans ton navigateur : rien à préparer.</p>
+    <p class="doux">{ce[0]!.toUpperCase() + ce.slice(1)} se lit directement dans ton navigateur : rien à préparer.</p>
   {:else if !ligne}
-    <p class="doux">Ce film est lourd : le serveur le convertit pendant que tu regardes. Prépare-le à l’avance pour qu’il se lance plus vite.</p>
-    <div class="actions"><Bouton icone="film" chargement={occupe} onclick={lancer}>Préparer ce film pour qu’il se lance plus vite</Bouton></div>
+    <p class="doux">{ce[0]!.toUpperCase() + ce.slice(1)} est lourd : le serveur le convertit pendant que tu regardes. Prépare-le à l’avance pour qu’il se lance plus vite.</p>
+    <div class="actions"><Bouton icone="film" chargement={occupe} onclick={lancer}>Préparer {ce} pour qu’il se lance plus vite</Bouton></div>
   {:else}
     <p class:ok={ligne.etat === 'prete'} class:erreur={ligne.etat === 'erreur'}>{TEXTE_ETAT[ligne.etat]}{#if ligne.etat === 'encours'} : {formatPourcent(ligne.progression)}{/if}</p>
     {#if ligne.etat === 'encours'}<BarreProgression valeur={ligne.progression} libelle="Progression de la préparation" />{/if}

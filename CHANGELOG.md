@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.30.2] - 2026-12-17
+
+### Corrigé
+- **Envois** : le panneau d'envois de la musique n'apparaît plus sur les pages Films et Séries (et inversement).
+- **Fiche** : les textes parlent du bon élément (« ce morceau », « cet épisode », « ce film ») au lieu de toujours dire « ce film ».
+
 ## [1.30.1] - 2026-12-17
 
 ### Corrigé

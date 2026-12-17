@@ -3,7 +3,9 @@
   import { formaterDebit, formaterReste, formaterTaille, raccourcirNom } from './formats.ts';
   import { televersements, type Envoi } from './televersements.svelte.ts';
 
-  const envois = $derived(televersements.envois);
+  /** Chaque section ne montre que ses envois : la musique n'apparaît pas sur les films, ni l'inverse. */
+  let { categorie = 'film' }: { categorie?: 'film' | 'musique' } = $props();
+  const envois = $derived(televersements.envois.filter((e) => televersements.estMusique(e.id) === (categorie === 'musique')));
   let selecteur: HTMLInputElement | undefined = $state();
 
   const pourcent = (e: Envoi) => (e.taille ? Math.round((e.octets / e.taille) * 100) : 0);

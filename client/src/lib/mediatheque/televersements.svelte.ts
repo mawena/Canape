@@ -122,7 +122,9 @@ class GestionnaireTeleversements {
 
   /** Ajoute des fichiers (glisser-déposer ou sélecteur). Les non-vidéos sont refusées tout de suite. */
   /** Envois classés « musique » (titres et clips) : le serveur les range dans la section Musique. */
-  private musique = new Set<number>();
+  private musique = $state(new Set<number>());
+
+  estMusique(id: number): boolean { return this.musique.has(id); }
 
   ajouter(fichiers: Iterable<File>, categorie: 'film' | 'musique' = 'film'): { refuses: string[] } {
     const refuses: string[] = [];
@@ -132,8 +134,8 @@ class GestionnaireTeleversements {
       const ancien = this.envois.find((e) => e.etat === 'interrompu' && e.nom === f.name && e.taille === f.size);
       const envoi: Envoi = ancien ?? { id: this.suivant++, nom: f.name, taille: f.size, octets: 0, etat: 'attente', debit: 0, reste: null, message: null };
       envoi.etat = 'attente'; envoi.message = null;
-      if (!ancien) this.envois.push(envoi);
       if (categorie === 'musique') this.musique.add(envoi.id); else this.musique.delete(envoi.id);
+      if (!ancien) this.envois.push(envoi);
       this.fichiers.set(envoi.id, f);
       this.garder(f);
       this.memoriser();

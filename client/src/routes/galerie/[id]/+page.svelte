@@ -20,6 +20,8 @@
   const id = $derived(page.params['id'] ?? '');
   let film: Film | null = $state(null);
   /** Un clip ou un titre de musique vit dans l'onglet Musique, pas dans les films. */
+  /** Comment nommer l'élément affiché : un film, un épisode de série ou un morceau. */
+  const ce = $derived(clip ? 'ce morceau' : film?.saison != null ? 'cet épisode' : 'ce film');
   const clip = $derived((film as Film | null)?.categorie === 'musique');
   $effect(() => { sectionImposee.valeur = clip ? 'musique' : null; return () => { sectionImposee.valeur = null; }; });
   let regarderSeul = $state(false);
@@ -206,7 +208,7 @@
         <p class="sous-titre">{[f.annee, formaterDuree(f.duree), f.genres.join(', ')].filter(Boolean).join(' · ')}</p>
 
         {#if f.etat === 'analyse'}
-          <p class="puce alerte" role="status">Analyse du film en cours…</p>
+          <p class="puce alerte" role="status">Analyse de {ce} en cours…</p>
         {:else if f.etat === 'erreur'}
           <p class="puce mal" role="alert"><Icone nom="alerte" taille={16} /> {f.erreur ?? 'Ce fichier est illisible.'}</p>
         {/if}
@@ -242,7 +244,7 @@
         {/if}
 
         {#if f.etat === 'pret' && f.modifiable}
-          <Preparation filmId={f.id} />
+          <Preparation filmId={f.id} {ce} />
         {/if}
 
         {#if f.etat === 'pret' && f.analyse}
@@ -289,7 +291,7 @@
           <details class="section">
             <summary>Partage</summary>
             <fieldset>
-              <legend class="vh">Qui peut voir ce film</legend>
+              <legend class="vh">Qui peut voir {ce}</legend>
               {#each [['prive', 'Personne d’autre'], ['partage', 'Certaines personnes'], ['tous', 'Tous les inscrits']] as [v, l]}
                 <label class="radio"><input type="radio" name="visibilite" value={v} bind:group={visibilite} /> {l}</label>
               {/each}
@@ -298,7 +300,7 @@
               <p class="discret" data-test="avertissement-tous">
                 {session.inscriptionOuverte
                   ? 'Les inscriptions sont ouvertes : « Tous les inscrits » inclut aussi des personnes que tu ne connais pas.'
-                  : 'Tous les comptes de ce Canapé pourront voir ce film.'}
+                  : `Tous les comptes de ce Canapé pourront voir ${ce}.`}
               </p>
             {/if}
             {#if visibilite === 'partage'}
@@ -347,7 +349,7 @@
     </Modale>
 
     <Modale bind:ouverte={confirmation} titre={`Supprimer « ${f.titre} » ?`}>
-      <p>Le fichier et la fiche seront effacés pour de bon. Les séances prévues avec ce film seront annulées.</p>
+      <p>Le fichier et la fiche seront effacés pour de bon. Les séances prévues avec {ce} seront annulées.</p>
       {#snippet pied()}
         <Bouton variante="discret" onclick={() => { confirmation = false; }}>Garder</Bouton>
         <Bouton variante="danger" icone="supprimer" onclick={supprimer}>Supprimer</Bouton>
