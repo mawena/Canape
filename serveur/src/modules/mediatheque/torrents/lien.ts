@@ -8,7 +8,7 @@ import type { SourceAjout } from './service.ts';
 
 const REDIRECTIONS_MAX = 3;
 
-async function adressePublique(texte: string): Promise<URL> {
+export async function adressePublique(texte: string): Promise<URL> {
   let u: URL;
   try { u = new URL(texte); } catch { throw requeteInvalide('Ce lien n’est pas une adresse valide.'); }
   if (!['http:', 'https:'].includes(u.protocol)) throw requeteInvalide('Seuls les liens http(s) et magnet sont acceptés.');
@@ -43,6 +43,25 @@ export async function sourceDepuisLien(lien: string, recuperer: typeof fetch = f
       if (!t.infoHash) throw new Error('pas de hash');
       return { fichier: octets, infoHash: t.infoHash.toLowerCase(), nom: t.name ?? null };
     } catch { throw requeteInvalide('Ce lien ne donne pas un fichier .torrent lisible.'); }
+  }
+  throw requeteInvalide('Trop de redirections.');
+}
+
+/** Ouvre `lien` (adresses publiques seulement, redirections revérifiées) et renvoie la réponse prête à être lue. */
+export async function ouvrirLienPublic(lien: string, recuperer: typeof fetch = fetch): Promise<Response> {
+  let courante = await adressePublique(lien.trim());
+  for (let saut = 0; saut <= REDIRECTIONS_MAX; saut++) {
+    let rep: Response;
+    try { rep = await recuperer(courante, { redirect: 'manual', signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Canape' } }); }
+    catch { throw requeteInvalide('Impossible de joindre ce lien.'); }
+    if (rep.status >= 300 && rep.status < 400) {
+      const suite = rep.headers.get('location');
+      if (!suite) throw requeteInvalide('Redirection invalide.');
+      courante = await adressePublique(new URL(suite, courante).href);
+      continue;
+    }
+    if (!rep.ok || !rep.body) throw requeteInvalide(`Le lien a répondu ${rep.status}.`);
+    return rep;
   }
   throw requeteInvalide('Trop de redirections.');
 }

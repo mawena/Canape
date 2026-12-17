@@ -49,6 +49,26 @@ test('un état en lecture lance le lecteur et le cale sur la position attendue, 
   assert.deepEqual(envoyes, []);
 });
 
+test('rien de chargé : un état en lecture lance quand même (WebKit ne charge pas en pause)', () => {
+  // Sans durée connue, le tic ne peut pas corriger ; seul le lancement fait avancer le chargement et la séance.
+  video.readyState = 0;
+  m.appliquerEtat(etat({ lecture: true }));
+  assert.equal(video.lancements, 1);
+  assert.equal(video.paused, false);
+  assert.deepEqual(envoyes, []);
+});
+
+test('rien de chargé, lecture automatique bloquée : pas de relance en boucle', async () => {
+  video.readyState = 0;
+  video.refuser = true;
+  m.appliquerEtat(etat({ lecture: true }));
+  await Promise.resolve(); // le refus arrive par la promesse de `play()`
+  assert.equal(video.lancements, 1);
+  assert.deepEqual(bloques, [true]);
+  m.tic();
+  assert.equal(video.lancements, 1);
+});
+
 test('un état en pause arrête le lecteur et le cale', () => {
   video.paused = false;
   video.currentTime = 10;

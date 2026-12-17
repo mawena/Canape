@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { EtatEnvie, Film, VueFilms } from '@canape/partage';
-  import { ErreurApi } from '$lib/api/client.ts';
+  import { api, ErreurApi } from '$lib/api/client.ts';
   import { listerFilms, type TriFilms } from '$lib/mediatheque/api.ts';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
@@ -10,7 +10,7 @@
   import ModaleAjoutTorrent from '$lib/mediatheque/torrents/ModaleAjoutTorrent.svelte';
   import PanneauTelechargements from '$lib/mediatheque/torrents/PanneauTelechargements.svelte';
   import { telechargements } from '$lib/mediatheque/torrents/telechargements.svelte.ts';
-  import { Bouton, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
+  import { Bouton, Champ, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
 
   const FILTRES: Array<{ valeur: VueFilms; libelle: string }> = [
     { valeur: 'tous', libelle: 'Tous' },
@@ -42,6 +42,23 @@
 
   function ouvrirAjout(): void {
     if (telechargements.peutAjouter) choixOuvert = true; else selecteur?.click();
+  }
+  let lienOuvert = $state(false);
+  let lien = $state('');
+  let lienErreur: string | null = $state(null);
+  let lienEnvoi = $state(false);
+  function ajouterLien(): void { choixOuvert = false; lien = ''; lienErreur = null; lienOuvert = true; }
+  async function envoyerLien(ev: Event): Promise<void> {
+    ev.preventDefault();
+    if (lienEnvoi) return;
+    if (!/^https?:\/\//i.test(lien.trim())) { lienErreur = 'Colle une adresse qui commence par http:// ou https://.'; return; }
+    lienEnvoi = true; lienErreur = null;
+    try {
+      const r = await api.post<{ nom: string }>('/api/films/depuis-lien', { lien: lien.trim() });
+      lienOuvert = false;
+      toast.ok(`« ${r.nom} » se télécharge : il arrivera dans ta galerie.`);
+    } catch (e) { lienErreur = e instanceof Error ? e.message : 'Le lien a échoué.'; }
+    finally { lienEnvoi = false; }
   }
   function ouvrirTorrent(fichier: File | null = null): void {
     fichierTorrent = fichier;
@@ -188,10 +205,20 @@
     <button type="button" class="option" data-test="ajouter-ordinateur" onclick={() => { choixOuvert = false; selecteur?.click(); }}>
       <Icone nom="televerser" /><span><strong>Depuis mon ordinateur</strong><span class="t-petit">Choisis ou dépose un fichier vidéo.</span></span>
     </button>
+    <button type="button" class="option" data-test="ajouter-lien" onclick={ajouterLien}>
+      <Icone nom="lien" /><span><strong>Par lien direct</strong><span class="t-petit">L’adresse d’un fichier vidéo : Canapé le télécharge.</span></span>
+    </button>
     <button type="button" class="option" data-test="ajouter-torrent" onclick={() => ouvrirTorrent()}>
       <Icone nom="lien" /><span><strong>Par torrent</strong><span class="t-petit">Un lien magnet ou un fichier .torrent.</span></span>
     </button>
   </div>
+</Modale>
+<Modale bind:ouverte={lienOuvert} titre="Ajouter par lien direct">
+  <form onsubmit={envoyerLien} novalidate>
+    <Champ libelle="Adresse du fichier vidéo" bind:value={lien} placeholder="https://…/film.mp4" autocomplete="off" spellcheck="false"
+      data-test="champ-lien" erreur={lienErreur} aide="Canapé télécharge le fichier puis l’ajoute à ta galerie." />
+    <Bouton type="submit" data-test="envoyer-lien" disabled={lienEnvoi}>{lienEnvoi ? 'Vérification…' : 'Télécharger'}</Bouton>
+  </form>
 </Modale>
 <ModaleAjoutTorrent bind:ouverte={torrentOuvert} fichierInitial={fichierTorrent} />
 {/if}
