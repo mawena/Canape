@@ -10,9 +10,25 @@
 
   const LANGUES: Record<LangueRecherche, string> = { vf: 'VF', multi: 'MULTI', vostfr: 'VOSTFR', inconnue: 'Langue ?' };
   const ORIGINES = { apibay: 'TPB', eztv: 'EZTV', torznab: 'Torznab' } as const;
+  let choisis = $state(new Set<string>());
+  const libres = $derived(versions.filter((v) => !ajouts.faits.has(v.id)));
+  const aEnvoyer = $derived(libres.filter((v) => choisis.has(v.id)));
+  const toutCoche = $derived(libres.length > 0 && aEnvoyer.length === libres.length);
+  function basculer(id: string, on: boolean) { const s = new Set(choisis); if (on) s.add(id); else s.delete(id); choisis = s; }
+  function toutBasculer(on: boolean) { choisis = on ? new Set(libres.map((v) => v.id)) : new Set(); }
+  async function ajouterChoix() {
+    const lot = aEnvoyer; choisis = new Set();
+    await Promise.all(lot.map((v) => ajouts.ajouter(v)));
+  }
   const jour = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr') : '—');
 </script>
 
+{#if peutAjouter}
+  <div class="lot">
+    <label class="coche"><input type="checkbox" checked={toutCoche} disabled={libres.length === 0} onchange={(e) => toutBasculer(e.currentTarget.checked)} /> Tout sélectionner</label>
+    <Bouton variante="primaire" taille="s" icone="plus" disabled={aEnvoyer.length === 0} onclick={() => void ajouterChoix()}>{aEnvoyer.length > 1 ? `Ajouter les ${aEnvoyer.length} sélectionnées` : 'Ajouter la sélection'}</Bouton>
+  </div>
+{/if}
 <div class="defile">
   <table>
     <caption class="vh">Versions de {titre}</caption>
@@ -24,6 +40,7 @@
         {@const fait = ajouts.faits.has(v.id)}
         <tr class:reco={v.id === recommandeeId}>
           <td class="nom"><div class="nom-bloc">
+            {#if peutAjouter}<label class="coche"><input type="checkbox" checked={choisis.has(v.id)} disabled={fait} onchange={(e) => basculer(v.id, e.currentTarget.checked)} aria-label={`Sélectionner ${v.nom}`} /></label>{/if}
             <span class="nom-texte">{v.nom}</span>
             {#if v.id === recommandeeId}<Pastille ton="fort">Recommandée</Pastille>{/if}
             <span class="m">{formaterTaille(v.taille)} · {v.date ? jour(v.date) : '—'}</span>
@@ -67,6 +84,9 @@
   tr.reco td { background: var(--lampe-fond); }
   tr.reco td:first-child { box-shadow: inset 3px 0 0 var(--texte); }
   .nom-bloc { display: grid; gap: 4px; justify-items: start; }
+  .lot { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-2); flex-wrap: wrap; }
+  .coche { display: inline-flex; align-items: center; gap: var(--e-2); cursor: pointer; font-size: 14px; color: var(--doux); min-height: 32px; }
+  .coche input { width: 18px; height: 18px; accent-color: var(--texte); cursor: pointer; }
   .nom-texte { overflow-wrap: anywhere; font-weight: 550; }
   .m { display: none; color: var(--discret); font-size: 13px; }
   .puces { display: flex; flex-wrap: wrap; gap: 4px; }
