@@ -150,7 +150,9 @@ describe('vrai Transmission en local', { skip: BINAIRE ? false : 'CANAPE_ESSAI_T
     assert.equal(readFileSync(fichierFilm).equals(readFileSync(MKV_ESSAI)), true);
     // Public sans partage : retiré de Transmission avec ses données, le film reste (lien physique) ; sample et .nfo jamais reçus.
     await attendre(async () => (await tgetOuNul(s.infoHash)) === null, 15_000, 100, 'torrent jamais retiré de Transmission');
-    assert.equal(existsSync(path.join(t.config.telechargements, tel.id)), false);
+    // Transmission supprime ses données après avoir répondu au retrait : la disparition du dossier peut suivre d'un instant.
+    const dossier = path.join(t.config.telechargements, tel.id);
+    await attendre(async () => !existsSync(dossier), 15_000, 100, 'données du torrent jamais effacées');
     assert.equal(statSync(fichierFilm).nlink, 1);
   });
 

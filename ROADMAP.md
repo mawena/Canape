@@ -43,7 +43,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Phase 32 — Restes à traiter
 
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
-- [ ] Essais Transmission : de temps en temps, un téléchargement n'atteint jamais « terminé » en 40 s — à examiner
+- [ ] Essais Transmission : un téléchargement n atteint parfois pas « terminé » en 40 s — non reproduit le 17/12 (4 passages complets du vrai Transmission, tous verts) ; à surveiller
 - [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
 - [x] Données personnelles : sessions expirées purgées toutes les heures ; journaux limités à 30 jours (`deploiement/journald-canape.conf`, à installer par root)
 - [x] Compte : export JSON et suppression par l utilisateur lui-même (page compte)
