@@ -3,6 +3,9 @@
 export interface NomAnalyse {
   titre: string;
   annee: number | null;
+  /** Renseignés pour un épisode de série (« S01E06 », « 1x06 »). */
+  saison?: number;
+  episode?: number;
 }
 
 const ANNEE = /^[([]?((?:19|20)\d{2})[)\]]?$/;
@@ -14,6 +17,13 @@ const MOTS_TECHNIQUES = new RegExp(
   'i',
 );
 const EXTENSIONS_VIDEO = /\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|wmv|flv|mpe?g|ogv|3gp|divx|vob)$/i;
+
+const EPISODE = /^(?:s(\d{1,2})[ ._-]?e(\d{1,3})(?:[ ._-]?e\d{1,3})*|(\d{1,2})x(\d{2,3}))$/i;
+
+function numerosEpisode(j: string): { saison: number; episode: number } | null {
+  const m = EPISODE.exec(j);
+  return m ? { saison: Number(m[1] ?? m[3]), episode: Number(m[2] ?? m[4]) } : null;
+}
 
 function estTechnique(jetons: string[], i: number): boolean {
   const j = jetons[i] ?? '';
@@ -41,7 +51,7 @@ export function analyserNomFichier(nom: string): NomAnalyse {
 
   let coupure = jetons.length;
   for (let i = 1; i < jetons.length; i++) {
-    if (estTechnique(jetons, i) || /^\[.*\]$/.test(jetons[i] ?? '')) { coupure = i; break; }
+    if (estTechnique(jetons, i) || numerosEpisode(jetons[i] ?? '') || /^\[.*\]$/.test(jetons[i] ?? '')) { coupure = i; break; }
   }
   let indexAnnee = -1;
   for (let i = coupure - 1; i >= 1; i--) {
@@ -56,7 +66,8 @@ export function analyserNomFichier(nom: string): NomAnalyse {
   let titre = jetons.slice(0, finTitre).join(' ');
   titre = titre.replace(/[\s\-–:,.([]+$/, '').replace(/^[\s\-–]+/, '').trim();
   if (!titre) titre = jetons.join(' ').trim() || nom;
-  return { titre, annee: indexAnnee >= 0 ? valeurAnnee(jetons[indexAnnee] ?? '') : null };
+  const ep = numerosEpisode(jetons[coupure] ?? '');
+  return { titre, annee: indexAnnee >= 0 ? valeurAnnee(jetons[indexAnnee] ?? '') : null, ...(ep ?? {}) };
 }
 
 export function extensionVideoPlausible(nom: string): boolean {

@@ -1,14 +1,23 @@
 <script lang="ts">
   import type { EtatEnvie, Film } from '@canape/partage';
   import CarteAffiche from './CarteAffiche.svelte';
+  import { regrouperSeries, urlSerie, type Serie } from './series.ts';
 
   /** `surEnvie` : avec ce rappel, chaque film prêt porte le cœur « J'ai envie de le voir ». */
   let { films, surEnvie }: { films: Film[]; surEnvie?: (e: EtatEnvie) => void } = $props();
+  const elements = $derived(regrouperSeries(films));
+  const estSerie = (e: Film | Serie): e is Serie => 'episodes' in e;
 </script>
 
 <ul class="grille">
-  {#each films as film (film.id)}
-    <li><CarteAffiche {film} {surEnvie} /></li>
+  {#each elements as e (estSerie(e) ? e.cle : e.id)}
+    <li>
+      {#if estSerie(e)}
+        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} />
+      {:else}
+        <CarteAffiche film={e} {surEnvie} />
+      {/if}
+    </li>
   {/each}
 </ul>
 

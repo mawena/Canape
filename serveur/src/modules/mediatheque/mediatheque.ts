@@ -27,6 +27,7 @@ export interface LigneFilm {
   tmdb_id: number | null; fichier: string; nom_origine: string; taille: number; duree: number | null; analyse: string | null;
   affiche: string | null; fond: string | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null;
+  saison: number | null; episode: number | null;
 }
 
 /** Déplace un fichier (copie puis suppression si les dossiers sont sur des disques différents). */
@@ -147,11 +148,11 @@ export class Mediatheque implements ServiceMediatheque {
       throw e;
     }
     const taille = o.taille ?? (await stat(cible)).size;
-    const { titre, annee } = analyserNomFichier(o.nomOrigine);
+    const { titre, annee, saison, episode } = analyserNomFichier(o.nomOrigine);
     this.db.prepare(
-      `INSERT INTO films (id, proprietaire_id, titre, annee, fichier, nom_origine, taille, etat, ajoute_le)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'analyse', ?)`,
-    ).run(id, o.proprietaireId, titre, annee, `${id}/original${ext}`, o.nomOrigine, taille, maintenantIso());
+      `INSERT INTO films (id, proprietaire_id, titre, annee, fichier, nom_origine, taille, etat, ajoute_le, saison, episode)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'analyse', ?, ?, ?)`,
+    ).run(id, o.proprietaireId, titre, annee, `${id}/original${ext}`, o.nomOrigine, taille, maintenantIso(), saison ?? null, episode ?? null);
     if (o.analyser !== false) this.planifier(id);
     return id;
   }
@@ -165,6 +166,17 @@ export class Mediatheque implements ServiceMediatheque {
   }
 
   /** Films restés à l'état « analyse » (arrêt du serveur en plein traitement). */
+  /** Films ajoutés avant la gestion des séries : relit leur nom de fichier pour y retrouver saison, épisode et titre de la série. */
+  rattraperSeries(): void {
+    const l = this.db.prepare('SELECT id, nom_origine FROM films WHERE saison IS NULL').all() as Array<{ id: string; nom_origine: string }>;
+    for (const { id, nom_origine } of l) {
+      const a = analyserNomFichier(nom_origine);
+      if (a.saison == null || a.episode == null) continue;
+      this.db.prepare('UPDATE films SET saison = ?, episode = ?, titre = ?, annee = COALESCE(annee, ?) WHERE id = ?').run(a.saison, a.episode, a.titre, a.annee, id);
+      if (this.tmdb.actif) void this.ficheParTmdb({ ...(this.ligne(id) as LigneFilm) }).catch(() => undefined);
+    }
+  }
+
   reprendreAnalyses(): void {
     const l = this.db.prepare("SELECT id FROM films WHERE etat = 'analyse'").all() as Array<{ id: string }>;
     for (const { id } of l) this.planifier(id);
@@ -224,14 +236,19 @@ export class Mediatheque implements ServiceMediatheque {
 
   /** Recherche automatique : titre + année ; accepte le premier candidat si l'année concorde (à 1 près) ou unique. */
   private async ficheParTmdb(l: LigneFilm): Promise<void> {
+    if (l.saison != null) {
+      const serie = (await this.tmdb.rechercherSerie(l.titre))[0];
+      if (serie) await this.appliquerTmdb(l.id, serie.tmdbId, 'serie');
+      return;
+    }
     const candidats = await this.tmdb.rechercher(l.titre, l.annee);
     const bon = candidats.find((c) => l.annee === null || c.annee === null || Math.abs(c.annee - l.annee) <= 1) ?? null;
     if (!bon || (l.annee === null && candidats.length > 1 && candidats[0]?.titre.toLowerCase() !== l.titre.toLowerCase())) return;
     await this.appliquerTmdb(l.id, bon.tmdbId);
   }
 
-  async appliquerTmdb(id: string, tmdbId: number): Promise<void> {
-    const d = await this.tmdb.details(tmdbId);
+  async appliquerTmdb(id: string, tmdbId: number, type: 'film' | 'serie' = 'film'): Promise<void> {
+    const d = await this.tmdb.details(tmdbId, type);
     const dossier = path.join(this.config.films, id);
     let affiche: string | null = null;
     let fond: string | null = null;
@@ -322,7 +339,7 @@ export class Mediatheque implements ServiceMediatheque {
       resume: l.resume, genres, tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
       erreur: l.erreur, visibilite: l.visibilite, partages: modifiable ? this.partages(l.id) : [],
       aAffiche: !!l.affiche, aFond: !!l.fond, couleur: l.couleur, versionImages: this.versionImages(l),
-      modifiable, ajouteLe: l.ajoute_le, nbEnvies: envie.nombre, envie: envie.moi,
+      saison: l.saison, episode: l.episode, modifiable, ajouteLe: l.ajoute_le, nbEnvies: envie.nombre, envie: envie.moi,
     };
     if (detail) {
       film.analyse = l.analyse ? (JSON.parse(l.analyse) as Analyse) : null;

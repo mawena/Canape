@@ -141,7 +141,7 @@ interface LigneProgression {
   titre: string; annee: number | null; resume: string | null; genres: string | null; tmdb_id: number | null; nom_origine: string;
   taille: number; f_duree: number | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; affiche: string | null; fond: string | null; ajoute_le: string;
-  proprietaire_id: number; proprietaire_prenom: string; couleur: string | null;
+  proprietaire_id: number; proprietaire_prenom: string; couleur: string | null; saison: number | null; episode: number | null;
 }
 
 /** Même règle que la médiathèque : date de dernière écriture des images (cache du navigateur, `?v=`). */
@@ -168,7 +168,7 @@ export function progressions(app: FastifyInstance, u: UtilisateurConnecte, filtr
   const lignes = app.db.prepare(
     `SELECT p.film_id, p.position, p.duree, p.seance_id, p.termine, p.vu_le,
             f.titre, f.annee, f.resume, f.genres, f.tmdb_id, f.nom_origine, f.taille, f.duree AS f_duree, f.etat, f.erreur,
-            f.visibilite, f.affiche, f.fond, f.ajoute_le, f.proprietaire_id, f.couleur, o.prenom AS proprietaire_prenom
+            f.visibilite, f.affiche, f.fond, f.ajoute_le, f.proprietaire_id, f.couleur, f.saison, f.episode, o.prenom AS proprietaire_prenom
        FROM progression p JOIN films f ON f.id = p.film_id JOIN utilisateurs o ON o.id = f.proprietaire_id
       WHERE p.utilisateur_id = ? ${filtre === 'reprise' ? 'AND p.termine = 0 AND p.position >= 5' : ''}
       ORDER BY p.vu_le DESC`,
@@ -184,7 +184,7 @@ export function progressions(app: FastifyInstance, u: UtilisateurConnecte, filtr
     const envie = etatEnvie(app.db, l.film_id, u.id, visibles);
     const film: Film = {
       id: l.film_id, proprietaireId: l.proprietaire_id, proprietairePrenom: l.proprietaire_prenom, titre: l.titre, annee: l.annee,
-      resume: l.resume, genres: genres(l.genres), tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.f_duree,
+      resume: l.resume, genres: genres(l.genres), tmdbId: l.tmdb_id, saison: l.saison, episode: l.episode, nomOrigine: l.nom_origine, taille: l.taille, duree: l.f_duree,
       etat: l.etat, erreur: l.erreur, visibilite: l.visibilite, partages, aAffiche: l.affiche !== null, aFond: l.fond !== null,
       couleur: l.couleur, versionImages: versionImages(app.config.films, l), modifiable, ajouteLe: l.ajoute_le,
       nbEnvies: envie.nombre, envie: envie.moi,

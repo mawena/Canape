@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.25.0] - 2026-12-17
+
+### Ajouté
+- **Séries** : les épisodes (`S01E06`, `1x06`) sont reconnus à l'ajout ; la galerie les regroupe en une carte « Série », avec une page par série (saisons, épisodes). Fiche TMDB de la série (affiche, résumé, genres). Les épisodes déjà présents sont rattrapés au démarrage.
+
 ## [1.24.0] - 2026-12-17
 
 ### Ajouté

@@ -16,6 +16,7 @@ const moduleMediatheque: FastifyPluginAsync = async (app) => {
   installerTorrents(app, med);
   app.addHook('onReady', async () => {
     await med.nettoyerTeleversements().catch(() => 0);
+    med.rattraperSeries();
     med.reprendreAnalyses();
   });
   app.addHook('onClose', async () => { await med.attendreTraitements(); });

@@ -11,11 +11,13 @@
     href?: string;
     /** Avec ce rappel, un film prêt porte le cœur « J'ai envie de le voir » dans le coin de l'affiche (appelé avec l'état rendu par le serveur). */
     surEnvie?: (e: EtatEnvie) => void;
+    /** Carte d'une série : nombre d'épisodes (le film donné sert d'affiche). */
+    nbEpisodes?: number;
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes }: Props = $props();
 
   const teinte = $derived(teinteTitre(film.titre));
-  const details = $derived([film.annee ? String(film.annee) : '', formaterDuree(film.duree)].filter(Boolean).join(' · '));
+  const details = $derived((nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
   const etat = $derived(film.etat === 'pret' ? 'prêt' : film.etat === 'erreur' ? 'illisible' : 'analyse en cours');
   const libelle = $derived(`${film.titre}${film.annee ? `, ${film.annee}` : ''}${film.duree ? `, ${formaterDuree(film.duree)}` : ''}, ${etat}`);
   const lueur = $derived(film.couleur ?? '#b3201b');
@@ -32,9 +34,10 @@
     {/if}
     <span class="pied"></span>
     <span class="badges" data-theme="sombre">
-      {#if film.etat === 'analyse'}<span class="puce alerte">Analyse…</span>{/if}
-      {#if film.etat === 'erreur'}<span class="puce mal"><Icone nom="alerte" taille={14} />Illisible</span>{/if}
-      {#if film.etat === 'pret' && film.visibilite !== 'prive'}<span class="puce rose"><Icone nom="utilisateurs" taille={14} />Partagé</span>{/if}
+      {#if nbEpisodes}<span class="puce">Série</span>{/if}
+      {#if !nbEpisodes && film.etat === 'analyse'}<span class="puce alerte">Analyse…</span>{/if}
+      {#if !nbEpisodes && film.etat === 'erreur'}<span class="puce mal"><Icone nom="alerte" taille={14} />Illisible</span>{/if}
+      {#if !nbEpisodes && film.etat === 'pret' && film.visibilite !== 'prive'}<span class="puce rose"><Icone nom="utilisateurs" taille={14} />Partagé</span>{/if}
     </span>
   </div>
   <p class="titre">{film.titre}</p>
