@@ -182,6 +182,7 @@
 
       <div class="contenu">
         <h1>{f.titre}</h1>
+        {#if f.saison != null}<p class="sous-titre"><a href="/galerie/serie?t={encodeURIComponent(f.titre)}&p={f.proprietaireId}">Série</a> · Saison {f.saison}, épisode {f.episode}</p>{/if}
         <p class="sous-titre">{[f.annee, formaterDuree(f.duree), f.genres.join(', ')].filter(Boolean).join(' · ')}</p>
 
         {#if f.etat === 'analyse'}

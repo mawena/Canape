@@ -14,6 +14,11 @@ const cas: Array<[string, string, number | null]> = [
   ['[Groupe] Un Titre 2020 720p.mkv', 'Un Titre', 2020],
 ];
 
+test('épisode de série', () => {
+  assert.deepEqual(analyserNomFichier('12.12.12.S01E06.MULTi.VFF.AD.1080p.WEB.EAC3.5.1.Atmos.H265-FRQC.mkv'), { titre: '12 12 12', annee: null, saison: 1, episode: 6 });
+  assert.deepEqual(analyserNomFichier('Ma Série 2020 2x05 720p.mkv'), { titre: 'Ma Série', annee: 2020, saison: 2, episode: 5 });
+});
+
 describe('médiathèque : titre et année depuis le nom de fichier', () => {
   for (const [nom, titre, annee] of cas) {
     test(nom, () => assert.deepEqual(analyserNomFichier(nom), { titre, annee }));

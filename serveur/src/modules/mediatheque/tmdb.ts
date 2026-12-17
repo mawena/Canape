@@ -15,7 +15,7 @@ export interface DetailsTmdb {
 }
 
 interface ResultatBrut {
-  id: number; title?: string; release_date?: string; overview?: string; poster_path?: string | null; backdrop_path?: string | null;
+  id: number; title?: string; name?: string; first_air_date?: string; release_date?: string; overview?: string; poster_path?: string | null; backdrop_path?: string | null;
   genres?: Array<{ name: string }>;
 }
 
@@ -56,10 +56,17 @@ export class Tmdb {
     return (j.results ?? []).find((r) => r.poster_path)?.poster_path ?? null;
   }
 
-  async details(tmdbId: number): Promise<DetailsTmdb> {
-    const r = await this.appeler<ResultatBrut>(`/movie/${tmdbId}`);
+  async rechercherSerie(titre: string): Promise<CandidatTmdb[]> {
+    const j = await this.appeler<{ results?: ResultatBrut[] }>('/search/tv', { query: titre, include_adult: 'false' });
+    return (j.results ?? []).slice(0, 10).map((r) => ({
+      tmdbId: r.id, titre: r.name ?? '', annee: annee(r.first_air_date), resume: r.overview || null, affiche: r.poster_path ?? null,
+    }));
+  }
+
+  async details(tmdbId: number, type: 'film' | 'serie' = 'film'): Promise<DetailsTmdb> {
+    const r = await this.appeler<ResultatBrut>(type === 'serie' ? `/tv/${tmdbId}` : `/movie/${tmdbId}`);
     return {
-      tmdbId: r.id, titre: r.title ?? '', annee: annee(r.release_date), resume: r.overview || null,
+      tmdbId: r.id, titre: (type === 'serie' ? r.name : r.title) ?? '', annee: annee(type === 'serie' ? r.first_air_date : r.release_date), resume: r.overview || null,
       genres: (r.genres ?? []).map((g) => g.name), affiche: r.poster_path ?? null, fond: r.backdrop_path ?? null,
     };
   }

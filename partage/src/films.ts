@@ -73,6 +73,9 @@ export interface Film {
   resume: string | null;
   genres: string[];
   tmdbId: number | null;
+  /** Épisode d'une série : saison et numéro (`null` pour un film). Le titre est alors celui de la série. */
+  saison: number | null;
+  episode: number | null;
   nomOrigine: string;
   taille: number;
   duree: number | null;
