@@ -37,6 +37,22 @@ test.describe('Playlists et lecture enchaînée', () => {
     await expect(page.getByTestId('suivant-bouton')).toBeDisabled();
   });
 
+  test('sélection multiple dans la galerie : playlist puis suppression', async ({ ouvrir, monde }) => {
+    await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
+    await televerser(monde.serveur, monde.requeteAdmin, FILM_MKV);
+    const { page } = await ouvrir(monde.admin);
+    await page.goto('/galerie');
+    await page.getByTestId('selectionner').click();
+    await page.getByRole('button', { name: 'Tout cocher' }).click();
+    await expect(page.getByTestId('barre-selection')).toContainText('2 sélectionnés');
+    await page.getByTestId('selection-playlist').click();
+    await page.getByLabel('Nouvelle playlist').fill('Lot');
+    await page.getByRole('button', { name: 'Créer et ajouter' }).click();
+    await page.getByTestId('selection-supprimer').click();
+    await page.getByTestId('confirmer-suppression').click();
+    await expect(page.getByTestId('selection-carte')).toHaveCount(0);
+  });
+
   test('suivi : API et reprise', async ({ monde }) => {
     const a = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const r = monde.requeteAdmin; const u = monde.serveur.url;

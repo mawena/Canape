@@ -37,19 +37,15 @@ export function decrire(brut: FichierBrut[]): FichierTorrent[] {
   return brut.map((f) => ({ ...f, video: estVideo(f.chemin), sousTitres: estSousTitres(f.chemin), choisi: false }));
 }
 
-/** Choix par défaut : la plus grosse vidéo (hors échantillons) et ses sous-titres. Aucune vidéo : liste vide. */
+/** Choix par défaut : toutes les vidéos (hors échantillons) et les sous-titres de leur dossier. Aucune vidéo : liste vide. */
 export function choixParDefaut(fichiers: FichierTorrent[]): number[] {
-  let meilleur: FichierTorrent | null = null;
+  const videos = fichiers.filter((f) => f.video && !estEchantillon(f.chemin));
+  if (!videos.length) return [];
+  const choix = videos.map((v) => v.index);
   for (const f of fichiers) {
-    if (!f.video || estEchantillon(f.chemin)) continue;
-    if (!meilleur || f.taille > meilleur.taille) meilleur = f;
+    if (f.sousTitres && f.taille <= TAILLE_MAX_SOUS_TITRES && videos.some((v) => dansLeDossierDe(f.chemin, v.chemin))) choix.push(f.index);
   }
-  if (!meilleur) return [];
-  const choix = [meilleur.index];
-  for (const f of fichiers) {
-    if (f.sousTitres && f.taille <= TAILLE_MAX_SOUS_TITRES && dansLeDossierDe(f.chemin, meilleur.chemin)) choix.push(f.index);
-  }
-  return choix;
+  return choix.sort((x, y) => x - y);
 }
 
 export function appliquerChoix(fichiers: FichierTorrent[], choix: number[]): FichierTorrent[] {

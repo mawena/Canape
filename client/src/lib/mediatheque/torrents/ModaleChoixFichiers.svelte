@@ -36,6 +36,12 @@
     choix = s;
   }
 
+  const choisissables = $derived(fichiers.filter(fichierChoisissable));
+  const toutCoche = $derived(choisissables.length > 0 && choisissables.every((f) => choix.has(f.index)));
+  function toutOuRien(): void {
+    choix = toutCoche ? new Set() : new Set(choisissables.map((f) => f.index));
+  }
+
   async function valider(): Promise<void> {
     if (!telechargement || !valide) return;
     envoi = true; erreur = null;
@@ -53,6 +59,10 @@
     <p class="t-petit">Les informations du torrent ne sont pas encore arrivées.</p>
   {:else}
     <p class="intro">Chaque vidéo cochée devient un film dans ta galerie ; les sous-titres sont ajoutés au film de leur dossier.</p>
+    <div class="outils-liste">
+      <button type="button" class="lien" data-test="tout-cocher" onclick={toutOuRien}>{toutCoche ? 'Tout décocher' : 'Tout cocher'}</button>
+      <span class="t-petit">{choix.size} sur {choisissables.length}</span>
+    </div>
     <ul data-test="liste-fichiers">
       {#each fichiers as f (f.index)}
         {@const possible = fichierChoisissable(f)}
@@ -81,6 +91,8 @@
 
 <style>
   .intro { margin: 0 0 var(--e-3); color: var(--doux); }
+  .outils-liste { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--e-2); color: var(--doux); }
+  .lien { background: none; border: 0; padding: 8px 0; color: var(--lampe); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
   ul { list-style: none; margin: 0; padding: 0; max-height: min(46vh, 380px); overflow-y: auto; border: 1px solid var(--bord); border-radius: var(--r-m); }
   li + li { border-top: 1px solid var(--bord); }
   label { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; padding: 6px var(--e-3); cursor: pointer; }
