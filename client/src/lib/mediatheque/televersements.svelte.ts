@@ -37,6 +37,14 @@ export function messageErreur(statut: number | null, pourcent: number, texteServ
   }
 }
 
+// Section des envois de musique, gardée pour que la reprise après un rechargement les range au bon endroit.
+const CLE_SECTIONS = 'canape.envois-musique';
+function lireMusique(): string[] {
+  try { return JSON.parse(localStorage.getItem(CLE_SECTIONS) ?? '[]') as string[]; } catch { return []; }
+}
+function ecrireMusique(l: string[]): void {
+  try { localStorage.setItem(CLE_SECTIONS, JSON.stringify(l)); } catch { /* stockage indisponible */ }
+}
 function lireMemoire(): Memorise[] {
   try { return JSON.parse(localStorage.getItem(CLE_MEMOIRE) ?? '[]') as Memorise[]; } catch { return []; }
 }
@@ -80,6 +88,7 @@ class GestionnaireTeleversements {
     for (const m of lireMemoire()) {
       this.envois.push({ id: this.suivant++, nom: m.nom, taille: m.taille, octets: 0, etat: 'interrompu', debit: 0, reste: null,
         message: 'Envoi interrompu : choisis de nouveau le même fichier, on reprend où on s’était arrêté.' });
+      if (lireMusique().includes(cleFichier(m))) this.musique.add(this.envois[this.envois.length - 1]!.id);
     }
     void this.restaurer();
   }
@@ -95,6 +104,7 @@ class GestionnaireTeleversements {
         if (!ancien && this.envois.some((e) => cleFichier(e) === cle)) continue;
         const envoi: Envoi = ancien ?? { id: this.suivant++, nom: f.name, taille: f.size, octets: 0, etat: 'attente', debit: 0, reste: null, message: null };
         envoi.etat = 'attente'; envoi.message = 'Reprise automatique…';
+        if (lireMusique().includes(cle)) this.musique.add(envoi.id);
         if (!ancien) this.envois.push(envoi);
         this.fichiers.set(envoi.id, f);
       }
@@ -103,7 +113,7 @@ class GestionnaireTeleversements {
   }
 
   private garder(f: File): void { void idb('readwrite', (s) => s.put(f, cleFichier(f))).catch(() => undefined); }
-  private oublier(e: { nom: string; taille: number }): void { void idb('readwrite', (s) => s.delete(cleFichier(e))).catch(() => undefined); }
+  private oublier(e: { nom: string; taille: number }): void { ecrireMusique(lireMusique().filter((c) => c !== cleFichier(e))); void idb('readwrite', (s) => s.delete(cleFichier(e))).catch(() => undefined); }
 
   get actifs(): Envoi[] { return this.envois.filter((e) => ['attente', 'envoi', 'pause', 'reessai'].includes(e.etat)); }
   get enCours(): number { return this.actifs.length; }
@@ -138,6 +148,8 @@ class GestionnaireTeleversements {
       if (!ancien) this.envois.push(envoi);
       this.fichiers.set(envoi.id, f);
       this.garder(f);
+      const cle = cleFichier(f);
+      ecrireMusique(categorie === 'musique' ? [...new Set([...lireMusique(), cle])] : lireMusique().filter((c) => c !== cle));
       this.memoriser();
     }
     this.avancer();
