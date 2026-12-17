@@ -172,7 +172,8 @@ test.describe('Soirée à plusieurs films', () => {
       await expect.poll(async () => {
         if (await programmeB.isVisible()) return true; // un clic précédent a abouti
         await relancerLaLecture(b).catch(() => {});
-        await b.getByTestId('bouton-programme').click({ timeout: 3_000 }).catch(() => {});
+        // `force` : vidéo et voile peuvent recouvrir la barre, ou elle peut être masquée après l'inactivité.
+        await b.getByTestId('bouton-programme').click({ timeout: 3_000, force: true }).catch(() => {});
         return programmeB.isVisible({ timeout: 2_000 }).catch(() => false);
       }, { timeout: 30_000 }).toBe(true);
       await expect(programmeB.getByTestId('programme-film').first()).toHaveAttribute('data-etat', 'vu');

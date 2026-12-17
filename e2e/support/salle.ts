@@ -29,11 +29,29 @@ export async function relancerLaLecture(page: Page): Promise<boolean> {
   if (await page.getByTestId('depuis-le-debut').count()) await page.getByTestId('depuis-le-debut').click();
   else await page.getByTestId('reculer').click();
   await page.getByTestId('lecture').click();
+  if ((await page.getByTestId('salle').getAttribute('data-lecture')) !== 'true') {
+    // Masqué derrière le voile, WebKit peut rester à 0:00 sans jamais charger (le média en pause ne charge pas) : le
+    // serveur garde alors tout le monde en attente. On force le chargement puis la lecture depuis la page.
+    await page.evaluate(() => {
+      const v = document.querySelector('video');
+      if (!v) return;
+      v.load();
+      void v.play().catch(() => {});
+    }).catch(() => {});
+    await page.waitForTimeout(1_000);
+  }
   return (await page.getByTestId('salle').getAttribute('data-lecture')) === 'true';
 }
 
-/** Attend, en relançant au besoin, que `page` soit en lecture ; puis que `pageSuivie` le voie aussi. */
-export async function attendreLaLecture(page: Page, pageSuivie: Page, timeout = 30_000): Promise<void> {
-  await expect.poll(() => relancerLaLecture(page), { timeout }).toBe(true);
+/**
+ * Attend, en relançant au besoin, que `page` soit en lecture ; puis que `pageSuivie` le voie aussi. `autres` : les
+ * pages de participants supplémentaires (salle à trois), qui peuvent elles aussi retenir tout le monde.
+ */
+export async function attendreLaLecture(page: Page, pageSuivie: Page, timeout = 30_000, autres: Page[] = []): Promise<void> {
+  // Le serveur attend que tout le monde soit prêt : si c'est `pageSuivie` qui bloque, relancer `page` ne suffit pas.
+  await expect.poll(async () => {
+    const etats = await Promise.all([page, pageSuivie, ...autres].map((p) => relancerLaLecture(p)));
+    return etats.every(Boolean);
+  }, { timeout }).toBe(true);
   await expect(pageSuivie.getByTestId('salle')).toHaveAttribute('data-lecture', 'true');
 }

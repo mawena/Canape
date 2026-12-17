@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 
 ### Corrigé
 - **Torrents** : un téléchargement sans aucun pair n'occupe plus l'une des 3 places au-delà de 2 minutes ; les suivants de la file démarrent au lieu d'attendre.
+- **Paquet** : les droits des fichiers ne dépendent plus de l'umask de la machine qui construit (un umask 0077 rendait le paquet illisible par le service).
 
 ## [1.25.0] - 2026-12-17
 

@@ -36,6 +36,8 @@ async function simulerPush(page: Page, endpoint: string, abonne: AbonneTest): Pr
       subscribe: async () => { abonnement = nouveau(); return abonnement; },
     };
     Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { configurable: true, get: () => gestionnaire });
+    // WebKit avec le service worker bloqué : `ready` ne résout jamais (aucune inscription). On en fournit une.
+    Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, get: () => Promise.resolve({ pushManager: gestionnaire }) });
     if (!('PushManager' in window)) Object.defineProperty(window, 'PushManager', { configurable: true, value: function PushManager() { /* simulé */ } });
     Object.defineProperty(Notification, 'permission', { configurable: true, get: () => permission });
     Object.defineProperty(Notification, 'requestPermission', { configurable: true, value: async () => { permission = 'granted'; return permission; } });
