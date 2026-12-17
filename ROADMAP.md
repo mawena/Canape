@@ -76,5 +76,5 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Commandes propres : lecture, barre de temps (infobulle, tampon), ±10 s, volume, vitesse, image dans l'image, plein écran
 - [x] Réglages : langue, qualité, sous-titres (choix, taille, décalage) ; raccourcis clavier et aide (?)
 - [x] Téléphone : double-tap ±10 s / plein écran ; reprise de la lecture par appareil ; Media Session
-- [x] Tests unitaires (reprise, vitesses) et de bout en bout (commandes du lecteur)
+- [x] La salle partage déjà la barre de temps (tampon), le double-clic plein écran, les raccourcis, le volume et les sous-titres ; vitesse et image dans l image volontairement absentes (lecture synchronisée)
 - [ ] Éventuel : même barre de commandes améliorée dans la salle (vitesse locale impossible : lecture synchronisée)
