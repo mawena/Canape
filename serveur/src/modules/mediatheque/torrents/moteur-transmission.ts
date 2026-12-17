@@ -146,7 +146,7 @@ export class MoteurTransmission extends EventEmitter<EvenementsMoteur> implement
     const infos = await this.client.appeler<{ version?: string }>('session-get', { fields: ['version'] });
     const c = this.config;
     const reglages: Record<string, unknown> = {
-      'download-queue-enabled': true, 'download-queue-size': c.torrentSimultanes, 'queue-stalled-enabled': false, 'seed-queue-enabled': false,
+      'download-queue-enabled': true, 'download-queue-size': c.torrentSimultanes, 'queue-stalled-enabled': true, 'queue-stalled-minutes': 2, 'seed-queue-enabled': false,
       'speed-limit-down-enabled': c.torrentDebitMax > 0, 'speed-limit-up-enabled': c.torrentEnvoiMax > 0,
     };
     if (c.torrentDebitMax > 0) reglages['speed-limit-down'] = Math.max(1, Math.ceil(c.torrentDebitMax / 1000));

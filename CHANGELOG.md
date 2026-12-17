@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.25.1] - 2026-12-17
+
+### Corrigé
+- **Torrents** : un téléchargement sans aucun pair n'occupe plus l'une des 3 places au-delà de 2 minutes ; les suivants de la file démarrent au lieu d'attendre.
+
 ## [1.25.0] - 2026-12-17
 
 ### Ajouté
