@@ -12,6 +12,7 @@ import { rm } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ouvrirLienPublic } from './torrents/lien.ts';
+import { estHls, playlistMedias, telechargerHls } from './torrents/hls.ts';
 import { extensionVideoPlausible } from './noms.ts';
 import { idBase32 } from '../../commun/identifiants.ts';
 import { octetsUtilises } from './televersement.ts';
@@ -43,6 +44,20 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     if (!u.peutTeleverser && u.role !== 'admin') throw new ErreurHttp(403, 'interdit', "Tu n'as pas le droit d'ajouter des films.");
     const lien = (req.body as { lien?: unknown } | null)?.lien;
     if (typeof lien !== 'string' || !lien.trim()) throw requeteInvalide('Colle l’adresse du fichier vidéo.');
+    if (estHls(lien)) {
+      const { url: liste } = await playlistMedias(lien);
+      const nomHls = (decodeURIComponent(new URL(lien).pathname.split('/').filter(Boolean).slice(-2, -1)[0] ?? '') || 'flux') + '.mp4';
+      const sortie = path.join(app.config.televersements, `lien-${idBase32(12)}.mp4`);
+      void (async () => {
+        try {
+          await telechargerHls(liste, sortie, app.config.televersementMax);
+          await med.creerFilm({ proprietaireId: u.id, nomOrigine: nomHls, source: sortie });
+        } catch (e) {
+          app.log.warn({ err: e, lien: liste.host }, 'téléchargement HLS échoué');
+        } finally { await rm(sortie, { force: true }); }
+      })();
+      return reply.code(202).send({ nom: nomHls, taille: 0 });
+    }
     const rep = await ouvrirLienPublic(lien);
     const url = new URL(rep.url || lien);
     const dispo = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(rep.headers.get('content-disposition') ?? '')?.[1];
