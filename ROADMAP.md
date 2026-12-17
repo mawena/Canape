@@ -125,3 +125,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Phase 42 — Menu au clic droit (1.32.0)
 - [x] Menu contextuel (lire, séance, playlist, déplacer, supprimer) ; sélection multiple étendue ; envois sous le catalogue
 - [x] « Déplacer vers… » Films / Séries / Musique (1.33.0)
+- [x] Renommer une saga (1.34.0)
