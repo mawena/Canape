@@ -32,9 +32,9 @@
         </button>
       {/if}
       {#if estSerie(e)}
-        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} />
+        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} groupe={e.episodes} />
       {:else if estSaga(e)}
-        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} />
+        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} groupe={e.films} />
       {:else}
         <CarteAffiche film={e} {surEnvie} />
       {/if}

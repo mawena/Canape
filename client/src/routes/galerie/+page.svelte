@@ -3,10 +3,11 @@
   import { page } from '$app/state';
   import type { EtatEnvie, Film, VueFilms } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
+  import { listerFilms, modifierFilm, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
+  import { EVENEMENT_CATALOGUE } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
   import ModaleAjoutTorrent from '$lib/mediatheque/torrents/ModaleAjoutTorrent.svelte';
   import PanneauTelechargements from '$lib/mediatheque/torrents/PanneauTelechargements.svelte';
@@ -47,6 +48,17 @@
   function quitterSelection(): void { selectionActive = false; selection = new Set(); }
   function toutSelectionner(): void {
     selection = selection.size === tous.length ? new Set() : new Set(tous.map((f) => f.id));
+  }
+  async function deplacerChoisis(categorie: 'film' | 'musique'): Promise<void> {
+    let echecs = 0;
+    for (const f of supprimables) {
+      try { await modifierFilm(f.id, { categorie }); } catch { echecs++; }
+    }
+    const ok = supprimables.length - echecs;
+    if (ok) toast.ok(`${ok} déplacé${ok > 1 ? 's' : ''} dans ${categorie === 'musique' ? 'la Musique' : 'les Films'}.`);
+    if (echecs) toast.erreur(`${echecs} n’${echecs > 1 ? 'ont' : 'a'} pas pu être déplacé${echecs > 1 ? 's' : ''}.`);
+    quitterSelection();
+    await charger();
   }
   async function supprimerChoisis(): Promise<void> {
     suppressionEnCours = true;
@@ -157,6 +169,11 @@
 
   // Un envoi terminé apparaît tout de suite dans la grille.
   $effect(() => televersements.surTermine(() => { void charger(); }));
+  $effect(() => {
+    const maj = () => void charger();
+    window.addEventListener(EVENEMENT_CATALOGUE, maj);
+    return () => window.removeEventListener(EVENEMENT_CATALOGUE, maj);
+  });
 
   function ajouter(fichiers: Iterable<File>): void {
     const { refuses } = televersements.ajouter(fichiers);
@@ -218,8 +235,6 @@
     </label>
   </div>
 
-  <PanneauTeleversement />
-  <PanneauTelechargements />
 
   {#if erreur}
     <p class="erreur" role="alert">{erreur}</p>
@@ -241,11 +256,16 @@
         <strong class="tn" aria-live="polite">{choisis.length} sélectionné{choisis.length > 1 ? 's' : ''}</strong>
         <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === affiches!.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
         <Bouton disabled={!choisis.length} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Ajouter à une playlist</Bouton>
+        <Bouton variante="discret" disabled={!supprimables.length} onclick={() => deplacerChoisis('musique')} data-test="selection-musique">Déplacer vers la Musique</Bouton>
+        <Bouton variante="discret" disabled={choisis.length !== 1} href={choisis.length === 1 ? `/seances/nouvelle?film=${choisis[0]!.id}` : undefined} data-test="selection-seance">Lancer une séance</Bouton>
         <Bouton variante="discret" disabled={!supprimables.length} onclick={() => (suppressionOuverte = true)} data-test="selection-supprimer">Supprimer{supprimables.length ? ` (${supprimables.length})` : ''}</Bouton>
       </div>
     {/if}
     <GrilleFilms films={affiches!} {surEnvie} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
   {/if}
+
+  <PanneauTeleversement />
+  <PanneauTelechargements />
 </main>
 
 <AjouterPlaylist bind:ouverte={playlistOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} />

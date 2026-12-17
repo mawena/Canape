@@ -1,0 +1,107 @@
+<script lang="ts">
+  /** Hôte unique du menu au clic droit (à placer une fois dans la mise en page). */
+  import { tick } from 'svelte';
+  import { ErreurApi } from '$lib/api/client.ts';
+  import { Bouton, Modale, toast } from '$lib/ui/index.ts';
+  import { modifierFilm, supprimerFilm } from './api.ts';
+  import AjouterPlaylist from './AjouterPlaylist.svelte';
+  import { EVENEMENT_CATALOGUE, menuContextuel as M } from './menu-contextuel.svelte.ts';
+
+  let pop: HTMLDivElement | undefined = $state();
+  let gauche = $state(0);
+  let haut = $state(0);
+
+  const films = $derived(M.cible?.films ?? []);
+  const modifiables = $derived(films.filter((f) => f.modifiable));
+  const musique = $derived(films.length > 0 && films.every((f) => f.categorie === 'musique'));
+  const ids = $derived(films.map((f) => f.id));
+  const un = $derived(films.length === 1);
+
+  // Garde le menu dans l'écran.
+  $effect(() => {
+    if (!M.ouvert) return;
+    gauche = M.x; haut = M.y;
+    void tick().then(() => {
+      if (!pop) return;
+      const r = pop.getBoundingClientRect();
+      gauche = Math.max(8, Math.min(M.x, window.innerWidth - r.width - 8));
+      haut = Math.max(8, Math.min(M.y, window.innerHeight - r.height - 8));
+      pop.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    });
+  });
+
+  function actualiser(): void { window.dispatchEvent(new Event(EVENEMENT_CATALOGUE)); }
+
+  async function deplacer(categorie: 'film' | 'musique'): Promise<void> {
+    M.fermer();
+    let echecs = 0;
+    for (const f of modifiables) { try { await modifierFilm(f.id, { categorie }); } catch { echecs++; } }
+    const ok = modifiables.length - echecs;
+    if (ok) toast.ok(`Déplacé dans ${categorie === 'musique' ? 'la Musique' : 'les Films'}.`);
+    if (echecs) toast.erreur('Déplacement impossible.');
+    actualiser();
+  }
+  async function supprimer(): Promise<void> {
+    let echecs = 0;
+    for (const f of modifiables) { try { await supprimerFilm(f.id); } catch (e) { echecs++; if (e instanceof ErreurApi) toast.erreur(e.message); } }
+    M.suppression = false;
+    if (modifiables.length - echecs) toast.ok('Supprimé.');
+    actualiser();
+  }
+
+  function touche(e: KeyboardEvent): void {
+    if (e.key === 'Escape') { M.fermer(); return; }
+    const items = [...(pop?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  }
+  function agir(fn: () => void): void { M.fermer(); fn(); }
+</script>
+
+<svelte:window onclick={() => M.fermer()} oncontextmenu={() => { if (M.ouvert) M.fermer(); }} onscroll={() => M.fermer()} onresize={() => M.fermer()} />
+
+{#if M.ouvert && M.cible}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <div bind:this={pop} class="pop" role="menu" aria-label={M.cible.titre} tabindex="-1" style:left="{gauche}px" style:top="{haut}px" onkeydown={touche} oncontextmenu={(e) => e.preventDefault()} data-test="menu-contextuel">
+    <p class="nom">{M.cible.titre}</p>
+    {#if M.cible.lire}<button type="button" role="menuitem" tabindex="-1" onclick={() => agir(M.cible!.lire!)}>Lire</button>{/if}
+    {#if M.cible.href}<a role="menuitem" tabindex="-1" href={M.cible.href}>Ouvrir la fiche</a>{/if}
+    {#if un && !musique}<a role="menuitem" tabindex="-1" href={`/seances/nouvelle?film=${films[0]!.id}`}>Lancer une séance</a>{/if}
+    <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.playlist = true))}>Ajouter à une playlist</button>
+    {#if modifiables.length}
+      <hr />
+      {#if musique}
+        <button type="button" role="menuitem" tabindex="-1" onclick={() => void deplacer('film')}>Déplacer vers les Films</button>
+      {:else}
+        <button type="button" role="menuitem" tabindex="-1" onclick={() => void deplacer('musique')}>Déplacer vers la Musique</button>
+      {/if}
+      <button type="button" role="menuitem" tabindex="-1" class="danger" onclick={() => agir(() => (M.suppression = true))}>Supprimer</button>
+    {/if}
+  </div>
+{/if}
+
+<AjouterPlaylist bind:ouverte={M.playlist} filmIds={ids} libelle={M.cible?.titre ?? ''} />
+<Modale bind:ouverte={M.suppression} titre={`Supprimer « ${M.cible?.titre ?? ''} » ?`}>
+  <p>{modifiables.length > 1 ? `Les ${modifiables.length} fichiers et leurs fiches seront effacés` : 'Le fichier et la fiche seront effacés'} pour de bon.</p>
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => { M.suppression = false; }}>Garder</Bouton>
+    <Bouton variante="danger" icone="supprimer" onclick={supprimer}>Supprimer</Bouton>
+  {/snippet}
+</Modale>
+
+<style>
+  .pop {
+    position: fixed; z-index: 80; min-width: 230px; max-width: min(320px, 92vw); padding: 6px;
+    background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre);
+    border: 1px solid var(--bord-vif); border-radius: 14px; box-shadow: var(--ombre-4);
+  }
+  .nom { margin: 0; padding: 6px 12px 8px; font: 600 13px/18px var(--texte-police); color: var(--doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop > :where(a, button) {
+    display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--texte); font: 500 15px/20px var(--texte-police); text-align: left; text-decoration: none; cursor: pointer;
+  }
+  .pop > :where(a, button):hover, .pop > :where(a, button):focus-visible { background: var(--lampe-fond); }
+  .danger { color: var(--mal) !important; }
+  hr { border: 0; border-top: 1px solid var(--bord); margin: 6px 4px; }
+</style>

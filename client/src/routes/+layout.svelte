@@ -11,6 +11,7 @@
   import SelecteurTheme from '$lib/interface/SelecteurTheme.svelte';
   import '$lib/ui/jetons.css';
 
+  import MenuContextuel from '$lib/mediatheque/MenuContextuel.svelte';
   import LecteurMusique from '$lib/musique/LecteurMusique.svelte';
   let { children }: { children: Snippet } = $props();
 
@@ -168,6 +169,7 @@
   </nav>
 
   <LecteurMusique />
+  <MenuContextuel />
 
   <Modale bind:ouverte={moiOuvert} titre={session.utilisateur?.prenom ?? 'Moi'}>
     <nav class="moi" aria-label="Mon espace" onclick={() => (moiOuvert = false)} role="presentation">
