@@ -131,9 +131,13 @@ test.describe('Torrents', () => {
     await expect(modale).toBeVisible();
     const premier = modale.getByRole('checkbox', { name: /Premier\.Film/ });
     const second = modale.getByRole('checkbox', { name: /Second\.Film/ });
-    // La plus grosse vidéo est cochée d'office ; sans aucune vidéo, on ne peut pas enregistrer.
+    // Toutes les vidéos sont cochées d'office ; sans aucune vidéo, on ne peut pas enregistrer.
     await expect(premier).toBeChecked();
+    await expect(second).toBeChecked();
+    await modale.getByTestId('tout-cocher').click();
+    await expect(premier).not.toBeChecked();
     await expect(second).not.toBeChecked();
+    await premier.check();
     await premier.uncheck();
     await expect(modale.getByText('Coche au moins une vidéo.')).toBeVisible();
     await expect(modale.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
@@ -143,7 +147,7 @@ test.describe('Torrents', () => {
     await l.getByTestId('reprendre-torrent').click();
 
     await expect(l).toHaveAttribute('data-etat', 'termine', { timeout: 60_000 });
-    // Un seul film dans la galerie : celui qui a été choisi (pas la plus grosse vidéo).
+    // Un seul film dans la galerie : celui qui a été choisi (pas l'autre vidéo).
     await expect.poll(async () => {
       const films = (await (await monde.requeteAdmin.get(`${monde.serveur.url}/api/films?vue=miens`)).json()) as Array<{ titre: string }>;
       return films.map((f) => f.titre).join('|');
@@ -158,7 +162,7 @@ test.describe('Torrents', () => {
     const { page } = await ouvrir(monde.admin);
     await page.goto('/galerie');
     await ouvrirModaleTorrent(page);
-    await page.getByTestId('champ-magnet').fill('https://exemple.fr/film');
+    await page.getByTestId('champ-magnet').fill('pas un lien');
     await page.getByTestId('envoyer-torrent').click();
     await expect(page.getByText(/Ce n’est pas un lien magnet/)).toBeVisible();
     expect(await etats(page)).toEqual([]);
