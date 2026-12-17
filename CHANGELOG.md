@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.23.2] — 2026-12-17
+
+### Ajouté
+
+- **Ajout par lien : flux HLS publics (`.m3u8`)** : le serveur vérifie la playlist (adresses publiques seulement, pas de
+  DRM), choisit la meilleure variante et l'assemble en `.mp4` avec ffmpeg, sans ré-encodage. Les flux dont le jeton est
+  lié à l'adresse IP de l'utilisateur ne sont pas accessibles depuis le serveur.
+
 ## [1.23.1] — 2026-12-17
 
 ### Corrigé
