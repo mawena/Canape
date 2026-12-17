@@ -59,6 +59,8 @@
   import Heart from '@lucide/svelte/icons/heart';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import ListVideo from '@lucide/svelte/icons/list-video';
+  import SkipForward from '@lucide/svelte/icons/skip-forward';
 
   /**
    * Icônes Lucide (ISC), importées une à une : seules celles de cette table sont embarquées.
@@ -78,7 +80,7 @@
     copier: Copy, envoyer: Send, disque: HardDrive, historique: History, 'menu-points': Ellipsis, oeil: Eye,
     'oeil-barre': EyeOff, reculer: RotateCcw, avancer: RotateCw, partager: Share2, bouclier: Shield,
     horloge: Clock, crayon: Pencil, actualiser: RefreshCw, tri: ArrowUpDown, 'reglages-fins': SlidersHorizontal,
-    lampe: Lamp, lune: Moon, 'calendrier-horloge': CalendarClock, ok: CircleCheck, coeur: Heart, etincelle: Sparkles,
+    lampe: Lamp, lune: Moon, 'calendrier-horloge': CalendarClock, ok: CircleCheck, coeur: Heart, etincelle: Sparkles, playlist: ListVideo, suivant: SkipForward,
   } as const;
 
   export type NomIcone = keyof typeof ICONES;

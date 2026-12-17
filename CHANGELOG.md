@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.26.0] - 2026-12-17
+
+### Ajouté
+- **Playlists** : listes de films personnelles dans l'ordre voulu (onglet « Playlists », ajout depuis une fiche ou une série, renommer, réordonner, retirer, supprimer). « Tout lire » les enchaîne, « Lancer une séance » en fait une soirée.
+- **Lecture façon Netflix** : page `/regarder` (lecteur et file « À suivre »), bandeau « À suivre » avec compte à rebours à la fin d'un épisode, passage automatique au suivant, boutons Précédent et Suivant.
+- **Suivi de lecture par film** (serveur) : position et « vu » retenus pour chaque compte, partout. Les séries proposent « Reprendre S01E03 », barre d'avancement et pastille « vu » par épisode, « Regarder la saison ».
+
+### Corrigé
+- Le serveur renvoyait le statut 404 pour la page `/recherche/titre` : routes du client mises à jour.
+
 ## [1.25.1] - 2026-12-17
 
 ### Corrigé

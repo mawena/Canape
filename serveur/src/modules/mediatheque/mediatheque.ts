@@ -348,7 +348,7 @@ export class Mediatheque implements ServiceMediatheque {
     return film;
   }
 
-  private versionImages(l: LigneFilm): number {
+  versionImages(l: LigneFilm): number {
     // Date de dernière écriture des images : change quand elles sont réécrites (TMDB, nouvelle extraction).
     let v = 0;
     for (const rel of [l.affiche, l.fond]) {
