@@ -2,6 +2,23 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.23.0] — 2026-12-17
+
+### Ajouté
+
+- **Application iPhone native (`mobile/`, Flutter)** : connexion (identifiant et mot de passe, ou Portier par le
+  navigateur intégré dont le cookie de session est repris), galerie d'affiches avec recherche, fiche film et lecteur
+  HLS plein écran, en charte « Graphite » clair et sombre. Sans WebView pour l'interface.
+- Construction sur Codemagic (`codemagic.yaml`, `mac_mini_m2`, sans signature — l'`.ipa` est signé sur le téléphone),
+  et `scripts/ipa-installer.sh` pour la télécharger sur lp-work et l'installer par plumesign.
+- **Recherche de torrents refaite** : résultats regroupés par titre avec affiches (TMDB, servies par Canapé), version
+  analysée depuis le nom de la release (résolution, source, codec, HDR, audio, équipe, langue), six tris, filtres avec
+  compteurs gardés dans l'URL, page de détails des versions rangées par résolution ou par saison/épisode. Plafond
+  de 200 résultats partagé entre les sources.
+- **Source C411** par Prowlarr/Torznab (HTTP/2 désactivé côté Prowlarr, qui provoquait des erreurs).
+- **Ajout par lien** : un lien vers un fichier `.torrent` (téléchargé par le serveur) dans « Ajouter par torrent », et
+  « Par lien direct » dans la galerie pour télécharger un fichier vidéo ; adresses publiques seulement.
+
 ## [1.22.1] — 2026-12-17
 
 ### Corrigé
@@ -17,7 +34,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
 - Deux sélecteurs de l'essai d'inscription suivaient l'ancien écran (lien des règles, bouton d'enregistrement de la
   carte « Inscriptions libres ») ; l'essai des liens de séance réagit au film court en cas de fin pendant les
   contrôles, et l'essai de partage attend l'analyse du film.
-- Essais sous WebKit (moteur de Safari) : plus d'attente « réseau au repos », qui ne se stabilise pas toujours avec le
+- Essais sous WebKit (moteur de Safari) : la fin d'un film est provoquée par un événement `ended` explicite — WebKit
+  ne l'émet pas quand la vidéo est amenée pile à sa durée, et la soirée restait alors ouverte.
+- Essais sous WebKit : plus d'attente « réseau au repos », qui ne se stabilise pas toujours avec le
   service worker et la vidéo ; une même attente à l'état `load`. Les essais d'accessibilité, du téléphone et des
   captures s'y tiennent. L'essai de soirée ferme l'écran de fin avant d'ouvrir le programme (vidéo et voile le
   recouvrent), l'essai d'installation attend le bouton de déconnexion, l'essai d'inscription recharge la galerie si
