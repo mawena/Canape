@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
 import { test, expect, connecter, creerCompte, nouveauContexte, requeteConnectee, televerser, unique, FILM_WEBM, type Compte } from './support/fixtures.ts';
 import { demarrerServeur } from './support/serveur.ts';
+import { attendreLaLecture, relancerLaLecture } from './support/salle.ts';
 
 // Phase 21 : une soirée de plusieurs films, avec un entracte entre deux. Le serveur de cet essai a un entracte court
 // (`CANAPE_ENTRACTE_SECONDES`, réservé aux essais) pour ne pas attendre 5 minutes ; « +5 min » ajoute la même durée.
@@ -116,7 +117,19 @@ test.describe('Soirée à plusieurs films', () => {
       // ---- Fin du premier film : entracte chez les deux, même temps, pas d'écran de fin ----
       await a.getByTestId('lecture').click();
       await expect(b.getByTestId('salle')).toHaveAttribute('data-lecture', 'true');
-      await a.keyboard.press('Shift+ArrowRight');
+      // La vidéo est mise au bout, « ended » est émis depuis la page : le saut au clavier (+30 s) se perdait parfois sous
+      // WebKit (flèche qui ouvre le menu, page pas encore prête) et la fin n'arrivait jamais.
+      await expect.poll(async () => {
+        if (await a.getByTestId('entracte').count()) return true;
+        await a.keyboard.press('Escape').catch(() => {}); // referme un menu éventuellement ouvert par une flèche
+        await a.evaluate(() => {
+          const v = document.querySelector('video');
+          if (!v) return;
+          if (Number.isFinite(v.duration)) v.currentTime = v.duration;
+          v.dispatchEvent(new Event('ended'));
+        });
+        return a.getByTestId('entracte').count() > 0;
+      }, { timeout: 40_000 }).toBe(true);
       for (const p of [a, b]) {
         await expect(p.getByTestId('entracte')).toBeVisible({ timeout: 40_000 });
         await expect(p.getByTestId('salle')).toHaveAttribute('data-entracte', 'true');
@@ -153,13 +166,42 @@ test.describe('Soirée à plusieurs films', () => {
       for (const p of [a, b]) await expect(p.getByTestId('entracte')).toHaveCount(0);
       for (const p of [a, b]) await expect(p.getByTestId('salle')).toHaveAttribute('data-lecture', 'true', { timeout: 30_000 });
       await expect(b.getByTestId('titre-seance')).toBeVisible();
-      await b.getByTestId('bouton-programme').click();
-      await expect(b.getByTestId('programme').getByTestId('programme-film').first()).toHaveAttribute('data-etat', 'vu');
-      await expect(b.getByTestId('programme').getByTestId('programme-film').nth(1)).toHaveAttribute('data-etat', 'en-cours');
+      // Le film d'essai ne dure que 25 s : sous charge la vidéo ou l'écran de fin peut recouvrir le bouton.
+      // Comme dans lien-seance, on ferme l'écran de fin, on repart du début et on relance avant d'ouvrir le programme.
+      const programmeB = b.getByTestId('programme');
+      await expect.poll(async () => {
+        if (await programmeB.isVisible()) return true; // un clic précédent a abouti
+        await relancerLaLecture(b).catch(() => {});
+        await b.getByTestId('bouton-programme').click({ timeout: 3_000 }).catch(() => {});
+        return programmeB.isVisible({ timeout: 2_000 }).catch(() => false);
+      }, { timeout: 30_000 }).toBe(true);
+      await expect(programmeB.getByTestId('programme-film').first()).toHaveAttribute('data-etat', 'vu');
+      await expect(programmeB.getByTestId('programme-film').nth(1)).toHaveAttribute('data-etat', 'en-cours');
       await b.keyboard.press('Escape');
 
       // ---- Fin du second (dernier) film : l'écran de fin parle de la soirée ----
-      await a.keyboard.press('Shift+ArrowRight');
+      // On s'assure que le second film joue (il peut être fini après le passage au programme) avant de l'avancer.
+      // En plus de faire avancer de 30 s, la flèche ouvre le menu de la salle sous WebKit ; on le referme, sinon « Revoir
+      // la fin » serait cliqué et l'écran de fin ne reviendrait pas.
+      // « Revoir la fin » (utilisé plus haut) empêche l'écran de fin de revenir pour le même film, même quand on repart
+      // du début : on recharge les deux pages pour repartir d'un état propre.
+      for (const p of [a, b]) {
+        await p.reload();
+        await p.getByTestId('entrer-salle').click();
+        await expect(p.getByTestId('salle')).toHaveAttribute('data-liaison', 'ouvert');
+      }
+      await attendreLaLecture(a, b);
+      // Même geste qu'à la fin du premier film : au bout du film puis « ended ».
+      await expect.poll(async () => {
+        if (await a.getByTestId('fin-seance').count()) return true;
+        await a.evaluate(() => {
+          const v = document.querySelector('video');
+          if (!v) return;
+          if (Number.isFinite(v.duration)) v.currentTime = v.duration;
+          v.dispatchEvent(new Event('ended'));
+        });
+        return a.getByTestId('fin-seance').count() > 0;
+      }, { timeout: 40_000 }).toBe(true);
       for (const p of [a, b]) {
         await expect(p.getByTestId('fin-seance')).toBeVisible({ timeout: 40_000 });
         await expect(p.getByTestId('invite-note')).toHaveText('Un mot sur cette soirée ?');

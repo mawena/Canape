@@ -4,6 +4,7 @@
 // Firepower : les réponses viennent d'Internet. Elles sont toujours relues et filtrées ici, puis les liens magnet sont
 // de nouveau validés par `analyserMagnet` avant l'ajout (le serveur ne fait jamais confiance à une source).
 import type { LangueRecherche, ResultatRecherche as ResultatPartage, SourceRecherche } from '@canape/partage';
+import { analyserRelease, langueDe, type AnalyseRelease } from './release.ts';
 import { analyserMagnet, estVideo, EXTENSIONS_VIDEO_TORRENT } from './fichiers.ts';
 
 /** Source interrogée (type partagé). */
@@ -42,7 +43,7 @@ interface BrutEztv {
 }
 
 /** Résultat présenté à l'utilisateur (jamais un objet de la source tel quel). */
-export type ResultatRecherche = Omit<ResultatPartage, 'langue' | 'raison'> & { langue: Langue }; 
+export type ResultatRecherche = Omit<ResultatPartage, 'raison' | 'image' | keyof Omit<AnalyseRelease, 'langue'>>;
 
 /** Langue devinée dans le nom du torrent (le serveur ne la vérifie pas : c'est un tri, pas une promesse). */
 export type Langue = LangueRecherche;
@@ -53,15 +54,6 @@ const EXTENSIONS = new RegExp(`\\.(${EXTENSIONS_VIDEO_TORRENT.join('|')})$`, 'i'
 /** Nettoyage doux d'un nom de torrent téléchargé : sans caractères de contrôle ni surlongueur. */
 export function nettoyerNom(brut: string): string {
   return brut.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-}
-
-/** Langue devinée dans un nom (`FRENCH`, `TRUEFRENCH`, `VFF`, `DUAL`, `MULTI`, `VOSTFR`…). */
-export function langueDe(nom: string): Langue {
-  const n = nom.toUpperCase();
-  if (/\b(VOSTFR|VOST|SUBFRENCH|SUBFR?)\b/.test(n)) return 'vostfr';
-  if (/\b(MULTI|DUAL)\b/.test(n)) return 'multi';
-  if (/\b(TRUEFRENCH|FRENCH|VFF?|FRA|FR)\b/.test(n)) return 'vf';
-  return 'inconnue';
 }
 
 /** Le nom annonce une vidéo (ou la racine d'un coffret, sans extension mais avec des marqueurs connus). */
@@ -264,6 +256,45 @@ export function classer(resultats: ResultatRecherche[], vfDAbord: boolean): Resu
   return [...resultats].sort((a, b) => rang[langueDe(a.nom)] - rang[langueDe(b.nom)] || b.seeders - a.seeders);
 }
 
+/** Plafond des résultats renvoyés. */
+export const PLAFOND_RESULTATS = 200;
+
+/**
+ * Garde au plus `max` résultats sans qu'une source n'évince les autres (les seeders d'EZTV ne doivent pas chasser Torznab) :
+ * chaque source a droit à une part égale, le reste est redistribué dans l'ordre reçu. L'ordre de la liste est conservé.
+ */
+export function plafonner<T extends { source: string }>(liste: T[], max = PLAFOND_RESULTATS): T[] {
+  if (liste.length <= max) return liste;
+  const sources = [...new Set(liste.map((r) => r.source))];
+  const part = Math.floor(max / sources.length);
+  const pris = new Set<T>();
+  const compte = new Map<string, number>();
+  for (const r of liste) {
+    const n = compte.get(r.source) ?? 0;
+    if (n < part) { pris.add(r); compte.set(r.source, n + 1); }
+  }
+  for (const r of liste) {
+    if (pris.size >= max) break;
+    pris.add(r);
+  }
+  return liste.filter((r) => pris.has(r));
+}
+
+/** Adresse de l'affiche d'un résultat, servie par Canapé (jamais l'adresse d'un site externe). */
+export function adresseAffiche(titre: string, annee: number | null, serie: boolean): string {
+  const p = new URLSearchParams({ titre });
+  if (annee) p.set('annee', String(annee));
+  p.set('type', serie ? 'serie' : 'film');
+  return `/api/recherche/affiche?${p.toString()}`;
+}
+
+/** Résultat complet pour le client : ligne brute + analyse du nom + affiche. */
+export function enrichir(r: ResultatRecherche): ResultatPartage {
+  const a = analyserRelease(r.nom);
+  const serie = a.saison !== null || a.episode !== null || r.catégorie === 'Série';
+  return { ...r, ...a, langue: r.langue, image: adresseAffiche(a.titre, a.annee, serie) };
+}
+
 // ----- Garde-fous sur les liens trouvés -----
 
 /** Taille d'un magnet téléchargé ≠ d'un lien collé : on garde les mêmes règles, en souplesse. */
@@ -288,4 +319,4 @@ export function dedoublonner(resultats: ResultatRecherche[]): ResultatRecherche[
   return sortie;
 }
 
-export { estVideo };
+export { estVideo, langueDe };

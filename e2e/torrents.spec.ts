@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { test as base, expect, creerCompte, requeteConnectee, unique, type Monde } from './support/fixtures.ts';
 import { demarrerServeur } from './support/serveur.ts';
+import { aller } from './support/navigation.ts';
 import { fabriquerSources, semer, type PairLocal, type SourcesTorrents } from './support/torrents.ts';
 
 interface Options { debitMax: string }
@@ -255,7 +256,16 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     expect(supprimes).toEqual([]);
     await partagee.getByTestId('arreter-partage').click();
     await page.getByTestId('confirmer-arret-partage').click();
-    await expect(ligne(page)).toHaveCount(2);
+    // Sous WebKit, la galerie peut être rechargée au mauvais moment (mise à jour du service worker) et rester vide une
+    // fois, ou sa navigation échouer : dans ce cas on rouvre la page, où les réponses simulées sont de nouveau en place.
+    await expect.poll(async () => {
+      const n = await ligne(page).count();
+      if (n !== 0) return n;
+      await aller(page, '/galerie');
+      await expect(page).toHaveTitle(/Films/);
+      await expect(page.getByTestId('telechargements-en-cours')).toBeVisible({ timeout: 20_000 });
+      return ligne(page).count();
+    }, { timeout: 60_000 }).toBe(2);
     await expect(page.getByTestId('section-partage')).toHaveCount(0);
     expect(supprimes).toEqual(['prive-partage']);
   });

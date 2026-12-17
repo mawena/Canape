@@ -1,7 +1,8 @@
 name: CI
 
-# Vérifications : types, tests, construction, essais Playwright (Chromium, Firefox, WebKit).
-# Déclenché par un push sur develop, par les pull requests, et appelé par deploiement.yml avant de déployer.
+# Vérifications : types, tests, construction, puis essais Playwright, un travail par navigateur (ils ne s'annulent pas
+# entre eux et chacun tient dans sa fenêtre de temps). Déclenché par un push sur develop, par les pull requests, et
+# appelé par deploiement.yml avant de déployer.
 on:
   push:
     branches: [develop]
@@ -11,17 +12,17 @@ on:
 permissions:
   contents: read
 
-# Une seule exécution par branche : une nouvelle annule la précédente (sauf quand deploiement.yml nous appelle :
-# c'est lui qui gère sa propre concurrence).
+# Une nouvelle poussée sur develop annule le passage précédent de cette branche. Pour main et pour un tag (appelés par
+# deploiement.yml), rien n'est annulé : le déploiement et la release vont à leur terme.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
 
 jobs:
   verifier:
-    name: Types, tests, construction, navigateurs
+    name: Types, tests, construction
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -47,29 +48,62 @@ jobs:
       - name: Construction
         run: npm run build
 
-      - name: Essais de bout en bout présents ?
-        id: e2e
-        run: |
-          if [ -d e2e ] && node -e 'process.exit(require("./package.json").scripts?.e2e ? 0 : 1)'; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "Pas encore d'essais e2e : étape ignorée."
-          fi
+  navigateurs:
+    name: Essais dans le navigateur — ${{ matrix.projet }}
+    needs: verifier
+    runs-on: ubuntu-24.04
+    # WebKit sous Linux est lent (médias par GStreamer) : il a droit à plus de temps.
+    timeout-minutes: ${{ matrix.delai }}
+    strategy:
+      # Un navigateur en échec ne doit pas priver des résultats des autres.
+      fail-fast: false
+      matrix:
+        include:
+          - projet: chromium
+            navigateurs: chromium
+            delai: 25
+          - projet: firefox
+            navigateurs: firefox
+            delai: 25
+          - projet: chrome
+            navigateurs: chrome
+            delai: 25
+          - projet: webkit
+            navigateurs: webkit
+            delai: 45
+          - projet: telephone
+            navigateurs: chromium
+            delai: 25
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Navigateurs de Playwright
-        if: steps.e2e.outputs.present == 'true'
-        run: npx playwright install --with-deps chromium firefox webkit chrome
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: ffmpeg et ffprobe (les films d'essai sont fabriqués par ffmpeg)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Construction du client
+        run: npm run build
+
+      - name: Navigateur
+        run: npx playwright install --with-deps ${{ matrix.navigateurs }}
 
       - name: Essais de bout en bout
-        if: steps.e2e.outputs.present == 'true'
-        run: npm run e2e
+        run: npm run e2e -- --project=${{ matrix.projet }}
 
       - name: Rapport Playwright (en cas d'échec)
-        if: failure() && steps.e2e.outputs.present == 'true'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-playwright
+          name: rapport-playwright-${{ matrix.projet }}
           path: |
             playwright-report/
             test-results/

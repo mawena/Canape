@@ -44,7 +44,7 @@ test('captures des écrans principaux', async ({ ouvrir, monde }, info) => {
 
   async function photo(chemin: string, fichier: string, avant?: () => Promise<void>): Promise<void> {
     await page.goto(chemin);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('load');
     await avant?.();
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(sortie, `${nom}-${fichier}.png`), fullPage: true });

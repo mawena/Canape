@@ -140,7 +140,7 @@
         <div class="regles">
           <label class="case">
             <input type="checkbox" bind:checked={accepte} data-test="case-regles" aria-invalid={erreurs.regles ? 'true' : undefined} />
-            <span>J'accepte les <a href="/regles" target="_blank" rel="noopener">règles d'usage</a></span>
+            <span>J'accepte les <a href="/regles" target="_blank" rel="noopener" data-test="lien-regles">règles d'usage</a></span>
           </label>
           {#if erreurs.regles}<p class="erreur" role="alert">{erreurs.regles}</p>{/if}
         </div>

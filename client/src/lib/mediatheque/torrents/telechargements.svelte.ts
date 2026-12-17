@@ -99,9 +99,10 @@ class MagasinTelechargements {
   }
 
   /** Ajoute un torrent ; lève une `Error` au message en clair. */
-  async ajouter(source: { magnet: string } | { fichier: File }): Promise<Telechargement> {
+  async ajouter(source: { magnet: string } | { lien: string } | { fichier: File }): Promise<Telechargement> {
     try {
-      const t = 'magnet' in source ? await appel.ajouterParMagnet(source.magnet.trim()) : await appel.ajouterParFichier(source.fichier);
+      const t = 'magnet' in source ? await appel.ajouterParMagnet(source.magnet.trim())
+        : 'lien' in source ? await appel.ajouterParLien(source.lien.trim()) : await appel.ajouterParFichier(source.fichier);
       this.integrer(t);
       return t;
     } catch (e) {

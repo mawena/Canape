@@ -48,6 +48,14 @@ export class Tmdb {
     }));
   }
 
+  /** Chemin d'affiche (`/xxx.jpg`) du meilleur résultat d'une recherche par titre, film ou série ; `null` sans résultat illustré. */
+  async rechercherAffiche(titre: string, an: number | null, type: 'film' | 'serie'): Promise<string | null> {
+    const params: Record<string, string> = { query: titre, include_adult: 'false' };
+    if (an) params[type === 'serie' ? 'first_air_date_year' : 'year'] = String(an);
+    const j = await this.appeler<{ results?: Array<{ poster_path?: string | null }> }>(type === 'serie' ? '/search/tv' : '/search/movie', params);
+    return (j.results ?? []).find((r) => r.poster_path)?.poster_path ?? null;
+  }
+
   async details(tmdbId: number): Promise<DetailsTmdb> {
     const r = await this.appeler<ResultatBrut>(`/movie/${tmdbId}`);
     return {

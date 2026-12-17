@@ -79,7 +79,13 @@ export class MoteurSynchro {
     }
     this.dernierTic = maintenant;
     const etat = this.etat;
-    if (!etat || etat.filmId === null || v.readyState === 0) return;
+    if (!etat || etat.filmId === null) return;
+    // Rien de chargé du tout : seul le lancement a un sens (WebKit ne charge pas un film en pause, la séance resterait
+    // en attente pour toujours). Le reste des corrections attend qu'une durée soit connue.
+    if (v.readyState === 0) {
+      if (etat.lecture && v.paused && !this.bloque) this.lancer();
+      return;
+    }
     // Safari (iPhone) et WebKit ne chargent pas un film en pause : quand tout le monde nous attend, que le lecteur est
     // à l'arrêt avec son image courante et que le navigateur a cessé de charger, attendre plus longtemps bloquerait la
     // séance pour toujours. On se dit prêt ; le chargement se fera pendant la lecture, avec un délai plus long avant

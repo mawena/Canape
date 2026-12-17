@@ -79,7 +79,9 @@ export interface ListeTelechargements {
 
 /** `POST /api/torrents` en JSON (ou multipart avec un fichier `.torrent`). */
 export interface CorpsAjoutTorrent {
-  magnet: string;
+  magnet?: string;
+  /** Adresse http(s) d'un fichier .torrent que le serveur télécharge. */
+  lien?: string;
 }
 
 /** `PATCH /api/torrents/:id` */
@@ -118,6 +120,28 @@ export interface ResultatRecherche {
   magnet: string;
   /** Identifiant IMDb sans `tt` (`null` si absent). */
   imdb: string | null;
+  /** Libellé fin de la version (« MULTI VFF », « VFQ », « VOSTFR », « TRUEFRENCH »…), `null` si inconnue. */
+  versionLangue: string | null;
+  /** Titre nettoyé (sans année, saison/épisode ni étiquettes techniques ; points remplacés par des espaces). */
+  titre: string;
+  annee: number | null;
+  saison: number | null;
+  episode: number | null;
+  /** Clé de regroupement stable : titre sans accents en minuscules + année (+ `s01` pour une série ; `collection` pour un coffret). */
+  cleTitre: string;
+  resolution: '2160p' | '1080p' | '720p' | '576p' | '480p' | null;
+  /** WEB-DL, WEBRip, BluRay, REMUX, HDLight, 4KLight, DVDRip, HDTV, CAM… */
+  sourceVideo: string | null;
+  /** x265, x264, H.265, H.264, AV1, HEVC… */
+  codec: string | null;
+  /** DV, HDR10+, HDR10, HDR, SDR… (combinaisons jointes par « · »). */
+  hdr: string | null;
+  /** TrueHD Atmos 7.1, EAC3 Atmos 5.1, DTS-HD MA, DDP5.1, AAC… */
+  audio: string | null;
+  /** Groupe de release (après le dernier `-`). */
+  equipe: string | null;
+  /** Affiche servie par Canapé (`/api/recherche/affiche?titre=…&annee=…&type=film|serie`), jamais une URL externe. */
+  image: string | null;
   /** Raison donnée par l'IA (seulement en mode IA). */
   raison?: string;
 }

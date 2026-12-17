@@ -30,7 +30,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
 - [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
 - [x] 1.22.0 — lecteur vidéo complet : commandes propres, vitesse, raccourcis, reprise, double-tap (phase 35)
-- [x] 1.22.1 — essais Transmission : attente de l'effacement des données après un retrait (échecs intermittents)
+- [x] 1.22.1 — essais Transmission : attente de l'effacement des données après un retrait (échecs intermittents) ; CI par navigateur, sélecteurs d'essai à jour ; essais WebKit sans « réseau au repos »
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -76,5 +76,15 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Commandes propres : lecture, barre de temps (infobulle, tampon), ±10 s, volume, vitesse, image dans l'image, plein écran
 - [x] Réglages : langue, qualité, sous-titres (choix, taille, décalage) ; raccourcis clavier et aide (?)
 - [x] Téléphone : double-tap ±10 s / plein écran ; reprise de la lecture par appareil ; Media Session
-- [x] Tests unitaires (reprise, vitesses) et de bout en bout (commandes du lecteur)
+- [x] La salle partage déjà la barre de temps (tampon), le double-clic plein écran, les raccourcis, le volume et les sous-titres ; vitesse et image dans l image volontairement absentes (lecture synchronisée)
 - [ ] Éventuel : même barre de commandes améliorée dans la salle (vitesse locale impossible : lecture synchronisée)
+
+## Phase 36 — Application iPhone, recherche façon C411, ajout par lien (1.23.0)
+
+- [x] Appli Flutter native : connexion (mot de passe, et Portier par le navigateur intégré), galerie, fiche, lecteur HLS
+- [x] Charte « Graphite » claire et sombre, identifiant `cloud.mawena.canape`
+- [x] Essai Flutter du client d'API, construction sur Codemagic sans signature, `scripts/ipa-installer.sh`
+- [x] Recherche de torrents : affiches, versions groupées, tris, filtres, page de détails, source C411
+- [x] Ajout par lien : .torrent par adresse, fichier vidéo direct
+- [ ] Installer l'IPA sur l'iPhone de Charles et essayer avec la production (Charles, Codemagic compte 3)
+- [ ] Éventuel : soirées et salle dans l'appli (aujourd'hui : galerie, fiche et lecture seule)

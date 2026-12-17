@@ -7,6 +7,14 @@ import type { CorpsModifierFilm, Film, VueFilms } from '@canape/partage';
 import { EXTENSIONS_SOUS_TITRES } from '@canape/partage';
 import { ErreurHttp, introuvable, requeteInvalide } from '../../commun/erreurs.ts';
 import { comptesCiblables } from '../comptes/connus.ts';
+import { createWriteStream } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { ouvrirLienPublic } from './torrents/lien.ts';
+import { extensionVideoPlausible } from './noms.ts';
+import { idBase32 } from '../../commun/identifiants.ts';
+import { octetsUtilises } from './televersement.ts';
 import { type LigneFilm, type Mediatheque } from './mediatheque.ts';
 
 const VUES = new Set<VueFilms>(['miens', 'partages', 'tous']);
@@ -28,6 +36,40 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     }
     return l;
   }
+
+  /** Ajoute un film en le téléchargeant depuis un lien direct (fichier vidéo) : validation tout de suite, copie en tâche de fond. */
+  app.post('/api/films/depuis-lien', { ...pre, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const u = req.utilisateur;
+    if (!u.peutTeleverser && u.role !== 'admin') throw new ErreurHttp(403, 'interdit', "Tu n'as pas le droit d'ajouter des films.");
+    const lien = (req.body as { lien?: unknown } | null)?.lien;
+    if (typeof lien !== 'string' || !lien.trim()) throw requeteInvalide('Colle l’adresse du fichier vidéo.');
+    const rep = await ouvrirLienPublic(lien);
+    const url = new URL(rep.url || lien);
+    const dispo = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(rep.headers.get('content-disposition') ?? '')?.[1];
+    const nom = decodeURIComponent(dispo ?? url.pathname.split('/').filter(Boolean).pop() ?? '').trim();
+    if (!nom || !extensionVideoPlausible(nom)) {
+      await rep.body?.cancel();
+      throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce lien ne pointe pas vers un fichier vidéo (extension non reconnue).");
+    }
+    const taille = Number(rep.headers.get('content-length') ?? 0);
+    if (taille > app.config.televersementMax) { await rep.body?.cancel(); throw new ErreurHttp(413, 'trop_volumineux', 'Ce fichier dépasse la taille maximale autorisée.'); }
+    if (u.role !== 'admin' && u.quotaOctets !== null && octetsUtilises(app, u.id) + taille > u.quotaOctets) {
+      await rep.body?.cancel(); throw new ErreurHttp(507, 'quota_depasse', 'Ton espace est plein : ce fichier dépasse ton quota.');
+    }
+    const fichier = path.join(app.config.televersements, `lien-${idBase32(12)}`);
+    void (async () => {
+      try {
+        let recu = 0;
+        const flux = Readable.fromWeb(rep.body as import('node:stream/web').ReadableStream);
+        flux.on('data', (b: Buffer) => { recu += b.length; if (recu > app.config.televersementMax) flux.destroy(new Error('trop gros')); });
+        await pipeline(flux, createWriteStream(fichier));
+        await med.creerFilm({ proprietaireId: u.id, nomOrigine: nom, source: fichier });
+      } catch (e) {
+        app.log.warn({ err: e, lien: url.host }, 'téléchargement par lien échoué');
+      } finally { await rm(fichier, { force: true }); }
+    })();
+    return reply.code(202).send({ nom, taille });
+  });
 
   app.get('/api/films', pre, async (req): Promise<Film[]> => {
     const q = req.query as { vue?: string; q?: string; tri?: string };

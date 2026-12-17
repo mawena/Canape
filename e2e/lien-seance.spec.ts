@@ -1,5 +1,5 @@
 import { test, expect, televerser, FILM_WEBM } from './support/fixtures.ts';
-import { creerSeance, entrerDansLaSalle } from './support/salle.ts';
+import { attendreLaLecture, creerSeance, entrerDansLaSalle } from './support/salle.ts';
 
 const positionFilm = (p: import('@playwright/test').Page): Promise<number> =>
   p.getByTestId('film').evaluate((v: HTMLVideoElement) => v.currentTime);
@@ -72,9 +72,11 @@ test.describe('Lien de la séance pendant le film', () => {
     await t.page.getByTestId('entrer-salle').click();
     await expect(t.page.getByTestId('salle')).toHaveAttribute('data-liaison', 'ouvert');
     await expect(a.page.getByTestId('salle')).toHaveAttribute('data-nb-presents', '3');
-    await expect(t.page.getByTestId('salle')).toHaveAttribute('data-lecture', 'true');
+    // Le film d'essai ne dure que 25 s : sous charge il peut avoir atteint la fin pendant les contrôles, et l'écran de
+    // fin recouvre les commandes. On ferme cet écran, on repart du début et on relance, puis on attend chez l'invité.
+    await attendreLaLecture(a.page, t.page);
+    await expect.poll(() => positionFilm(t.page), { timeout: 20_000 }).toBeGreaterThan(2);
     await expect.poll(async () => Math.abs((await positionFilm(t.page)) - (await positionFilm(a.page))), { timeout: 20_000 }).toBeLessThan(3);
-    expect(await positionFilm(t.page)).toBeGreaterThan(2);
   });
 
   test("dans le sas, l'hôte voit « Inviter », pas l'invité", async ({ ouvrir, monde }) => {

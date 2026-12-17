@@ -161,7 +161,7 @@ test.describe('Accueil : captures', () => {
         await page.setViewportSize(taille);
         await page.evaluate((t) => { localStorage.setItem('canape.theme', t); document.documentElement.setAttribute('data-theme', t); }, theme);
         await page.reload();
-        await page.waitForLoadState('networkidle');
+        await page.waitForLoadState('load');
         await page.waitForTimeout(600);
         await page.screenshot({ path: path.join(dossier ?? '', `${etat}-${nomTaille}-${theme}.png`), fullPage: true });
       }

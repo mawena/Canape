@@ -74,7 +74,10 @@ export default defineConfig({
       ? [{
           // Pas de caméra simulée sous WebKit : la salle doit marcher sans média local.
           name: 'webkit',
-          use: { ...devices['Desktop Safari'] },
+          // Avec son service worker, WebKit rend des pages vides puis ferme la page : on teste sans lui ici
+          // (pwa.spec.ts, qui l'exige, reste aux autres navigateurs).
+          testIgnore: ['**/telephone.spec.ts', '**/pwa.spec.ts'],
+          use: { ...devices['Desktop Safari'], serviceWorkers: 'block' },
           // WebKit sous Linux décode par GStreamer : démarrage des médias lent, surtout sur un poste chargé.
           timeout: 180_000,
           expect: { timeout: 30_000 },

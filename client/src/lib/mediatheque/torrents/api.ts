@@ -9,6 +9,8 @@ export const listerTelechargements = (signal?: AbortSignal) =>
 
 export const ajouterParMagnet = (magnet: string) => api.post<Telechargement>('/api/torrents', { magnet } satisfies CorpsAjoutTorrent);
 
+export const ajouterParLien = (lien: string) => api.post<Telechargement>('/api/torrents', { lien } satisfies CorpsAjoutTorrent);
+
 export function ajouterParFichier(fichier: File): Promise<Telechargement> {
   const f = new FormData();
   f.append('fichier', fichier);
