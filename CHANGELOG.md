@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.29.0] - 2026-12-17
+
+### Ajouté
+- **Renommer ou regrouper des séries** : sur la page d'une série, « Renommer / regrouper » change le titre de tous ses épisodes ; choisir le titre d'une autre série (liste de suggestions) fusionne les deux (« Rick and Morty » + « Rick et Morty »). Réservé au propriétaire.
+
 ## [1.28.0] - 2026-12-17
 
 ### Ajouté

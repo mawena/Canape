@@ -3,12 +3,14 @@
   import { goto } from '$app/navigation';
   import type { Film, Suivi } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
-  import { effacerSuivi, listerFilms, listerSuivi, noterSuivi, urlImage } from '$lib/mediatheque/api.ts';
+  import { effacerSuivi, listerFilms, listerSuivi, modifierFilm, noterSuivi, urlImage } from '$lib/mediatheque/api.ts';
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import { formaterDuree } from '$lib/mediatheque/formats.ts';
   import { fractionVue, indexerSuivi, ouReprendre, urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
   import { codeEpisode, parSaisonEpisode } from '$lib/mediatheque/series.ts';
-  import { BarreProgression, Bouton, Chargement, EtatVide, Icone, toast } from '$lib/ui/index.ts';
+  import { session } from '$lib/comptes/session.svelte.ts';
+  import { BarreProgression, Bouton, Champ, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
+  import { urlSerie } from '$lib/mediatheque/series.ts';
 
   const titre = $derived(page.url.searchParams.get('t') ?? '');
   const proprio = $derived(Number(page.url.searchParams.get('p')));
@@ -16,6 +18,31 @@
   let erreur: string | null = $state(null);
   let suivi = $state(new Map<string, Suivi>());
   let choixPlaylist = $state(false);
+  let renommage = $state(false);
+  let nouveauTitre = $state('');
+  let occupe = $state(false);
+  let autres = $state<string[]>([]);
+  const peutModifier = $derived(session.utilisateur?.id === proprio);
+
+  async function ouvrirRenommage(): Promise<void> {
+    nouveauTitre = titre; renommage = true;
+    const tous = await listerFilms('tous', '', 'recents').catch(() => []);
+    autres = [...new Set(tous.filter((f) => f.saison != null && f.proprietaireId === proprio).map((f) => f.titre))]
+      .filter((t) => t.trim().toLowerCase() !== titre.trim().toLowerCase()).sort((a, b) => a.localeCompare(b, 'fr'));
+  }
+  async function appliquerRenommage(): Promise<void> {
+    const t = nouveauTitre.trim();
+    if (!t || t === titre || !episodes) return;
+    occupe = true;
+    try {
+      for (const f of episodes) await modifierFilm(f.id, { titre: t });
+      const fusion = autres.some((a) => a.trim().toLowerCase() === t.toLowerCase());
+      toast.ok(fusion ? `Séries regroupées sous « ${t} ».` : `Série renommée en « ${t} ».`);
+      renommage = false;
+      await goto(urlSerie({ titre: t, proprietaireId: proprio }), { replaceState: true });
+    } catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible de renommer la série.'); }
+    finally { occupe = false; }
+  }
 
   $effect(() => {
     const t = titre.trim().toLowerCase(); const p = proprio;
@@ -82,6 +109,7 @@
         <div class="actions">
           {#if reprise}<Bouton icone="lecture" onclick={() => lire(reprise!.index, reprise!.type === 'reprise' ? reprise!.position : 0)} data-test="lire-serie">{libelleBouton}</Bouton>{/if}
           <Bouton variante="secondaire" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="serie-playlist">Ajouter à une playlist</Bouton>
+          {#if peutModifier}<Bouton variante="secondaire" icone="crayon" onclick={() => void ouvrirRenommage()} data-test="serie-renommer">Renommer / regrouper</Bouton>{/if}
         </div>
         {#if vus > 0}<p class="avance">{vus} épisode{vus > 1 ? 's' : ''} vu{vus > 1 ? 's' : ''} sur {episodes.length}</p>{/if}
       </div>
@@ -116,6 +144,16 @@
   {/if}
 </div>
 
+<Modale bind:ouverte={renommage} titre="Renommer ou regrouper">
+  <p class="aide-renommer">Tape un nouveau titre pour renommer la série. Choisis le titre d'une autre série de ta liste pour regrouper les deux : tous les épisodes iront ensemble.</p>
+  <Champ libelle="Titre de la série" bind:value={nouveauTitre} list="series-existantes" data-test="serie-nouveau-titre" />
+  <datalist id="series-existantes">{#each autres as a (a)}<option value={a}></option>{/each}</datalist>
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => { renommage = false; }}>Annuler</Bouton>
+    <Bouton onclick={() => void appliquerRenommage()} disabled={occupe || !nouveauTitre.trim() || nouveauTitre.trim() === titre} data-test="serie-valider-titre">{occupe ? 'Enregistrement…' : 'Enregistrer'}</Bouton>
+  {/snippet}
+</Modale>
+
 <AjouterPlaylist bind:ouverte={choixPlaylist} filmIds={ids} libelle={titre} />
 
 <style>
@@ -128,6 +166,7 @@
   h1 { margin: 0; font: 400 clamp(2rem, 5vw, 3.5rem)/1.02 var(--titre); letter-spacing: -0.01em; }
   .meta { margin: 8px 0; color: var(--doux); }
   .resume { max-width: 75ch; margin: 12px 0 0; line-height: 1.55; }
+  .aide-renommer { margin: 0 0 14px; color: var(--doux); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
   .avance { margin: 12px 0 0; color: var(--doux); font-size: 0.875rem; }
   section { display: grid; gap: 10px; }
