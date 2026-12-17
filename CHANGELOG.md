@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.31.1] - 2026-12-17
+
+### Corrigé
+- **Envois de musique repris après un rechargement** : ils gardent leur section (Musique), s'affichent dans l'onglet Musique et sont rangés comme musique à l'arrivée, au lieu de passer pour des films.
+
 ## [1.31.0] - 2026-12-17
 
 ### Ajouté
