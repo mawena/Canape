@@ -1,4 +1,5 @@
 import { test, expect, MOT_DE_PASSE } from './support/fixtures.ts';
+import { aller } from './support/navigation.ts';
 
 test.describe('Installation et connexion', () => {
   test('lien admin, création du compte, accueil « Ce soir », déconnexion, connexion, mauvais mot de passe', async ({ page, serveurVierge: s }) => {
@@ -18,9 +19,10 @@ test.describe('Installation et connexion', () => {
     await expect(page).toHaveTitle(/Ce soir/);
     await expect(page.getByText(/Alix/).first()).toBeVisible();
 
-    // Déconnexion depuis la page du compte. Sous WebKit, « load » peut rester en suspens : on attend le bouton.
-    await page.goto(`${s.url}/compte`, { waitUntil: 'commit' });
+    // Déconnexion depuis la page du compte. Sous WebKit, la navigation peut échouer sur « Frame with specified is not
+    // from the specified page » et la page peut rester vide : on y va avec réessai, et on attend le bouton.
     const deconnexion = page.getByRole('button', { name: 'Se déconnecter' });
+    await aller(page, `${s.url}/compte`);
     await expect(deconnexion).toBeVisible({ timeout: 60_000 });
     // Sous WebKit, le bouton peut rester « instable » (animation d'entrée, images lentes) : on clique, sinon on envoie
     // l'événement directement.

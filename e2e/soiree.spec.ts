@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
 import { test, expect, connecter, creerCompte, nouveauContexte, requeteConnectee, televerser, unique, FILM_WEBM, type Compte } from './support/fixtures.ts';
 import { demarrerServeur } from './support/serveur.ts';
+import { attendreLaLecture, relancerLaLecture } from './support/salle.ts';
 
 // Phase 21 : une soirée de plusieurs films, avec un entracte entre deux. Le serveur de cet essai a un entracte court
 // (`CANAPE_ENTRACTE_SECONDES`, réservé aux essais) pour ne pas attendre 5 minutes ; « +5 min » ajoute la même durée.
@@ -154,15 +155,11 @@ test.describe('Soirée à plusieurs films', () => {
       for (const p of [a, b]) await expect(p.getByTestId('salle')).toHaveAttribute('data-lecture', 'true', { timeout: 30_000 });
       await expect(b.getByTestId('titre-seance')).toBeVisible();
       // Le film d'essai ne dure que 25 s : sous charge la vidéo ou l'écran de fin peut recouvrir le bouton.
-      // Comme dans lien-seance, on ferme l'écran de fin, on recule et on relance avant d'ouvrir le programme.
+      // Comme dans lien-seance, on ferme l'écran de fin, on repart du début et on relance avant d'ouvrir le programme.
       const programmeB = b.getByTestId('programme');
       await expect.poll(async () => {
         if (await programmeB.isVisible()) return true; // un clic précédent a abouti
-        if (await b.getByTestId('fin-seance').count()) {
-          await b.getByTestId('revoir-fin').click();
-          await b.getByTestId('reculer').click();
-          await b.getByTestId('lecture').click();
-        }
+        await relancerLaLecture(b).catch(() => {});
         await b.getByTestId('bouton-programme').click({ timeout: 3_000 }).catch(() => {});
         return programmeB.isVisible({ timeout: 2_000 }).catch(() => false);
       }, { timeout: 30_000 }).toBe(true);
@@ -171,6 +168,8 @@ test.describe('Soirée à plusieurs films', () => {
       await b.keyboard.press('Escape');
 
       // ---- Fin du second (dernier) film : l'écran de fin parle de la soirée ----
+      // On s'assure que le second film joue (il peut être fini après le passage au programme) avant de l'avancer.
+      await attendreLaLecture(a, b);
       await a.keyboard.press('Shift+ArrowRight');
       for (const p of [a, b]) {
         await expect(p.getByTestId('fin-seance')).toBeVisible({ timeout: 40_000 });

@@ -175,6 +175,7 @@ export async function nouveauContexte(browser: Browser, s: ServeurCanape): Promi
     deviceScaleFactor: use.deviceScaleFactor,
     isMobile: use.isMobile,
     hasTouch: use.hasTouch,
-    serviceWorkers: 'allow',
+    // Le service worker casse les navigations de WebKit (page vide, page qui se ferme) : le projet le bloque.
+    serviceWorkers: ((use as { serviceWorkers?: string }).serviceWorkers ?? 'allow') as 'allow' | 'block',
   });
 }

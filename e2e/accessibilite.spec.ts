@@ -1,5 +1,6 @@
 import { test, expect, televerser, FILM_WEBM } from './support/fixtures.ts';
 import { creerSeance } from './support/salle.ts';
+import { aller } from './support/navigation.ts';
 
 // Base d'accessibilité : pas d'erreur console, un titre de page, un focus visible au clavier.
 test.describe('Accessibilité de base', () => {
@@ -30,10 +31,9 @@ test.describe('Accessibilité de base', () => {
     ];
     for (const [chemin, titre] of pages) {
       await test.step(chemin, async () => {
-        await page.goto(chemin);
+        await aller(page, chemin);
         await expect(page).toHaveTitle(titre);
         await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 60_000 });
-        await page.waitForLoadState('load'); // « networkidle » ne se stabilise pas sous WebKit (service worker, média)
         // Le clavier fait apparaître un contour de focus.
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
@@ -59,8 +59,7 @@ test.describe('Accessibilité de base', () => {
   test("pas de défilement horizontal sur les écrans principaux", async ({ ouvrir, monde }) => {
     const { page } = await ouvrir(monde.admin);
     for (const chemin of ['/', '/galerie', '/seances', '/compte', '/admin', '/admin/utilisateurs']) {
-      await page.goto(chemin);
-      await page.waitForLoadState('load');
+      await aller(page, chemin);
       const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(debord, `défilement horizontal sur ${chemin}`).toBeLessThanOrEqual(1);
     }
