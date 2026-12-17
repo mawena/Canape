@@ -44,6 +44,28 @@ function ecrireMemoire(l: Memorise[]): void {
   try { localStorage.setItem(CLE_MEMOIRE, JSON.stringify(l)); } catch { /* stockage indisponible */ }
 }
 
+// Les fichiers choisis sont gardés dans IndexedDB : après un rechargement, l'envoi reprend tout seul.
+const BASE = 'canape-envois';
+function ouvrirBase(): Promise<IDBDatabase> {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open(BASE, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fichiers');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+async function idb<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await ouvrirBase();
+  try {
+    return await new Promise<T>((ok, ko) => {
+      const r = f(db.transaction('fichiers', mode).objectStore('fichiers'));
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
+  } finally { db.close(); }
+}
+const cleFichier = (f: { name?: string; nom?: string; size?: number; taille?: number }) => `${f.name ?? f.nom}|${f.size ?? f.taille}`;
+
 class GestionnaireTeleversements {
   envois: Envoi[] = $state([]);
   private fichiers = new Map<number, File>();
@@ -59,7 +81,29 @@ class GestionnaireTeleversements {
       this.envois.push({ id: this.suivant++, nom: m.nom, taille: m.taille, octets: 0, etat: 'interrompu', debit: 0, reste: null,
         message: 'Envoi interrompu : choisis de nouveau le même fichier, on reprend où on s’était arrêté.' });
     }
+    void this.restaurer();
   }
+
+  /** Après un rechargement : reprend les fichiers gardés dans IndexedDB, sans rien redemander. */
+  private async restaurer(): Promise<void> {
+    try {
+      const cles = (await idb('readonly', (s) => s.getAllKeys())) as string[];
+      for (const cle of cles) {
+        const f = await idb<File | undefined>('readonly', (s) => s.get(cle));
+        if (!f) continue;
+        const ancien = this.envois.find((e) => cleFichier(e) === cle && e.etat === 'interrompu');
+        if (!ancien && this.envois.some((e) => cleFichier(e) === cle)) continue;
+        const envoi: Envoi = ancien ?? { id: this.suivant++, nom: f.name, taille: f.size, octets: 0, etat: 'attente', debit: 0, reste: null, message: null };
+        envoi.etat = 'attente'; envoi.message = 'Reprise automatique…';
+        if (!ancien) this.envois.push(envoi);
+        this.fichiers.set(envoi.id, f);
+      }
+      this.avancer();
+    } catch { /* IndexedDB indisponible : on retombe sur la reprise manuelle */ }
+  }
+
+  private garder(f: File): void { void idb('readwrite', (s) => s.put(f, cleFichier(f))).catch(() => undefined); }
+  private oublier(e: { nom: string; taille: number }): void { void idb('readwrite', (s) => s.delete(cleFichier(e))).catch(() => undefined); }
 
   get actifs(): Envoi[] { return this.envois.filter((e) => ['attente', 'envoi', 'pause', 'reessai'].includes(e.etat)); }
   get enCours(): number { return this.actifs.length; }
@@ -87,6 +131,7 @@ class GestionnaireTeleversements {
       envoi.etat = 'attente'; envoi.message = null;
       if (!ancien) this.envois.push(envoi);
       this.fichiers.set(envoi.id, f);
+      this.garder(f);
       this.memoriser();
     }
     this.avancer();
@@ -127,7 +172,7 @@ class GestionnaireTeleversements {
       onChunkComplete: () => { if (envoi.etat === 'reessai') { envoi.etat = 'envoi'; envoi.message = null; } },
       onSuccess: () => {
         envoi.octets = envoi.taille; envoi.etat = 'termine'; envoi.reste = 0; envoi.message = 'Reçu. Préparation de la fiche…';
-        this.fichiers.delete(envoi.id); this.tus.delete(envoi.id); this.memoriser();
+        this.fichiers.delete(envoi.id); this.tus.delete(envoi.id); this.oublier(envoi); this.memoriser();
         for (const cb of this.auTermine) cb(envoi);
         this.avancer();
       },
@@ -189,7 +234,7 @@ class GestionnaireTeleversements {
     if (!e) return;
     const up = this.tus.get(id);
     if (up) void up.abort(true).catch(() => undefined);
-    this.tus.delete(id); this.fichiers.delete(id); this.dernier.delete(id);
+    this.tus.delete(id); this.fichiers.delete(id); this.dernier.delete(id); this.oublier(e);
     this.envois = this.envois.filter((x) => x.id !== id);
     this.memoriser();
     this.avancer();
