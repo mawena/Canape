@@ -3,7 +3,8 @@
   import { tick } from 'svelte';
   import { ErreurApi } from '$lib/api/client.ts';
   import { Bouton, Modale, toast } from '$lib/ui/index.ts';
-  import { modifierFilm, supprimerFilm } from './api.ts';
+  import { supprimerFilm } from './api.ts';
+  import DeplacerFilms from './DeplacerFilms.svelte';
   import AjouterPlaylist from './AjouterPlaylist.svelte';
   import { EVENEMENT_CATALOGUE, menuContextuel as M } from './menu-contextuel.svelte.ts';
 
@@ -32,15 +33,6 @@
 
   function actualiser(): void { window.dispatchEvent(new Event(EVENEMENT_CATALOGUE)); }
 
-  async function deplacer(categorie: 'film' | 'musique'): Promise<void> {
-    M.fermer();
-    let echecs = 0;
-    for (const f of modifiables) { try { await modifierFilm(f.id, { categorie }); } catch { echecs++; } }
-    const ok = modifiables.length - echecs;
-    if (ok) toast.ok(`Déplacé dans ${categorie === 'musique' ? 'la Musique' : 'les Films'}.`);
-    if (echecs) toast.erreur('Déplacement impossible.');
-    actualiser();
-  }
   async function supprimer(): Promise<void> {
     let echecs = 0;
     for (const f of modifiables) { try { await supprimerFilm(f.id); } catch (e) { echecs++; if (e instanceof ErreurApi) toast.erreur(e.message); } }
@@ -71,16 +63,13 @@
     <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.playlist = true))}>Ajouter à une playlist</button>
     {#if modifiables.length}
       <hr />
-      {#if musique}
-        <button type="button" role="menuitem" tabindex="-1" onclick={() => void deplacer('film')}>Déplacer vers les Films</button>
-      {:else}
-        <button type="button" role="menuitem" tabindex="-1" onclick={() => void deplacer('musique')}>Déplacer vers la Musique</button>
-      {/if}
+      <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.deplacement = true))}>Déplacer vers…</button>
       <button type="button" role="menuitem" tabindex="-1" class="danger" onclick={() => agir(() => (M.suppression = true))}>Supprimer</button>
     {/if}
   </div>
 {/if}
 
+<DeplacerFilms bind:ouverte={M.deplacement} {films} surFait={actualiser} />
 <AjouterPlaylist bind:ouverte={M.playlist} filmIds={ids} libelle={M.cible?.titre ?? ''} />
 <Modale bind:ouverte={M.suppression} titre={`Supprimer « ${M.cible?.titre ?? ''} » ?`}>
   <p>{modifiables.length > 1 ? `Les ${modifiables.length} fichiers et leurs fiches seront effacés` : 'Le fichier et la fiche seront effacés'} pour de bon.</p>
