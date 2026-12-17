@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.29.1] - 2026-12-17
+
+### Corrigé
+- **Musique** : titre de page et recherche alignés (en-tête de page commun), icône de note dans l'état vide, plus d'icône de film.
+- **Mise en page** : le contenu occupe toute la largeur de l'écran, aligné à gauche, au lieu d'une colonne centrée.
+
 ## [1.29.0] - 2026-12-17
 
 ### Ajouté

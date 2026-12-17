@@ -7,7 +7,7 @@
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
   import { lecteurMusique as L } from '$lib/musique/lecteur.svelte.ts';
-  import { Bouton, Champ, Chargement, EtatVide, Icone } from '$lib/ui/index.ts';
+  import { Bouton, Champ, Chargement, EnTetePage, EtatVide, Icone } from '$lib/ui/index.ts';
 
   const AUDIO = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?)$/i;
   let onglet: 'titres' | 'clips' = $state('titres');
@@ -39,13 +39,14 @@
 
 <svelte:head><title>Musique · Canapé</title></svelte:head>
 
-<header class="entete">
-  <h1>Musique</h1>
-  <div class="actions">
-    <Champ type="search" libelle="Rechercher" placeholder="Titre, artiste, album…" bind:value={recherche} />
-    <Bouton onclick={() => selecteur?.click()}><Icone nom="televerser" /> Ajouter</Bouton>
-  </div>
-</header>
+<EnTetePage titre="Musique" taille="titre2">
+  {#snippet actions()}
+    <div class="actions">
+      <Champ type="search" libelle="Rechercher" placeholder="Titre, artiste, album…" bind:value={recherche} />
+      <Bouton onclick={() => selecteur?.click()}><Icone nom="televerser" /> Ajouter</Bouton>
+    </div>
+  {/snippet}
+</EnTetePage>
 <input bind:this={selecteur} type="file" accept="audio/*,video/*,.mp3,.flac,.ogg,.opus,.m4a,.aac,.wav" multiple hidden onchange={choisir} />
 
 <div class="onglets" role="tablist">
@@ -59,7 +60,7 @@
   <Chargement />
 {:else if onglet === 'titres'}
   {#if !titres.length}
-    <EtatVide titre={recherche ? 'Aucun résultat' : 'Pas encore de musique'} texte="Ajoutez des fichiers audio (mp3, flac, m4a…) : titre, artiste et pochette sont lus automatiquement." />
+    <EtatVide icone="musique" titre={recherche ? 'Aucun résultat' : 'Pas encore de musique'} texte="Ajoutez des fichiers audio (mp3, flac, m4a…) : titre, artiste et pochette sont lus automatiquement." />
   {:else}
     <ul class="liste">
       {#each titres as f, i (f.id)}
@@ -74,7 +75,7 @@
     </ul>
   {/if}
 {:else if !clips.length}
-  <EtatVide titre="Pas encore de clip" texte="Les vidéos ajoutées depuis la section Musique apparaissent ici." />
+  <EtatVide icone="film" titre="Pas encore de clip" texte="Les vidéos ajoutées depuis la section Musique apparaissent ici." />
 {:else}
   <GrilleFilms films={clips} />
 {/if}
@@ -82,10 +83,8 @@
 <PanneauTeleversement />
 
 <style>
-  .entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  h1 { margin: 0; font-size: 22px; }
-  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin-bottom: 12px; }
+  .actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 20px 0 16px; }
   .onglets button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--discret); cursor: pointer; border-bottom: 2px solid transparent; }
   .onglets button.actif { color: var(--texte); border-bottom-color: var(--texte); }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px 16px; }
