@@ -45,13 +45,14 @@
     ev.preventDefault();
     if (envoi) return;
     erreur = null;
-    if (!fichier) {
+    const parLien = /^https?:\/\//i.test(magnet.trim());
+    if (!fichier && !parLien) {
       const e = erreurMagnet(magnet);
       if (e) { erreur = e; return; }
     }
     envoi = true;
     try {
-      const t = await telechargements.ajouter(fichier ? { fichier } : { magnet });
+      const t = await telechargements.ajouter(fichier ? { fichier } : parLien ? { lien: magnet } : { magnet });
       ouverte = false;
       toast.ok(t.nom ? `« ${t.nom} » est en route.` : 'C’est parti : on récupère les informations du torrent.');
     } catch (e) {
@@ -67,8 +68,8 @@
 
 <Modale bind:ouverte titre="Ajouter par torrent">
   <form id="form-torrent" onsubmit={envoyer} novalidate>
-    <Champ libelle="Lien magnet" bind:value={magnet} oninput={enMagnet} placeholder="magnet:?xt=urn:btih:…" autocomplete="off" spellcheck="false"
-      data-test="champ-magnet" erreur={fichier ? null : erreur} aide="Colle le lien : le film arrivera dans ta galerie quand il sera téléchargé." disabled={!!fichier} />
+    <Champ libelle="Lien magnet ou adresse d’un .torrent" bind:value={magnet} oninput={enMagnet} placeholder="magnet:?xt=urn:btih:… ou https://…/fichier.torrent" autocomplete="off" spellcheck="false"
+      data-test="champ-magnet" erreur={fichier ? null : erreur} aide="Colle un magnet ou l’adresse d’un fichier .torrent (téléchargé par Canapé) : le film arrivera dans ta galerie quand il sera téléchargé." disabled={!!fichier} />
 
     <p class="ou" aria-hidden="true"><span>ou</span></p>
 

@@ -4,6 +4,7 @@ import parseTorrent from 'parse-torrent';
 import { TAILLE_MAX_FICHIER_TORRENT, type CorpsModifTorrent, type ListeTelechargements, type Telechargement } from '@canape/partage';
 import { ErreurHttp, interdit, requeteInvalide } from '../../../commun/erreurs.ts';
 import { analyserMagnet } from './fichiers.ts';
+import { sourceDepuisLien } from './lien.ts';
 import type { SourceAjout, Torrents } from './service.ts';
 
 export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents): void {
@@ -41,8 +42,13 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
           }
         }
       } else {
-        const m = analyserMagnet((req.body as { magnet?: unknown } | null)?.magnet);
-        source = { magnet: m.magnet, infoHash: m.infoHash, nom: m.nom };
+        const corps = req.body as { magnet?: unknown; lien?: unknown } | null;
+        if (typeof corps?.lien === 'string' && corps.lien.trim()) {
+          source = await sourceDepuisLien(corps.lien);
+        } else {
+          const m = analyserMagnet(corps?.magnet);
+          source = { magnet: m.magnet, infoHash: m.infoHash, nom: m.nom };
+        }
       }
       const t = await torrents.ajouter(req.utilisateur, source);
       return reply.code(201).send(t);

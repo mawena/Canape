@@ -79,7 +79,9 @@ export interface ListeTelechargements {
 
 /** `POST /api/torrents` en JSON (ou multipart avec un fichier `.torrent`). */
 export interface CorpsAjoutTorrent {
-  magnet: string;
+  magnet?: string;
+  /** Adresse http(s) d'un fichier .torrent que le serveur télécharge. */
+  lien?: string;
 }
 
 /** `PATCH /api/torrents/:id` */
