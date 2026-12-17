@@ -32,7 +32,7 @@ CANAPE_TELECHARGEMENTS=/srv/canape/telechargements
 # Films par torrent (lien magnet ou fichier .torrent). Le moteur tourne dans un processus enfant, en nice
 # (CANAPE_TRANSCODAGE_PRIORITE). Valeurs par défaut :
 #CANAPE_TORRENTS=1
-#CANAPE_TORRENT_SIMULTANES=2
+#CANAPE_TORRENT_SIMULTANES=3
 # Octets par seconde (0 = sans limite) ; 20M accepté.
 #CANAPE_TORRENT_DEBIT_MAX=0
 #CANAPE_TORRENT_ENVOI_MAX=1M

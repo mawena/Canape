@@ -192,7 +192,7 @@ function extraireTorznab(xml: string): LigneTorznab[] {
     const seeders = entier(attr('seeders'));
     const date = Date.parse(balise('pubDate'));
     const base = {
-      source: 'torznab' as const, taille: entier(attr('size') || balise('size')), seeders,
+      source: 'torznab' as const, indexeur: balise('prowlarrindexer') || balise('jackettindexer') || null, taille: entier(attr('size') || balise('size')), seeders,
       leechers: Math.max(0, entier(attr('peers')) - seeders), date: Number.isNaN(date) ? null : new Date(date).toISOString(),
       catégorie: /^5/.test(attr('category')) ? 'Série' : 'Film', langue: langueDe(nom), imdb: attr('imdbid').replace(/^tt/, '') || null,
     };

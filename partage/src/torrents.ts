@@ -109,6 +109,8 @@ export type LangueRecherche = 'vf' | 'vostfr' | 'multi' | 'inconnue';
 export interface ResultatRecherche {
   id: string;
   source: SourceRecherche;
+  /** Nom de l'indexeur d'origine (« C411 », « Torrent9 »…) quand la source en regroupe plusieurs. */
+  indexeur?: string | null;
   nom: string;
   /** Taille en octets (0 si la source ne la donne pas). */
   taille: number;
