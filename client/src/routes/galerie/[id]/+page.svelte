@@ -20,9 +20,10 @@
   const id = $derived(page.params['id'] ?? '');
   let film: Film | null = $state(null);
   /** Un clip ou un titre de musique vit dans l'onglet Musique, pas dans les films. */
-  /** Comment nommer l'élément affiché : un film, un épisode de série ou un morceau. */
-  const ce = $derived(clip ? 'ce morceau' : film?.saison != null ? 'cet épisode' : 'ce film');
   const clip = $derived((film as Film | null)?.categorie === 'musique');
+  /** Comment nommer l'élément affiché : un film, un épisode de série ou un morceau. */
+  const ce = $derived(clip ? 'ce morceau' : (film as Film | null)?.saison != null ? 'cet épisode' : 'ce film');
+  let sectionChoisie: 'film' | 'musique' = $state('film');
   $effect(() => { sectionImposee.valeur = clip ? 'musique' : null; return () => { sectionImposee.valeur = null; }; });
   let regarderSeul = $state(false);
   let choixPlaylist = $state(false);
@@ -96,7 +97,7 @@
 
   function commencerEdition(): void {
     if (!film) return;
-    titre = film.titre; annee = film.annee ? String(film.annee) : ''; resume = film.resume ?? '';
+    sectionChoisie = film.categorie; titre = film.titre; annee = film.annee ? String(film.annee) : ''; resume = film.resume ?? '';
     requeteTmdb = film.titre;
     candidats = null;
     edition = true;
@@ -106,10 +107,11 @@
     if (!film) return;
     enregistrement = true;
     try {
+      const anciennecategorie = film.categorie;
       const n = annee.trim() === '' ? null : Number(annee);
-      adopter(await modifierFilm(film.id, { titre, annee: n, resume: resume.trim() || null }));
+      adopter(await modifierFilm(film.id, { titre, annee: n, resume: resume.trim() || null, ...(sectionChoisie !== film.categorie ? { categorie: sectionChoisie } : {}) }));
       edition = false;
-      toast.ok('Fiche enregistrée.');
+      toast.ok(sectionChoisie !== anciennecategorie ? (sectionChoisie === 'musique' ? 'Déplacé dans la Musique.' : 'Déplacé dans les Films.') : 'Fiche enregistrée.');
     } catch (e) {
       toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible d’enregistrer.');
     } finally { enregistrement = false; }
@@ -321,6 +323,12 @@
 
     <Modale bind:ouverte={edition} titre="Modifier la fiche">
       <form class="formulaire" onsubmit={(e) => { e.preventDefault(); void enregistrer(); }}>
+        <fieldset class="section-choix">
+          <legend>Section</legend>
+          <label class="radio"><input type="radio" name="section" value="film" bind:group={sectionChoisie} /> Films et séries</label>
+          <label class="radio"><input type="radio" name="section" value="musique" bind:group={sectionChoisie} /> Musique</label>
+          <p class="discret">Si Canapé s’est trompé, place ce fichier dans la bonne section.</p>
+        </fieldset>
         <Champ libelle="Titre" bind:value={titre} required maxlength={300} />
         <Champ libelle="Année" bind:value={annee} inputmode="numeric" pattern="[0-9]{'{4}'}" placeholder="2024" />
         <label class="zone"><span>Résumé</span><textarea bind:value={resume} rows="5" maxlength="5000"></textarea></label>
@@ -400,4 +408,7 @@
   .candidats button:hover { border-color: var(--lampe); }
   .candidats small { color: var(--discret, #9f99ad); }
   .boutons { display: flex; justify-content: flex-end; gap: 8px; }
+  .section-choix { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--e-4); align-items: center; }
+  .section-choix legend { font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.1em; text-transform: uppercase; color: var(--doux); margin-bottom: var(--e-2); }
+  .section-choix p { flex-basis: 100%; margin: 0; }
 </style>
