@@ -117,7 +117,19 @@ test.describe('Soirée à plusieurs films', () => {
       // ---- Fin du premier film : entracte chez les deux, même temps, pas d'écran de fin ----
       await a.getByTestId('lecture').click();
       await expect(b.getByTestId('salle')).toHaveAttribute('data-lecture', 'true');
-      await a.keyboard.press('Shift+ArrowRight');
+      // La vidéo est mise au bout, « ended » est émis depuis la page : le saut au clavier (+30 s) se perdait parfois sous
+      // WebKit (flèche qui ouvre le menu, page pas encore prête) et la fin n'arrivait jamais.
+      await expect.poll(async () => {
+        if (await a.getByTestId('entracte').count()) return true;
+        await a.keyboard.press('Escape').catch(() => {}); // referme un menu éventuellement ouvert par une flèche
+        await a.evaluate(() => {
+          const v = document.querySelector('video');
+          if (!v) return;
+          if (Number.isFinite(v.duration)) v.currentTime = v.duration;
+          v.dispatchEvent(new Event('ended'));
+        });
+        return a.getByTestId('entracte').count() > 0;
+      }, { timeout: 40_000 }).toBe(true);
       for (const p of [a, b]) {
         await expect(p.getByTestId('entracte')).toBeVisible({ timeout: 40_000 });
         await expect(p.getByTestId('salle')).toHaveAttribute('data-entracte', 'true');
@@ -169,8 +181,27 @@ test.describe('Soirée à plusieurs films', () => {
 
       // ---- Fin du second (dernier) film : l'écran de fin parle de la soirée ----
       // On s'assure que le second film joue (il peut être fini après le passage au programme) avant de l'avancer.
+      // En plus de faire avancer de 30 s, la flèche ouvre le menu de la salle sous WebKit ; on le referme, sinon « Revoir
+      // la fin » serait cliqué et l'écran de fin ne reviendrait pas.
+      // « Revoir la fin » (utilisé plus haut) empêche l'écran de fin de revenir pour le même film, même quand on repart
+      // du début : on recharge les deux pages pour repartir d'un état propre.
+      for (const p of [a, b]) {
+        await p.reload();
+        await p.getByTestId('entrer-salle').click();
+        await expect(p.getByTestId('salle')).toHaveAttribute('data-liaison', 'ouvert');
+      }
       await attendreLaLecture(a, b);
-      await a.keyboard.press('Shift+ArrowRight');
+      // Même geste qu'à la fin du premier film : au bout du film puis « ended ».
+      await expect.poll(async () => {
+        if (await a.getByTestId('fin-seance').count()) return true;
+        await a.evaluate(() => {
+          const v = document.querySelector('video');
+          if (!v) return;
+          if (Number.isFinite(v.duration)) v.currentTime = v.duration;
+          v.dispatchEvent(new Event('ended'));
+        });
+        return a.getByTestId('fin-seance').count() > 0;
+      }, { timeout: 40_000 }).toBe(true);
       for (const p of [a, b]) {
         await expect(p.getByTestId('fin-seance')).toBeVisible({ timeout: 40_000 });
         await expect(p.getByTestId('invite-note')).toHaveText('Un mot sur cette soirée ?');
