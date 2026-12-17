@@ -30,6 +30,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.20.0 — versions allégées (480p, 720p, 1080p) et choix de la qualité (phase 34)
 - [x] 1.21.0 — source Torznab (Prowlarr), export et suppression du compte, purge des sessions (phase 32)
 - [x] 1.22.0 — lecteur vidéo complet : commandes propres, vitesse, raccourcis, reprise, double-tap (phase 35)
+- [x] 1.22.1 — essais Transmission : attente de l'effacement des données après un retrait (échecs intermittents)
 
 ## Phase 31 — Mise en ligne web (1.18.0)
 
@@ -43,7 +44,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Phase 32 — Restes à traiter
 
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
-- [ ] Essais Transmission : un téléchargement n atteint parfois pas « terminé » en 40 s — non reproduit le 17/12 (4 passages complets du vrai Transmission, tous verts) ; à surveiller
+- [x] Essais Transmission : échec intermittent sur le dossier de téléchargement encore présent après un retrait — corrigé le 17/12 (le test attend désormais l'effacement ; 7 passages du vrai Transmission verts), reste le symptôme « jamais terminé en 40 s » à surveiller
 - [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
 - [x] Données personnelles : sessions expirées purgées toutes les heures ; journaux limités à 30 jours (`deploiement/journald-canape.conf`, à installer par root)
 - [x] Compte : export JSON et suppression par l utilisateur lui-même (page compte)

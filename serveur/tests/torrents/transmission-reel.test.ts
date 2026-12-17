@@ -182,7 +182,7 @@ describe('vrai Transmission en local', { skip: BINAIRE ? false : 'CANAPE_ESSAI_T
     assert.equal((await supprimer(t.app, `/api/torrents/${tel.id}`, alice)).statusCode, 204);
     assert.equal((await liste(t, alice)).telechargements.some((l) => l.id === tel.id), false);
     await attendre(async () => (await tgetOuNul(s.infoHash)) === null, 15_000, 100, 'torrent jamais retiré de Transmission');
-    assert.equal(existsSync(dossier), false);
+    await attendre(async () => !existsSync(dossier), 15_000, 100, 'données du torrent jamais effacées');
     assert.equal(statSync(fichierFilm).nlink, 1);
     assert.equal(statSync(fichierFilm).size, statSync(MKV_ESSAI).size);
   });

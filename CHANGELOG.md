@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.22.1] — 2026-12-17
+
+### Corrigé
+
+- Essais Transmission : l'attente de l'effacement des données après un retrait (Transmission les supprime après avoir
+  répondu) remplace une vérification immédiate, source d'échecs intermittents.
+
 ## [1.22.0] — 2026-12-17
 
 ### Ajouté
