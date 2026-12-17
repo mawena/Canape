@@ -57,7 +57,7 @@ workflows:
     when:
       changeset:
         includes:
-          - pattern: 'mobile/**'
+          - 'mobile/'
     triggering:
       events: [push]
       cancel_previous_builds: true
