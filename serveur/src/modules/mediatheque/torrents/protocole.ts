@@ -34,10 +34,13 @@ export interface EtatTorrentEnfant {
   debit: number;
   debitEnvoi: number;
   pairs: number;
-  /** Transmission seulement : torrent privé, ratio envoyé / reçu (`null` si inconnu), dernière réponse refusée d'un tracker. */
+  /** Transmission seulement : torrent privé, ratio envoyé / reçu (`null` si inconnu), dernière réponse refusée d'un tracker,
+   *  sources et demandeurs annoncés par les trackers (`null` si inconnus). */
   prive?: boolean;
   ratio?: number | null;
   messageTracker?: string | null;
+  sources?: number | null;
+  demandeurs?: number | null;
 }
 
 /** Parent → enfant. */

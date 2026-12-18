@@ -61,6 +61,9 @@ export interface Telechargement {
   enPartage: boolean;
   /** Ratio envoyé / reçu, `null` si inconnu. */
   ratio: number | null;
+  /** Sources (pairs qui ont tout) et demandeurs (pairs qui téléchargent) selon les trackers ; `null` si inconnus (moteur intégré, tracker muet). */
+  sources: number | null;
+  demandeurs: number | null;
   /** Dernière réponse des trackers quand elle explique un problème (refus, erreur), en clair ; sinon `null`. */
   messageTracker: string | null;
   /** Moteur qui télécharge : Transmission sur le serveur, ou WebTorrent intégré (secours). */

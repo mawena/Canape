@@ -47,6 +47,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.36.0 et 1.36.1 — plus de doublons ; page de détail redessinée, cartes toujours ouvertes
 - [x] 1.37.0 — page Téléchargements à onglets, musique en continu entre les pages
 - [x] 1.38.0 — fiche d'un film : lecteur en tête, sur toute la largeur, chargé seulement à la lecture ; qualité toujours proposée (Auto, Originale, 720p, 480p)
+- [x] 1.39.0 — sources et demandeurs sur chaque ligne en partage
 
 ## Phase 32 — Restes à traiter
 

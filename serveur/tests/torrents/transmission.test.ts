@@ -139,6 +139,10 @@ describe('moteur Transmission (faux RPC)', () => {
     t.faux.fixerRatio(hash, 0.7);
     const avecRatio = await attendre(async () => { const y = await ligne(id); return y?.ratio === 0.7 ? y : undefined; }, 10_000, 50, 'ratio jamais vu');
     assert.ok(avecRatio.debitEnvoi > 0);
+    assert.equal(avecRatio.sources, null); // le tracker n'a encore rien dit
+    // Sources et demandeurs : ceux du tracker qui répond, l'autre (muet) ne compte pas.
+    t.faux.fixerEssaim(hash, 281, 2);
+    await attendre(async () => { const y = await ligne(id); return y?.sources === 281 && y.demandeurs === 2 ? y : undefined; }, 10_000, 50, 'essaim jamais vu');
     // Même torrent : refusé tant qu'il est partagé.
     assert.equal((await posterTorrent(t.app, t.admin, 'film.torrent', tr.octets)).statusCode, 409);
     // DELETE : torrent retiré avec ses données, ligne retirée, film gardé et lisible.

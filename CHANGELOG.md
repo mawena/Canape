@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.39.0] - 2026-12-18
+
+### Ajouté
+- **Sources et demandeurs sur chaque ligne en partage** (moteur Transmission), d'après le tracker : par exemple « 281 sources · 2 demandeurs ». Une infobulle explique qu'un ratio qui ne monte pas veut souvent dire que personne ne demande le fichier, et non que le partage est en panne. Les chiffres sont absents quand le tracker ne les donne pas ou avec le moteur intégré.
+
 ## [1.38.0] - 2026-12-18
 
 ### Modifié

@@ -28,7 +28,7 @@ export interface TorrentFaux {
   rateDownload: number;
   rateUpload: number;
   peersConnected: number;
-  trackerStats: Array<{ lastAnnounceResult: string; lastAnnounceSucceeded: boolean; lastAnnounceTime: number }>;
+  trackerStats: Array<{ lastAnnounceResult: string; lastAnnounceSucceeded: boolean; lastAnnounceTime: number; seederCount?: number; leecherCount?: number }>;
   isFinished: boolean;
   /** Pas de métadonnées (lien magnet) tant que `donnerMetadonnees` n'est pas appelé. */
   sansMeta: boolean;
@@ -271,5 +271,14 @@ export class FauxTransmission {
     t.uploadRatio = ratio;
     t.rateUpload = 500;
     if (t.seedRatioMode === 1 && t.seedRatioLimit !== null && ratio >= t.seedRatioLimit) { t.status = 0; t.isFinished = true; }
+  }
+
+  /** Un tracker annonce la taille de l'essaim ; le second, muet (-1), ne compte pas. */
+  fixerEssaim(hash: string, sources: number, demandeurs: number): void {
+    const maintenant = Math.floor(Date.now() / 1000);
+    this.torrent(hash).trackerStats = [
+      { lastAnnounceResult: 'Success', lastAnnounceSucceeded: true, lastAnnounceTime: maintenant, seederCount: sources, leecherCount: demandeurs },
+      { lastAnnounceResult: '', lastAnnounceSucceeded: false, lastAnnounceTime: 0, seederCount: -1, leecherCount: -1 },
+    ];
   }
 }

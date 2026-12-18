@@ -21,7 +21,7 @@ export function doitRafraichir(liste: Array<Pick<Telechargement, 'etat'> & Parti
 
 // Les champs de la phase 16 (`prive`, `enPartage`, `ratio`, `messageTracker`, `moteur`) peuvent manquer (serveur plus ancien) :
 // `undefined` vaut `false` / `null`.
-type ChampsPartage = Partial<Pick<Telechargement, 'prive' | 'enPartage' | 'ratio' | 'messageTracker' | 'debitEnvoi'>>;
+type ChampsPartage = Partial<Pick<Telechargement, 'prive' | 'enPartage' | 'ratio' | 'messageTracker' | 'debitEnvoi' | 'sources' | 'demandeurs'>>;
 export const estPrive = (t: ChampsPartage): boolean => t.prive === true;
 /** Fini mais encore partagé : la ligne garde sa place dans la section « En partage ». */
 export const estEnPartage = (t: Pick<Telechargement, 'etat'> & ChampsPartage): boolean => t.etat === 'termine' && t.enPartage === true;
@@ -48,6 +48,21 @@ export function detailPartage(t: ChampsPartage): string {
   if (t.debitEnvoi && t.debitEnvoi > 0) parts.push(`${formaterDebit(t.debitEnvoi)} envoyés`);
   return parts.join(' · ');
 }
+
+/** Un nombre de pairs en clair : « aucun demandeur », « 1 source », « 1 234 sources » ; `null` si inconnu. */
+function compte(n: number | null | undefined, un: string, aucun: string): string | null {
+  if (n === null || n === undefined || !Number.isFinite(n) || n < 0) return null;
+  return n === 0 ? aucun : `${Math.round(n).toLocaleString('fr-FR')} ${un}${n > 1 ? 's' : ''}`;
+}
+
+/** « 281 sources · 2 demandeurs » d'après les trackers ; `null` s'ils ne l'ont pas dit. */
+export function detailEssaim(t: ChampsPartage): string | null {
+  const parts = [compte(t.sources, 'source', 'aucune source'), compte(t.demandeurs, 'demandeur', 'aucun demandeur')].filter((x): x is string => x !== null);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/** Aide de la ligne « sources · demandeurs ». */
+export const AIDE_ESSAIM = "D'après le tracker : les sources ont déjà tout le fichier, les demandeurs le téléchargent. Sans demandeur, il n'y a rien à envoyer et le ratio ne monte pas.";
 
 /** Sépare la liste : ce qui est en cours ou fini (non partagé) d'un côté, ce qui est encore partagé de l'autre. L'ordre est gardé. */
 export function repartir<T extends Pick<Telechargement, 'etat'> & ChampsPartage>(liste: T[]): { enCours: T[]; enPartage: T[] } {

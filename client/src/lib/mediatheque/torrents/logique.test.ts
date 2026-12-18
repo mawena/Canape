@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Telechargement } from '@canape/partage';
-import { choixValide, detailChiffres, detailPartage, doitRafraichir, enAttentePlace, erreurFichierTorrent, erreurMagnet, estEnPartage, estPrive, formaterRatio, libelleEtat, messageAjout, messageTrackerAffiche, metadonneesLongues, nomAffiche, nouvellementTermines, repartir, resumePanneau, suivreInactivite, totalChoisi } from './logique.ts';
+import { choixValide, detailChiffres, detailEssaim, detailPartage, doitRafraichir, enAttentePlace, erreurFichierTorrent, erreurMagnet, estEnPartage, estPrive, formaterRatio, libelleEtat, messageAjout, messageTrackerAffiche, metadonneesLongues, nomAffiche, nouvellementTermines, repartir, resumePanneau, suivreInactivite, totalChoisi } from './logique.ts';
 
 const sp = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 const t = (p: Partial<Telechargement> = {}): Telechargement => ({
   id: 'a', proprietaireId: 1, proprietairePrenom: 'Lou', nom: 'Film', infoHash: 'x', etat: 'telechargement', progression: 0.5,
   octetsRecus: 500_000_000, octetsTotal: 1_000_000_000, debit: 4_100_000, debitEnvoi: 0, pairs: 12, resteSecondes: 120,
-  fichiers: [], filmIds: [], erreur: null, prive: false, enPartage: false, ratio: null, messageTracker: null, moteur: 'transmission', creeLe: '', termineLe: null, ...p,
+  fichiers: [], filmIds: [], erreur: null, prive: false, enPartage: false, ratio: null, sources: null, demandeurs: null, messageTracker: null, moteur: 'transmission', creeLe: '', termineLe: null, ...p,
 });
 
 test('validation du lien magnet', () => {
@@ -88,6 +88,17 @@ test('ratio en français', () => {
   assert.equal(formaterRatio(null), '—');
   assert.equal(formaterRatio(undefined), '—');
   assert.equal(formaterRatio(Number.NaN), '—');
+});
+
+test('sources et demandeurs en clair', () => {
+  assert.equal(detailEssaim({ sources: 281, demandeurs: 2 }), '281 sources · 2 demandeurs');
+  assert.equal(detailEssaim({ sources: 1, demandeurs: 1 }), '1 source · 1 demandeur');
+  assert.equal(detailEssaim({ sources: 195, demandeurs: 0 }), '195 sources · aucun demandeur');
+  assert.equal(detailEssaim({ sources: 0, demandeurs: 3 }), 'aucune source · 3 demandeurs');
+  assert.equal(sp(detailEssaim({ sources: 1234, demandeurs: null }) ?? ''), '1 234 sources');
+  assert.equal(detailEssaim({ sources: null, demandeurs: null }), null);
+  assert.equal(detailEssaim({}), null);
+  assert.equal(detailEssaim({ sources: -1, demandeurs: Number.NaN }), null);
 });
 
 test('en partage : texte, tri et champs absents', () => {
