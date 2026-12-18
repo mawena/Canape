@@ -74,7 +74,7 @@
   .voile.compte { background: rgba(10, 9, 8, 0.4); backdrop-filter: blur(2px); z-index: 7; }
   h2, .grand { font: 650 1.375rem / 1.25 var(--titre); letter-spacing: -0.025em; margin: 0; }
   .chiffre { font: 500 104px/1 var(--mono); letter-spacing: -0.05em; margin: 0; animation: fondu 200ms; }
-  .auteur, .petit { margin: 0; color: var(--doux, #c0bacb); }
+  .auteur, .petit { margin: 0; color: var(--doux); }
   p { margin: 0; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
   .anneau { width: 56px; height: 56px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.15); border-top-color: var(--lampe); animation: tour 1.1s linear infinite; }

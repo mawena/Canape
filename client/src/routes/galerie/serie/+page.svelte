@@ -182,10 +182,10 @@
   .infos { flex: 1; min-width: 0; display: grid; gap: 6px; }
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .duree { color: var(--doux); font-size: 0.875rem; flex: none; text-align: right; min-width: 4.5ch; font-variant-numeric: tabular-nums; }
-  .vu .duree { color: var(--ok, #2f8f5b); font-weight: 600; }
+  .vu .duree { color: var(--ok); font-weight: 600; }
   .outil { width: 52px; flex: none; border: 0; border-left: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--doux); cursor: pointer; display: grid; place-items: center; }
   .outil:hover { background: var(--s2); color: var(--texte); }
-  .outil[aria-pressed='true'] { color: var(--ok, #2f8f5b); }
+  .outil[aria-pressed='true'] { color: var(--ok); }
   @media (max-width: 640px) {
     .tete { gap: 16px; }
     .tete img { width: 96px; }

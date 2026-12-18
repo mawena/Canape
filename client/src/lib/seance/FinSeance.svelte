@@ -54,14 +54,14 @@
   .voile { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: rgba(14, 14, 16, 0.96); color: #fff; text-align: center; }
   .contenu { display: grid; justify-items: center; gap: var(--e-5); max-width: 560px; animation: apparition var(--d-3) var(--ease); }
   h2 { margin: 0; font: 650 clamp(2rem, 6vw, 3rem) / 1.05 var(--titre); letter-spacing: -0.03em; }
-  .temps { margin: 0; min-height: 1.5em; font: 500 1.25rem / 1.3 var(--texte-police); color: var(--doux, #c0bacb); }
+  .temps { margin: 0; min-height: 1.5em; font: 500 1.25rem / 1.3 var(--texte-police); color: var(--doux); }
   .presents { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--e-5); flex-wrap: wrap; justify-content: center; }
   .presents li { display: grid; justify-items: center; gap: 6px; }
   .rond { position: relative; display: inline-flex; }
   .pastille { position: absolute; right: -10px; top: -8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--s2); border: 2px solid var(--fond); font-size: 16px; animation: pop var(--d-3) var(--ressort); }
-  .prenom { font: 600 14px / 1 var(--texte-police); color: var(--doux, #c0bacb); }
+  .prenom { font: 600 14px / 1 var(--texte-police); color: var(--doux); }
   .note-bloc { display: grid; gap: var(--e-3); justify-items: center; }
-  .invite { margin: 0; font: 600 15px / 1.2 var(--texte-police); color: var(--doux, #c0bacb); }
+  .invite { margin: 0; font: 600 15px / 1.2 var(--texte-police); color: var(--doux); }
   .actions { display: flex; gap: var(--e-3); flex-wrap: wrap; justify-content: center; margin-top: var(--e-2); }
   @keyframes apparition { from { opacity: 0; transform: translateY(8px); } }
   @keyframes pop { from { opacity: 0; transform: scale(0.4); } }

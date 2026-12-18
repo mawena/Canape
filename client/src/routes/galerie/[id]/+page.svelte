@@ -445,9 +445,9 @@
   .lignes li:last-child { border-bottom: 0; }
   .lignes li .lien { margin-left: auto; }
   .liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  .discret { color: var(--discret, #9f99ad); }
+  .discret { color: var(--discret); }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
-  dt { color: var(--discret, #9f99ad); } dd { margin: 0; overflow-wrap: anywhere; }
+  dt { color: var(--discret); } dd { margin: 0; overflow-wrap: anywhere; }
   .lien { background: none; border: 1px solid var(--bord-vif); border-radius: 4px; color: var(--mal); padding: 4px 10px; min-height: 28px; font: 600 12px/1 var(--texte-police); cursor: pointer; }
   .lien:hover { background: var(--s3); }
   fieldset { border: 0; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
@@ -457,12 +457,12 @@
   .erreur { color: var(--mal); }
   .formulaire { display: grid; gap: 14px; }
   .zone { display: grid; gap: 6px; font-size: 0.85rem; color: var(--doux); }
-  textarea, .recherche { background: var(--s2, #1d1b26); border: 1px solid var(--bord-champ, #7d7790); border-radius: var(--r-m); padding: 12px 14px; color: var(--texte); font: inherit; width: 100%; }
+  textarea, .recherche { background: var(--s2); border: 1px solid var(--bord-champ); border-radius: var(--r-m); padding: 12px 14px; color: var(--texte); font: inherit; width: 100%; }
   .rangee { display: flex; gap: 8px; }
   .candidats { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; max-height: 220px; overflow: auto; }
-  .candidats button { width: 100%; text-align: left; background: var(--s1, #15141c); border: 1px solid var(--bord, #2f2c3b); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
+  .candidats button { width: 100%; text-align: left; background: var(--s1); border: 1px solid var(--bord); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
   .candidats button:hover { border-color: var(--texte); background: var(--s2); }
-  .candidats small { color: var(--discret, #9f99ad); }
+  .candidats small { color: var(--discret); }
   .boutons { display: flex; justify-content: flex-end; gap: 8px; }
   .section-choix { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--e-4); align-items: center; }
   .section-choix legend { font: 600 14px/1.2 var(--texte-police); color: var(--texte); margin-bottom: var(--e-2); }

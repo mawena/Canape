@@ -67,8 +67,8 @@
 
 <style>
   .liste { list-style: none; margin: 0 0 var(--espace-4, 16px); padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow: auto; }
-  .liste button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--bordure, #3a3745); border-radius: var(--rayon-s, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-  .liste button:hover:not(:disabled) { border-color: var(--lampe, #b3201b); }
-  small { color: var(--discret, #9f99ad); }
+  .liste button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--bordure); border-radius: var(--rayon-s, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+  .liste button:hover:not(:disabled) { border-color: var(--lampe); }
+  small { color: var(--discret); }
   .nouvelle { display: grid; gap: var(--espace-3, 12px); }
 </style>

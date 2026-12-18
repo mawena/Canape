@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.43.0] - 2026-12-18
+
+### Modifié
+- **Charte Graphite appliquée jusqu'au bout.** Web : les anciennes couleurs de secours (violet, rouge, bleu) sont retirées des composants, tout passe par les jetons. iPhone : thème complet (barre d'onglets, boutons, cartes, fenêtres, feuilles, messages, interrupteurs, bouton flottant) en gris neutres, sans teinte.
+- **Icône de l'appli iPhone** : le canapé Graphite (fond #0e0e10, motif #ececee), ajoutée à l'IPA à la construction.
+
 ## [1.42.0] - 2026-12-18
 
 ### Ajouté

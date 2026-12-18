@@ -47,7 +47,13 @@ class Graphite {
       onError: Colors.white,
       surface: surface,
       onSurface: fg,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: bg,
+      surfaceContainerLow: surface,
+      surfaceContainer: surface,
+      surfaceContainerHigh: surface,
       surfaceContainerHighest: surface2,
+      onSurfaceVariant: muted,
       outline: line,
     );
     final rayon = BorderRadius.circular(12);
@@ -87,6 +93,56 @@ class Graphite {
         labelStyle: TextStyle(color: muted, fontSize: 12),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: fg),
+      dividerTheme: DividerThemeData(color: line, space: 1, thickness: 1),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: surface2,
+        elevation: 0,
+        height: 64,
+        labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+              fontSize: 11,
+              fontWeight: st.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+              color: st.contains(WidgetState.selected) ? fg : muted,
+            )),
+        iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(size: 22, color: st.contains(WidgetState.selected) ? fg : muted)),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: fg,
+          side: BorderSide(color: line),
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: rayon),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: fg)),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: fg,
+        foregroundColor: accentFg,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: fg,
+        contentTextStyle: TextStyle(color: accentFg, fontSize: 14),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: rayon),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? accentFg : muted),
+        trackColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? fg : surface2),
+        trackOutlineColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? fg : line),
+      ),
+      listTileTheme: ListTileThemeData(iconColor: muted, shape: RoundedRectangleBorder(borderRadius: rayon)),
     );
   }
 }
