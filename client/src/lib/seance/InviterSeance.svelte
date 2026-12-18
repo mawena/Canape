@@ -146,11 +146,11 @@
   .lien { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--r-m, 12px); border: 1px solid var(--bord-champ); background: var(--s1); color: var(--texte); font: 0.9rem ui-monospace, 'SFMono-Regular', Menlo, monospace; text-overflow: ellipsis; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-m, 12px); border: 1px solid var(--bord-vif); background: var(--s3); font-weight: 600; flex: 1 1 auto; }
-  .action.primaire { background: var(--lampe); border-color: transparent; color: var(--lampe-sur, #fff); }
+  .action.primaire { background: var(--lampe); border-color: transparent; color: var(--lampe-sur); }
   .action:disabled { opacity: 0.5; cursor: not-allowed; }
   .note { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--doux); }
   .erreur { margin: 0; color: var(--mal); font-size: 0.9rem; }
-  :is(.rond, .secondaire, .x, .action, .lien):focus-visible { outline: 2px solid var(--lampe, #60a5fa); outline-offset: 2px; }
+  :is(.rond, .secondaire, .x, .action, .lien):focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
   @keyframes entree { from { opacity: 0; transform: translateY(6px); } }
 
   @media (max-width: 640px) {

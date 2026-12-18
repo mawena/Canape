@@ -69,18 +69,18 @@
 <input bind:this={selecteur} type="file" accept="video/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.ts,.m2ts" hidden onchange={choisir} />
 
 <style>
-  .panneau { background: var(--s1, #15141c); border: 1px solid var(--bord, #2f2c3b); border-radius: 14px; padding: 8px 14px; }
+  .panneau { background: var(--s1); border: 1px solid var(--bord); border-radius: 14px; padding: 8px 14px; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; }
   .envoi { display: grid; gap: 8px; padding: 12px 0; }
-  .envoi + .envoi { border-top: 1px solid var(--bord, #2f2c3b); }
+  .envoi + .envoi { border-top: 1px solid var(--bord); }
   .ligne { display: flex; align-items: center; gap: 10px; }
-  .icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--s2, #1d1b26); color: var(--lampe); }
-  .fini .icone { color: var(--ok, #5fdcae); }
-  .erreur .icone { color: var(--mal, #ff7b6e); }
+  .icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--s2); color: var(--lampe); }
+  .fini .icone { color: var(--ok); }
+  .erreur .icone { color: var(--mal); }
   .erreur { outline: 1px solid rgba(255, 123, 110, 0.6); outline-offset: 4px; border-radius: 10px; }
   .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .actions { display: flex; gap: 4px; }
-  .detail { margin: 0; font-size: 0.875rem; color: var(--doux, #c0bacb); }
+  .detail { margin: 0; font-size: 0.875rem; color: var(--doux); }
   .chiffres { font-variant-numeric: tabular-nums; }
-  .erreur .detail { color: var(--mal, #ff7b6e); }
+  .erreur .detail { color: var(--mal); }
 </style>

@@ -84,8 +84,8 @@
     .boite:hover .coin { transform: translateY(-2px); }
   }
   .puce { display: inline-flex; align-items: center; gap: 4px; background: rgba(20, 18, 16, 0.86); border-radius: var(--r-pill); padding: 4px 9px; font-size: 0.75rem; font-weight: 550; color: #ececee; backdrop-filter: blur(8px); }
-  .alerte { color: var(--alerte, #ffd166); }
-  .mal { color: var(--mal, #ff7b6e); }
+  .alerte { color: var(--alerte); }
+  .mal { color: var(--mal); }
   .rose { color: #ececee; }
   .titre { margin: 10px 0 0; font: 550 14.5px/1.3 var(--titre); letter-spacing: -0.005em; transition: color var(--d-1) var(--ease); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .details { margin: 2px 0 0; font-size: 13px; color: var(--discret); }

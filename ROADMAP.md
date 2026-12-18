@@ -51,6 +51,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.40.0 — refonte de l'interface (charte Graphite) et nouvelle icône canapé
 - [x] 1.41.0 — génériques reconnus (passer l'intro, ending) et bouton « Épisode suivant » (web et iPhone)
 - [x] 1.42.0 — appli iPhone complète : séries, soirées et salle synchronisée, musique en arrière-plan, historique, téléchargements, compte, notifications, administration
+- [x] 1.43.0 — charte Graphite complète (web et iPhone), icône de l'appli iPhone
 
 ## Phase 32 — Restes à traiter
 

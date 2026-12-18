@@ -269,7 +269,7 @@
   .plein-ecran-message { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; }
   .salle {
     position: relative; display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden;
-    background: var(--fond, #0d0c12); color: #fff; user-select: none;
+    background: var(--fond); color: #fff; user-select: none;
   }
   .salle.plein-cadre { position: fixed; inset: 0; z-index: 100; }
   .salle.repos { cursor: none; }
@@ -292,7 +292,7 @@
   .ok .point { background: var(--ok); }
   .moyen .point { background: var(--alerte); }
   .mal .point { background: var(--mal); }
-  .details, .liste-presents { position: absolute; top: 44px; right: 0; z-index: 9; background: var(--s2, #1d1b26); border: 1px solid var(--bord-vif); border-radius: var(--r-l); padding: 12px 14px; display: grid; gap: 6px; min-width: 240px; box-shadow: var(--ombre-3); font-size: 0.9rem; margin: 0; list-style: none; }
+  .details, .liste-presents { position: absolute; top: 44px; right: 0; z-index: 9; background: var(--s2); border: 1px solid var(--bord-vif); border-radius: var(--r-l); padding: 12px 14px; display: grid; gap: 6px; min-width: 240px; box-shadow: var(--ombre-3); font-size: 0.9rem; margin: 0; list-style: none; }
   .details p { margin: 0; }
   .pile { display: flex; border: 0; background: none; padding: 0; color: #fff; }
   .av { margin-left: -10px; display: inline-flex; }
@@ -306,14 +306,14 @@
   .bas { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: opacity 220ms; }
   .repos .haut, .repos .bas { opacity: 0; pointer-events: none; }
   .repos .conseil { display: none; }
-  .aide { position: absolute; z-index: 20; inset: 0; margin: auto; width: min(420px, 90vw); height: fit-content; background: var(--s1, #15141c); border: 1px solid var(--bord-vif); border-radius: var(--r-xl); padding: 20px 24px; display: grid; gap: 10px; }
+  .aide { position: absolute; z-index: 20; inset: 0; margin: auto; width: min(420px, 90vw); height: fit-content; background: var(--s1); border: 1px solid var(--bord-vif); border-radius: var(--r-xl); padding: 20px 24px; display: grid; gap: 10px; }
   .aide h2 { font: 600 1.125rem / 1.3 var(--titre); letter-spacing: -0.015em; margin: 0; }
   .aide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  kbd { background: var(--s3, #282532); border-radius: 6px; padding: 1px 7px; font: inherit; font-size: 0.85rem; }
+  kbd { background: var(--s3); border-radius: 6px; padding: 1px 7px; font: inherit; font-size: 0.85rem; }
 
   /* Téléphone en portrait : le film n'est jamais couvert ; caméras en rangée dessous, commandes dans le flux. */
   .salle:not(.portrait) :global(.vignettes.rangee) { margin-bottom: 112px; position: relative; z-index: 4; }
-  .portrait .haut { position: static; padding: 8px 12px; background: var(--s1, #15141c); }
+  .portrait .haut { position: static; padding: 8px 12px; background: var(--s1); }
   .portrait .scene { flex: none; aspect-ratio: 16 / 9; }
   /* Entracte sur téléphone : la scène grandit pour l'affiche, le minuteur et les boutons. */
   .portrait.en-entracte .scene { aspect-ratio: auto; min-height: 300px; }

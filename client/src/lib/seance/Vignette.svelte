@@ -80,13 +80,13 @@
 <style>
   .vignette {
     position: relative; width: var(--largeur-vignette, 176px); aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
-    background: var(--s3, #282532); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: var(--ombre-2);
+    background: var(--s3); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: var(--ombre-2);
     transition: border-color 600ms, box-shadow 600ms; flex: none; touch-action: none;
   }
   .vignette.petite { width: 92px; }
   .vignette.grande { width: 288px; }
   .vignette.rangee { width: auto; height: 92px; }
-  .vignette.parle { border-color: var(--ok, #5fdcae); box-shadow: 0 0 0 2px var(--ok); transition-duration: 150ms; }
+  .vignette.parle { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); transition-duration: 150ms; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   video.miroir { transform: scaleX(-1); }
   .sans-image video { visibility: hidden; }
@@ -94,16 +94,16 @@
   .rangee .initiale, .petite .initiale { width: 40px; height: 40px; font-size: 1.4rem; }
   .anneau { position: absolute; inset: 0; margin: auto; width: 68px; height: 68px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--lampe); animation: tour 1.1s linear infinite; }
   @keyframes tour { to { transform: rotate(360deg); } }
-  .puce { position: absolute; top: 6px; left: 6px; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(20, 18, 16, 0.8); color: var(--alerte, #ffd166); }
+  .puce { position: absolute; top: 6px; left: 6px; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(20, 18, 16, 0.8); color: var(--alerte); }
   .pied { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 14px 8px 5px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); color: #fff; font-size: 12px; font-weight: 600; }
-  .parle .nom { color: var(--ok, #5fdcae); }
-  .pied :global(.rouge) { color: var(--mal, #ff7b6e); }
+  .parle .nom { color: var(--ok); }
+  .pied :global(.rouge) { color: var(--mal); }
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .plus { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(20, 18, 16, 0.7); color: #fff; display: grid; place-items: center; opacity: 0; transition: opacity 160ms; }
   .vignette:hover .plus, .plus:focus-visible, .plus[aria-expanded='true'] { opacity: 1; }
-  .menu { position: absolute; z-index: 5; top: 34px; right: 4px; display: grid; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--s2, #1d1b26); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3); }
-  .menu button { background: none; border: 0; color: var(--texte, #f7f3ee); text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; }
-  .menu button:hover, .menu button:focus-visible { background: var(--s3, #282532); }
-  .vol { display: grid; gap: 4px; padding: 6px 10px; font-size: 0.8rem; color: var(--doux, #c0bacb); }
+  .menu { position: absolute; z-index: 5; top: 34px; right: 4px; display: grid; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--s2); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3); }
+  .menu button { background: none; border: 0; color: var(--texte); text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; }
+  .menu button:hover, .menu button:focus-visible { background: var(--s3); }
+  .vol { display: grid; gap: 4px; padding: 6px 10px; font-size: 0.8rem; color: var(--doux); }
   @media (prefers-reduced-motion: reduce) { .anneau { animation: none; } }
 </style>

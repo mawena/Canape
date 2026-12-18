@@ -272,7 +272,7 @@
   .film input { position: absolute; opacity: 0; }
   .case-film::before { border-radius: 5px; }
   .case-film.choisi::before { background: var(--lampe); box-shadow: none; }
-  .position { margin-left: auto; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: var(--lampe); color: var(--lampe-sur, #fff); font: 600 12px var(--mono); }
+  .position { margin-left: auto; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: var(--lampe); color: var(--lampe-sur); font: 600 12px var(--mono); }
   .programme { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .ligne-programme { display: flex; align-items: center; gap: var(--e-3); min-height: 60px; padding: 6px 8px 6px 12px; border-radius: var(--r-m); background: var(--s2); border: 1px solid var(--bord); }
   .rang { flex: none; width: 20px; font: 600 13px var(--mono); color: var(--lampe); text-align: center; }

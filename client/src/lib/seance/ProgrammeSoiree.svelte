@@ -237,7 +237,7 @@
     border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3); text-align: left; animation: entree 160ms var(--ease, ease-out);
   }
   .panneau.vers-droite { right: auto; left: 0; }
-  .panneau:focus-visible { outline: 2px solid var(--lampe, #60a5fa); outline-offset: 2px; }
+  .panneau:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
   .poignee { display: none; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   h2 { margin: 0; font: 600 1.0625rem / 1.3 var(--titre); letter-spacing: -0.015em; }
@@ -262,7 +262,7 @@
 
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-m, 12px); border: 1px solid var(--bord-vif); background: var(--s3); font-weight: 600; flex: 1 1 auto; }
-  .action.primaire { background: var(--lampe); border-color: transparent; color: var(--lampe-sur, #fff); }
+  .action.primaire { background: var(--lampe); border-color: transparent; color: var(--lampe-sur); }
   .action:disabled { opacity: 0.5; cursor: not-allowed; }
   .aide { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--doux); }
   .erreur { margin: 0; color: var(--mal); font-size: 0.9rem; }
@@ -273,7 +273,7 @@
   .propose:hover:not(:disabled) { background: var(--s3); }
   .propose .titre { flex: 1; font-size: 1.0625rem; }
   .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
-  :is(.rond, .x, .action, .petit, .propose, .recherche):focus-visible { outline: 2px solid var(--lampe, #60a5fa); outline-offset: 2px; }
+  :is(.rond, .x, .action, .petit, .propose, .recherche):focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
   @keyframes entree { from { opacity: 0; transform: translateY(6px); } }
 
   @media (max-width: 640px) {
