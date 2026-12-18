@@ -26,6 +26,17 @@ export function baseSaga(titre: string): string {
   return t.replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+/** Titre sans sous-titre ni numéro de partie, casse et accents conservés : « Dune Part Two » → « Dune ». */
+export function racineTitre(titre: string): string {
+  let t = titre.replace(/\s*[:–—]\s.*$/, '').replace(/\s+-\s+.*$/, '').trim();
+  t = t.replace(new RegExp(`\\s+(?:${MOTS_PARTIE}\\s+)?${NOMBRE}(?:\\s+${MOTS_PARTIE})?\\s*$`, 'i'), '');
+  t = t.replace(new RegExp(`\\s+(?:${ORDINAUX}\\s+${MOTS_PARTIE}|${MOTS_PARTIE}\\s+${NOMBRE})\\s*$`, 'i'), '');
+  return t.trim();
+}
+/** Nom affiché d'une saga : la plus courte des racines de ses titres. */
+export const nomSaga = (films: Film[]): string =>
+  films.map((f) => racineTitre(f.titre)).filter(Boolean).sort((a, b) => a.length - b.length)[0] ?? films[0]?.titre ?? '';
+
 export const cleSaga = (f: Film): string => `${f.proprietaireId}|saga|${baseSaga(f.titre)}`;
 export const urlSaga = (s: Saga): string => `/galerie/saga?c=${encodeURIComponent(baseSaga(s.base))}&p=${s.proprietaireId}`;
 

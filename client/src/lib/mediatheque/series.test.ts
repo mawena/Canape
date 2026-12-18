@@ -20,3 +20,10 @@ test('Dune 2 et Dune 3 se regroupent, un film seul reste seul', () => {
   assert.ok('saga' in saga && saga.films.map((f) => f.id).join() === 'd,a,c');
   assert.equal(regrouperSeries([film('a', 'Dune'), film('c', 'Dune 2')], false).length, 2);
 });
+
+test('nom d’une saga', async () => {
+  const { nomSaga, racineTitre } = await import('./series.ts');
+  assert.equal(racineTitre('Dune Part Two'), 'Dune');
+  assert.equal(racineTitre('Dune : Deuxième partie'), 'Dune');
+  assert.equal(nomSaga([film('1', 'Dune Part Two'), film('2', 'Dune')]), 'Dune');
+});
