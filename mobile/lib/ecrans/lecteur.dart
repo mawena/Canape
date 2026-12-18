@@ -5,13 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../api.dart';
+import '../api_donnees.dart';
 import '../modeles.dart';
 import '../suivant.dart';
 
 class LecteurEcran extends StatefulWidget {
-  const LecteurEcran({super.key, required this.api, required this.film});
+  const LecteurEcran({super.key, required this.api, required this.film, this.debut});
   final Api api;
   final Film film;
+
+  /// Position de reprise (secondes), si on a déjà commencé.
+  final double? debut;
 
   @override
   State<LecteurEcran> createState() => _LecteurEcranState();
@@ -28,13 +32,29 @@ class _LecteurEcranState extends State<LecteurEcran> {
   Timer? _minuteur;
   int? _compte; // secondes restantes avant la lecture automatique du suivant
   bool _annule = false;
+  Timer? _suiviMinuteur;
+  double? _debut;
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _debut = widget.debut;
+    _suiviMinuteur = Timer.periodic(const Duration(seconds: 10), (_) => _enregistrer());
     _demarrer();
+  }
+
+  /// Garde la position dans le suivi (reprise, historique) ; sans effet si rien n'est lu.
+  Future<void> _enregistrer({bool fin = false}) async {
+    final c = _c;
+    if (c == null || !c.value.isInitialized) return;
+    final pos = c.value.position.inMilliseconds / 1000.0;
+    final dur = c.value.duration.inMilliseconds / 1000.0;
+    if (pos < 1 && !fin) return;
+    try {
+      await widget.api.enregistrerSuivi(_film.id, pos, duree: dur, termine: fin || (dur > 0 && pos >= dur * 0.95));
+    } catch (_) {}
   }
 
   Future<void> _demarrer() async {
@@ -64,6 +84,9 @@ class _LecteurEcranState extends State<LecteurEcran> {
         setState(() {});
         _verifierFin(c);
       });
+      final d = _debut;
+      _debut = null;
+      if (d != null && d > 5) await c.seekTo(Duration(milliseconds: (d * 1000).round()));
       await c.play();
       if (mounted) setState(() {});
     } catch (e) {
@@ -103,6 +126,7 @@ class _LecteurEcranState extends State<LecteurEcran> {
     if (n == null || !mounted) return;
     _minuteur?.cancel();
     _minuteur = null;
+    await _enregistrer(fin: true);
     final ancien = _c;
     setState(() {
       _film = n;
@@ -121,6 +145,8 @@ class _LecteurEcranState extends State<LecteurEcran> {
   void dispose() {
     _gen++;
     _minuteur?.cancel();
+    _suiviMinuteur?.cancel();
+    _enregistrer();
     _c?.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
