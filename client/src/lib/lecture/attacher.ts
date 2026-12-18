@@ -11,7 +11,7 @@
 // Chaque `<track>` ajouté porte `id = cle` (`p<index>` / `e<id>`), `label = libelle`, `srclang` si la langue est connue,
 // et démarre désactivé (`mode = 'disabled'`) : l'appelant active celui qu'il veut.
 // Quand la lecture échoue pour de bon, la vidéo reçoit l'évènement `canape-erreur-lecture` (`detail.message`).
-import type { PlanDeLecture } from '@canape/partage';
+import type { PlanDeLecture, Segment } from '@canape/partage';
 import type { HlsConfig } from 'hls.js';
 import { api } from '../api/client.ts';
 
@@ -21,6 +21,12 @@ export const EVENEMENT_ERREUR_LECTURE = 'canape-erreur-lecture';
 export function chargerPlan(filmId: string, pisteAudio: number): Promise<PlanDeLecture> {
   const requete = pisteAudio >= 0 ? `?audio=${pisteAudio}` : '';
   return api.get<PlanDeLecture>(`/api/films/${encodeURIComponent(filmId)}/lecture${requete}`);
+}
+
+/** `GET /api/films/:id/segments` : génériques repérés par les chapitres du fichier (vide sans chapitres). */
+export async function chargerSegments(filmId: string): Promise<Segment[]> {
+  const r = await api.get<{ segments: Segment[] }>(`/api/films/${encodeURIComponent(filmId)}/segments`);
+  return r.segments;
 }
 
 export type Moteur = 'direct' | 'hlsjs' | 'natif';

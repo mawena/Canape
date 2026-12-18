@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
   AUDIO_SANS, QUALITES, type Analyse, type ChoixQualite, type EtatLectureAdmin, type PisteAudioAnalysee, type PlanDeLecture,
-  type Qualite, type QualitePreparee, type SousTitresPlan,
+  type Qualite, type QualitePreparee, type Segment, type SousTitresPlan,
 } from '@canape/partage';
 import { ErreurHttp, introuvable, requeteInvalide } from '../../commun/erreurs.ts';
 import type { FilmService } from '../../commun/services.ts';
@@ -19,6 +19,7 @@ import { GestionnaireQualites } from './qualites.ts';
 import { choisirPiste, decider } from './plan.ts';
 import { dimensionsCible } from './commandes.ts';
 import { extraireSousTitres } from './sous-titres.ts';
+import { lireSegments } from './segments.ts';
 
 export interface ServiceLecture {
   conversions: GestionnaireConversions;
@@ -123,6 +124,16 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   const sessionMedia = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!app.utilisateurOptionnel(req, reply)) throw introuvable();
   };
+
+  // --- Génériques (chapitres du fichier) : lus une fois par film, gardés en mémoire ---------------------------------
+  const segmentsGardes = new Map<string, Promise<Segment[]>>();
+  app.get<{ Params: { id: string } }>('/api/films/:id/segments', { preHandler: app.exigerConnexion }, async (req) => {
+    const film = filmVisible(app, req, req.params.id);
+    const cle = `${film.id}|${film.cheminAbsolu}`;
+    let p = segmentsGardes.get(cle);
+    if (!p) { p = lireSegments(film.cheminAbsolu, film.analyse?.duree ?? 0); segmentsGardes.set(cle, p); }
+    return { segments: await p };
+  });
 
   // --- Plan de lecture ---------------------------------------------------------------------------------------------
   app.get<{ Params: { id: string }; Querystring: { audio?: string; qualite?: string } }>(

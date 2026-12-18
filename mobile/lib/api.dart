@@ -143,6 +143,16 @@ class Api {
   Future<PlanDeLecture> lecture(String id) async =>
       PlanDeLecture.depuisJson(await _json('/api/films/$id/lecture') as Map<String, dynamic>);
 
+  /// Génériques repérés par les chapitres (liste vide si aucun ou en cas d'erreur).
+  Future<List<Segment>> segments(String id) async {
+    try {
+      final j = await _json('/api/films/$id/segments') as Map<String, dynamic>;
+      return ((j['segments'] as List?) ?? const []).map((e) => Segment.depuisJson(e as Map<String, dynamic>)).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   String afficheUrl(Film f) => url('/api/films/${f.id}/affiche', {'v': '${f.versionImages}'}).toString();
 
   /// URL absolue d'un média (le plan donne une URL relative).

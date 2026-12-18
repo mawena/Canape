@@ -24,6 +24,7 @@
    */
   import { onDestroy, untrack } from 'svelte';
   import Play from '@lucide/svelte/icons/play';
+  import SkipForward from '@lucide/svelte/icons/skip-forward';
   import Pause from '@lucide/svelte/icons/pause';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import RotateCw from '@lucide/svelte/icons/rotate-cw';
@@ -43,11 +44,11 @@
   import {
     DEBUT_IGNORE, ecrireReglages, lireReglages, lireReprise, positionDepuisChiffre, retenirReprise, texteVitesse, VITESSES, vitesseVoisine,
   } from './reprise.ts';
-  import type { ChoixQualite, PlanDeLecture } from '@canape/partage';
+  import type { ChoixQualite, PlanDeLecture, Segment } from '@canape/partage';
   import { aideQualites, appliquerQualite, connexionFaible, connexionReseau, qualiteRetenue, versionsAffichees } from './qualite.ts';
   import { ErreurApi } from '../api/client.ts';
   import { Chargement, EtatVide } from '../ui/index.ts';
-  import { attacherLecture, chargerPlan, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
+  import { attacherLecture, chargerPlan, chargerSegments, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
   import { ecrirePrefs, lirePrefs } from '../seance/prefs.ts';
   import { choisirSousTitres, decrireChoix } from '../seance/sous-titres.ts';
   import { bornerDecalage, decalerPiste, lireDecalage, PAS_DECALAGE, retenirDecalage, texteDecalage } from './decalage.ts';
@@ -224,7 +225,19 @@
   let racine = $state<HTMLDivElement | null>(null);
   let temps = $state(0);
   let duree = $state(0);
-  const proposerSuivant = $derived(!!suivant && duree > 0 && (termine || (temps > 0 && duree - temps <= FENETRE_SUIVANT)));
+  // Génériques repérés par les chapitres du fichier : « Passer l'intro » pendant l'opening, « Épisode suivant » pendant l'ending.
+  let segments = $state<Segment[]>([]);
+  $effect(() => {
+    const id = filmId;
+    segments = [];
+    chargerSegments(id).then((s) => { if (id === filmId) segments = s; }, () => undefined);
+  });
+  const segmentCourant = $derived(segments.find((s) => temps >= s.debut && temps < s.fin - 0.5) ?? null);
+  const enGenerique = $derived(segmentCourant?.type === 'ending');
+  const passable = $derived(segmentCourant && segmentCourant.type !== 'ending' ? segmentCourant : null);
+  const libellePasser = (s: Segment): string => (s.type === 'resume' ? 'Passer le résumé' : "Passer l'intro");
+  function passer(s: Segment): void { if (video) { video.currentTime = s.fin; temps = s.fin; } }
+  const proposerSuivant = $derived(!!suivant && duree > 0 && (termine || enGenerique || (temps > 0 && duree - temps <= FENETRE_SUIVANT)));
   let tampon = $state(0);
   let enLecture = $state(false);
   let attente = $state(false);
@@ -493,10 +506,15 @@
         </div>
       {/if}
 
+      {#if passable && !proposerSuivant}
+        <div class="suivant" role="status" data-test="passer">
+          <button type="button" class="plein-bouton" onclick={() => passer(passable)} data-test="passer-bouton">{libellePasser(passable)}</button>
+        </div>
+      {/if}
       {#if proposerSuivant && suivant}
         <div class="suivant" role="status" data-test="suivant">
           <span class="suivant-texte"><small>{termine && !decompteAnnule ? `Dans ${decompte} s` : 'À suivre'}</small>{suivant.libelle}</span>
-          <button type="button" class="plein-bouton" onclick={() => suivant?.action()} data-test="suivant-lire">Lire maintenant</button>
+          <button type="button" class="plein-bouton" onclick={() => suivant?.action()} data-test="suivant-lire"><SkipForward size={18} /> Épisode suivant</button>
           {#if termine && !decompteAnnule}<button type="button" onclick={() => { decompteAnnule = true; }} data-test="suivant-annuler">Annuler</button>{/if}
         </div>
       {/if}
@@ -658,7 +676,7 @@
   .suivant { position: absolute; right: var(--espace-3); bottom: 120px; z-index: 2; display: flex; gap: var(--espace-2); align-items: center; flex-wrap: wrap; max-width: calc(100% - 2 * var(--espace-3)); padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); background: rgba(20, 20, 20, 0.92); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 0.95rem; line-height: 1.3; }
   .suivant-texte { display: grid; margin-right: var(--espace-2); }
   .suivant-texte small { color: rgba(255, 255, 255, 0.65); }
-  .suivant button { min-height: 40px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-3); font: inherit; cursor: pointer; }
+  .suivant button { display: inline-flex; align-items: center; gap: var(--espace-2); min-height: 40px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-3); font: inherit; cursor: pointer; }
   .suivant .plein-bouton { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
   .reprise { position: absolute; left: var(--espace-3); top: var(--espace-3); display: flex; gap: var(--espace-3); align-items: center; padding: var(--espace-2) var(--espace-3); border-radius: var(--rayon); background: rgba(0, 0, 0, 0.75); font-size: 0.9rem; }
   .reprise button { border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--rayon-s); background: transparent; color: inherit; padding: var(--espace-1) var(--espace-2); font: inherit; cursor: pointer; }

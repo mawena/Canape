@@ -5,7 +5,7 @@
   import type { CandidatTmdb, Film, Visibilite, UtilisateurPublic } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
   import {
-    ajouterSousTitre, appliquerTmdb, listerComptes, listerSuivi, noterSuivi, modifierFilm, obtenirFilm, rechercherTmdb, retirerSousTitre, supprimerFilm, urlImage,
+    ajouterSousTitre, appliquerTmdb, listerComptes, listerFilms, listerSuivi, noterSuivi, modifierFilm, obtenirFilm, rechercherTmdb, retirerSousTitre, supprimerFilm, urlImage,
   } from '$lib/mediatheque/api.ts';
   import { formaterDuree, formaterTaille, libelleCanaux, nomLangue } from '$lib/mediatheque/formats.ts';
   import { Bouton, Champ, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
@@ -13,7 +13,8 @@
   import { session } from '$lib/comptes/session.svelte.ts';
   import BoutonEnvie from '$lib/mediatheque/BoutonEnvie.svelte';
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
-  import { urlSerie } from '$lib/mediatheque/series.ts';
+  import { cleSerie, parSaisonEpisode, urlSerie } from '$lib/mediatheque/series.ts';
+  import { urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
   import Lecteur from '$lib/lecture/Lecteur.svelte';
   import { lecteurMusique } from '$lib/musique/lecteur.svelte.ts';
   import Preparation from '$lib/lecture/Preparation.svelte';
@@ -40,6 +41,23 @@
     dernierEnvoi = Date.now();
     void noterSuivi(filmId, fini ? { position: duree, duree, termine: true } : { position, duree }).catch(() => undefined);
   }
+  /** Épisode suivant de la série (même saison ou suivante), proposé à la fin comme sur Netflix. */
+  let suivant = $state<{ libelle: string; action: () => void } | null>(null);
+  $effect(() => {
+    const f = film as Film | null;
+    suivant = null;
+    if (!f || f.saison == null) return;
+    const cle = cleSerie(f);
+    let annule = false;
+    listerFilms('tous', '', 'recents').then((tous) => {
+      if (annule) return;
+      const eps = tous.filter((x) => x.saison != null && x.etat === 'pret' && cleSerie(x) === cle).sort(parSaisonEpisode);
+      const i = eps.findIndex((x) => x.id === f.id);
+      const n = i >= 0 ? eps[i + 1] : undefined;
+      if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i + 1)) };
+    }, () => undefined);
+    return () => { annule = true; };
+  });
   let introuvable = $state(false);
   let erreur: string | null = $state(null);
 
@@ -203,7 +221,7 @@
     {#if ecran}
       <section class="ecran" data-test="lecteur-seul" aria-label={`Regarder ${f.titre}`}>
         <Lecteur
-          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} aLaDemande
+          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} {suivant} aLaDemande
           couverture={f.aFond ? urlImage(f, 'fond') : f.aAffiche ? urlImage(f, 'affiche') : undefined}
           dureePrevue={f.duree ?? 0} surLecture={() => lecteurMusique.audio?.pause()}
         />

@@ -49,6 +49,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.38.0 — fiche d'un film : lecteur en tête, sur toute la largeur, chargé seulement à la lecture ; qualité toujours proposée (Auto, Originale, 720p, 480p)
 - [x] 1.39.0 — sources et demandeurs sur chaque ligne en partage
 - [x] 1.40.0 — refonte de l'interface (charte Graphite) et nouvelle icône canapé
+- [x] 1.41.0 — génériques reconnus (passer l'intro, ending) et bouton « Épisode suivant » (web et iPhone)
 
 ## Phase 32 — Restes à traiter
 

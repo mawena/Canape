@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../api.dart';
 import '../modeles.dart';
+import '../suivant.dart';
 
 class LecteurEcran extends StatefulWidget {
   const LecteurEcran({super.key, required this.api, required this.film});
@@ -15,9 +18,16 @@ class LecteurEcran extends StatefulWidget {
 }
 
 class _LecteurEcranState extends State<LecteurEcran> {
+  late Film _film = widget.film;
   VideoPlayerController? _c;
   String? _erreur;
   bool _commandes = true;
+  List<Segment> _segments = const [];
+  Film? _suivant;
+  int _gen = 0;
+  Timer? _minuteur;
+  int? _compte; // secondes restantes avant la lecture automatique du suivant
+  bool _annule = false;
 
   @override
   void initState() {
@@ -28,8 +38,16 @@ class _LecteurEcranState extends State<LecteurEcran> {
   }
 
   Future<void> _demarrer() async {
+    final gen = ++_gen;
+    final film = _film;
+    widget.api.segments(film.id).then((s) {
+      if (mounted && gen == _gen) setState(() => _segments = s);
+    });
+    widget.api.films().then((tous) {
+      if (mounted && gen == _gen) setState(() => _suivant = episodeSuivant(film, tous));
+    }, onError: (_) {});
     try {
-      final plan = await widget.api.lecture(widget.film.id);
+      final plan = await widget.api.lecture(film.id);
       final c = VideoPlayerController.networkUrl(
         Uri.parse(widget.api.urlMedia(plan.url)),
         formatHint: plan.mode == 'hls' ? VideoFormat.hls : null,
@@ -37,7 +55,15 @@ class _LecteurEcranState extends State<LecteurEcran> {
       );
       _c = c;
       await c.initialize();
-      c.addListener(() => mounted ? setState(() {}) : null);
+      if (!mounted || gen != _gen) {
+        await c.dispose();
+        return;
+      }
+      c.addListener(() {
+        if (!mounted || gen != _gen) return;
+        setState(() {});
+        _verifierFin(c);
+      });
       await c.play();
       if (mounted) setState(() {});
     } catch (e) {
@@ -45,8 +71,56 @@ class _LecteurEcranState extends State<LecteurEcran> {
     }
   }
 
+  bool _termine(VideoPlayerController c) {
+    final d = c.value.duration;
+    return d > Duration.zero && c.value.position >= d - const Duration(milliseconds: 500) && !c.value.isPlaying;
+  }
+
+  void _verifierFin(VideoPlayerController c) {
+    if (_suivant == null || _annule || _minuteur != null || !_termine(c)) return;
+    _compte = 8;
+    _minuteur = Timer.periodic(const Duration(seconds: 1), (t) {
+      final n = (_compte ?? 1) - 1;
+      if (n <= 0) {
+        _lireSuivant();
+      } else if (mounted) {
+        setState(() => _compte = n);
+      }
+    });
+  }
+
+  void _annulerCompte() {
+    _minuteur?.cancel();
+    _minuteur = null;
+    setState(() {
+      _compte = null;
+      _annule = true;
+    });
+  }
+
+  Future<void> _lireSuivant() async {
+    final n = _suivant;
+    if (n == null || !mounted) return;
+    _minuteur?.cancel();
+    _minuteur = null;
+    final ancien = _c;
+    setState(() {
+      _film = n;
+      _c = null;
+      _erreur = null;
+      _segments = const [];
+      _suivant = null;
+      _compte = null;
+      _annule = false;
+    });
+    await ancien?.dispose();
+    await _demarrer();
+  }
+
   @override
   void dispose() {
+    _gen++;
+    _minuteur?.cancel();
     _c?.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -62,6 +136,14 @@ class _LecteurEcranState extends State<LecteurEcran> {
   Widget build(BuildContext context) {
     final c = _c;
     final pret = c != null && c.value.isInitialized;
+    final temps = pret ? c.value.position.inMilliseconds / 1000.0 : 0.0;
+    final duree = pret ? c.value.duration.inMilliseconds / 1000.0 : 0.0;
+    final segment = pret ? segmentCourant(_segments, temps) : null;
+    final passable = segment != null && segment.type != 'ending' ? segment : null;
+    final suivant = _suivant;
+    final proposer = pret &&
+        suivant != null &&
+        proposerSuivant(aSuivant: true, duree: duree, temps: temps, termine: _termine(c), segment: segment);
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -75,6 +157,53 @@ class _LecteurEcranState extends State<LecteurEcran> {
                     ? Text(_erreur!, style: const TextStyle(color: Colors.white70))
                     : const CircularProgressIndicator(color: Colors.white),
           ),
+          if (passable != null)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomRight,
+                child: Padding(
+                  padding: EdgeInsets.only(right: 16, bottom: _commandes ? 72 : 24),
+                  child: _BoutonLecteur(
+                    libelle: libellePasser(passable),
+                    icone: Icons.fast_forward,
+                    onPressed: () => c!.seekTo(Duration(milliseconds: (passable.fin * 1000).round())),
+                  ),
+                ),
+              ),
+            ),
+          if (proposer)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomRight,
+                child: Padding(
+                  padding: EdgeInsets.only(right: 16, bottom: _commandes ? 72 : 24),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    if (_compte != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text('Lecture dans $_compte s',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      ),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_compte != null) ...[
+                        TextButton(
+                          style: TextButton.styleFrom(
+                              foregroundColor: Colors.white, minimumSize: const Size(44, 44)),
+                          onPressed: _annulerCompte,
+                          child: const Text('Annuler'),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      _BoutonLecteur(
+                        libelle: 'Épisode suivant',
+                        icone: Icons.skip_next,
+                        onPressed: _lireSuivant,
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
           if (_commandes)
             SafeArea(
               child: Column(children: [
@@ -127,4 +256,26 @@ class _LecteurEcranState extends State<LecteurEcran> {
       ),
     );
   }
+}
+
+/// Bouton blanc façon Netflix (≥ 44 pt), texte noir.
+class _BoutonLecteur extends StatelessWidget {
+  const _BoutonLecteur({required this.libelle, required this.icone, required this.onPressed});
+  final String libelle;
+  final IconData icone;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+        onPressed: onPressed,
+        icon: Icon(icone),
+        label: Text(libelle, style: const TextStyle(fontWeight: FontWeight.w700)),
+      );
 }

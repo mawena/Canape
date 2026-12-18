@@ -113,3 +113,12 @@ export interface EtatLectureAdmin {
 }
 
 export const DUREE_SEGMENT_HLS = 6;
+
+/** Passage repéré dans un film (d'après les chapitres du fichier) : générique de début, générique de fin ou résumé. */
+export type TypeSegment = 'opening' | 'ending' | 'resume';
+export interface Segment {
+  type: TypeSegment;
+  /** Secondes. */
+  debut: number;
+  fin: number;
+}
