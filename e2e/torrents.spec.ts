@@ -205,7 +205,7 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
       messageTracker: 'Le tracker a refusé : client non autorisé.' }),
     ligneSimulee({ id: 'public', nom: 'Pique-nique.a.Marseille.2016.720p', progression: 0.62, octetsRecus: 620_000_000 }),
     ligneSimulee({ id: 'prive-partage', nom: 'Le.Phare.du.bout.du.monde.2022.1080p', prive: true, etat: 'termine', progression: 1, octetsRecus: 1_000_000_000, debit: 0, debitEnvoi: 480_000, pairs: 5,
-      resteSecondes: null, filmIds: ['film-1'], enPartage: true, ratio: 1.236, termineLe: '2026-11-12T11:00:00Z' }),
+      resteSecondes: null, filmIds: ['film-1'], enPartage: true, ratio: 1.236, sources: 281, demandeurs: 2, termineLe: '2026-11-12T11:00:00Z' }),
   ];
 
   async function simuler(page: Page, lignes: Array<Record<string, unknown>>): Promise<string[]> {
@@ -248,6 +248,7 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     await partagee.getByTestId('pastille-prive').click();
     await expect(partagee.getByTestId('aide-prive')).toHaveText(/seuls ses trackers donnent des pairs.*comme le demande ton tracker/);
     await expect(partagee.getByTestId('detail-partage')).toHaveText('En partage · ratio 1,24 · 480 Ko/s envoyés');
+    await expect(partagee.getByTestId('essaim')).toHaveText('281 sources · 2 demandeurs');
 
     // Arrêter de partager : confirmation courte, DELETE, la ligne disparaît, le film reste (bouton « Voir le film » avant l'arrêt).
     await expect(partagee.getByTestId('voir-film')).toBeVisible();
@@ -270,6 +271,7 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     await page.goto('/telechargements?vue=partages');
     await expect(ligne(page)).toHaveCount(1);
     await expect(page.getByTestId('detail-partage')).toHaveText('En partage · ratio —');
+    await expect(page.getByTestId('essaim')).toHaveCount(0);
     await expect(page.getByTestId('pastille-prive')).toHaveCount(0);
     await page.goto('/telechargements');
     await expect(ligne(page)).toHaveCount(1);

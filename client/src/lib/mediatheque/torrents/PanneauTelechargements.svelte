@@ -9,7 +9,7 @@
   import { telechargements } from './telechargements.svelte.ts';
   import ModaleChoixFichiers from './ModaleChoixFichiers.svelte';
   import Lock from '@lucide/svelte/icons/lock';
-  import { AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
+  import { AIDE_ESSAIM, AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailEssaim, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
   import { raccourcirNom } from '../formats.ts';
 
   /** `flottant` : feuille de la galerie (tout) ; `encours` / `partages` : une vue de la page Téléchargements. */
@@ -81,6 +81,7 @@
   {@const attente = telechargements.attentePlace(t)}
   {@const partage = estEnPartage(t)}
   {@const message = messageTrackerAffiche(t)}
+  {@const essaim = partage ? detailEssaim(t) : null}
   <li class="ligne" class:erreur={t.etat === 'erreur'} class:fini={t.etat === 'termine'} class:partage data-test="telechargement" data-etat={t.etat} data-partage={partage ? 'oui' : 'non'} data-prive={estPrive(t) ? 'oui' : 'non'}>
     <div class="haut">
       <span class="icone" aria-hidden="true">
@@ -119,6 +120,7 @@
     <p class="etat" class:alerte={t.etat === 'erreur'}>
       {#if partage}
         <strong data-test="detail-partage">{detailPartage(t)}</strong>
+        {#if essaim}<span class="chiffres tn" data-test="essaim" title={AIDE_ESSAIM}>{essaim}</span>{/if}
       {:else}
         <strong class:attente={attente || (t.etat === 'metadonnees' && telechargements.metaLongue(t))}>{libelleEtat(t, attente, telechargements.metaLongue(t))}</strong>
         {#if t.etat === 'telechargement' || t.etat === 'pause'}

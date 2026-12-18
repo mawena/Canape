@@ -242,6 +242,7 @@ export class Torrents {
       resteSecondes: l.etat === 'telechargement' && octetsTotal !== null && debit > 0 ? Math.ceil(Math.max(0, octetsTotal - octetsRecus) / debit) : null,
       fichiers, filmIds: jsonOu<string[]>(l.films, []), erreur: l.etat === 'erreur' ? l.erreur : null,
       prive: l.prive === 1, enPartage: l.etat === 'termine' && l.en_partage === 1, ratio: v?.ratio ?? l.ratio,
+      sources: v?.sources ?? null, demandeurs: v?.demandeurs ?? null,
       messageTracker: this.messageDe(l, v), moteur: l.moteur,
       creeLe: l.cree_le, termineLe: l.termine_le,
     };

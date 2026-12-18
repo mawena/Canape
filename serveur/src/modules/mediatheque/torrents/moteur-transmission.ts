@@ -18,7 +18,7 @@ const CHAMPS = [
   'rateDownload', 'rateUpload', 'peersConnected', 'isPrivate', 'isFinished', 'uploadRatio', 'downloadDir', 'trackerStats',
 ];
 
-interface TrackerStat { lastAnnounceResult?: string; lastAnnounceSucceeded?: boolean; lastAnnounceTime?: number }
+interface TrackerStat { lastAnnounceResult?: string; lastAnnounceSucceeded?: boolean; lastAnnounceTime?: number; seederCount?: number; leecherCount?: number }
 interface TorrentTransmission {
   hashString: string; name: string; status: number; error: number; errorString: string; files: Array<{ name: string; length: number }>;
   metadataPercentComplete: number; sizeWhenDone: number; leftUntilDone: number; rateDownload: number; rateUpload: number;
@@ -257,6 +257,7 @@ export class MoteurTransmission extends EventEmitter<EvenementsMoteur> implement
     etats.push({
       id: s.id, octetsRecus: recu, octetsTotal: total, debit: t.rateDownload, debitEnvoi: t.rateUpload, pairs: t.peersConnected,
       prive: !!t.isPrivate, ratio: t.uploadRatio >= 0 ? Math.round(t.uploadRatio * 100) / 100 : null, messageTracker: this.messageTracker(t),
+      ...this.essaim(t),
     });
     if (s.choixApplique && !s.termine && !s.pausee && total > 0 && t.leftUntilDone === 0 && t.status !== 1 && t.status !== 2) {
       s.termine = true;
@@ -269,6 +270,15 @@ export class MoteurTransmission extends EventEmitter<EvenementsMoteur> implement
       const atteint = (t.status === 0 && t.isFinished) || (ratio !== null && t.uploadRatio >= ratio) || (limite !== null && Date.now() > limite);
       if (atteint) { s.partageFini = true; this.emit('message', { t: 'partage_fini', id: s.id }); }
     }
+  }
+
+  /** Sources et demandeurs : le plus grand nombre donné par un tracker (ils décrivent le même essaim) ; `null` si aucun n'a répondu. */
+  private essaim(t: TorrentTransmission): { sources: number | null; demandeurs: number | null } {
+    const plusGrand = (cle: 'seederCount' | 'leecherCount'): number | null => {
+      const n = (t.trackerStats ?? []).map((x) => x[cle] ?? -1).filter((v) => Number.isFinite(v) && v >= 0);
+      return n.length ? Math.max(...n) : null;
+    };
+    return { sources: plusGrand('seederCount'), demandeurs: plusGrand('leecherCount') };
   }
 
   /** Dernière réponse d'un tracker qui refuse ou échoue, en clair et sans clé ; `null` si un tracker répond bien. */
