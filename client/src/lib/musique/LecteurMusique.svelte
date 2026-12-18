@@ -3,7 +3,10 @@
   import { Icone } from '$lib/ui/index.ts';
   import { lecteurMusique as L } from './lecteur.svelte.ts';
 
+  let { visible = true }: { visible?: boolean } = $props();
   const c = $derived(L.courant);
+  // Une séance (film partagé) prend le son : la musique se met en pause, sans être perdue.
+  $effect(() => { if (!visible && L.audio && !L.audio.paused) L.audio.pause(); });
   const mm = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let el: HTMLAudioElement | undefined = $state();
   $effect(() => { L.audio = el ?? null; });
@@ -19,7 +22,7 @@
   onplay={() => (L.enLecture = true)} onpause={() => (L.enLecture = false)} onended={() => L.suivant(true)}
   ontimeupdate={() => (L.temps = el?.currentTime ?? 0)} onloadedmetadata={() => (L.duree = el?.duration || L.duree)}></audio>
 
-{#if c}
+{#if c && visible}
   <section class="barre" aria-label="Lecteur de musique">
     {#if c.aAffiche}<img src={urlImage(c, 'affiche')} alt="" width="44" height="44" />{:else}<span class="vide" aria-hidden="true"><Icone nom="musique" /></span>{/if}
     <div class="titre"><strong>{c.titre}</strong><span>{[c.artiste, c.album].filter(Boolean).join(' · ') || 'Artiste inconnu'}</span></div>

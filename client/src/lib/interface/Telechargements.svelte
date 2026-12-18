@@ -8,7 +8,6 @@
   import { telechargements } from '$lib/mediatheque/torrents/telechargements.svelte.ts';
   import { detailChiffres, libelleEtat, nomAffiche } from '$lib/mediatheque/torrents/logique.ts';
   import { telechargementsAMontrer, titreTelechargements } from '$lib/interface/accueil.ts';
-  import { liens } from '$lib/interface/liens.ts';
 
   onMount(() => { void telechargements.charger(); });
   const actifs = $derived(telechargementsAMontrer(telechargements.liste));
@@ -18,7 +17,7 @@
   <section class="dl" aria-labelledby="titre-dl" data-test="accueil-telechargements">
     <div class="tete rubrique">
       <h2 id="titre-dl" class="t-titre2">{titreTelechargements(actifs.length)}</h2>
-      <a class="voir-tout" href={liens.galerie}>Voir dans la galerie</a>
+      <a class="voir-tout" href="/telechargements">Tout voir</a>
     </div>
     <ul>
       {#each actifs.slice(0, 4) as t (t.id)}

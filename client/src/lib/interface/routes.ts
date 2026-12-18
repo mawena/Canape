@@ -12,7 +12,7 @@ export function estSalle(chemin: string): boolean {
   return /^\/seances\/(?!nouvelle\/?$)[^/]+\/?$/.test(chemin);
 }
 
-export type Section = 'accueil' | 'films' | 'series' | 'musique' | 'playlists' | 'recherche' | 'seances' | 'historique' | null;
+export type Section = 'accueil' | 'films' | 'series' | 'musique' | 'playlists' | 'recherche' | 'seances' | 'telechargements' | 'historique' | null;
 
 /** Section de la navigation active pour un chemin. */
 export function sectionActive(chemin: string): Section {
@@ -23,6 +23,7 @@ export function sectionActive(chemin: string): Section {
   if (/^\/musique(\/|$)/.test(chemin)) return 'musique';
   if (/^\/playlists(\/|$)/.test(chemin)) return 'playlists';
   if (/^\/seances(\/|$)/.test(chemin)) return 'seances';
+  if (/^\/telechargements(\/|$)/.test(chemin)) return 'telechargements';
   if (/^\/historique(\/|$)/.test(chemin)) return 'historique';
   return null;
 }
