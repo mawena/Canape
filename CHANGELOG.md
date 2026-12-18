@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.36.0] - 2026-12-18
+
+### Ajouté
+- **Plus de doublons** : un fichier déjà présent (même nom et même taille, ou même épisode) est refusé à l'envoi, par lien, par torrent et à l'import ; les fiches en double existantes sont nettoyées au démarrage.
+
+### Modifié
+- Page d'un film ou d'un épisode : pleine largeur, affiche fixe à gauche, actions principales en grand (séance, lecteur, envie) et actions secondaires discrètes, panneaux en colonnes.
+
 ## [1.35.1] - 2026-12-18
 
 ### Corrigé
