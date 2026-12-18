@@ -9,6 +9,9 @@ class Film {
   final String etat;
   final bool aAffiche;
   final int versionImages;
+  final int? proprietaireId;
+  final int? saison;
+  final int? episode;
 
   const Film({
     required this.id,
@@ -20,6 +23,9 @@ class Film {
     this.etat = 'pret',
     this.aAffiche = false,
     this.versionImages = 0,
+    this.proprietaireId,
+    this.saison,
+    this.episode,
   });
 
   factory Film.depuisJson(Map<String, dynamic> j) => Film(
@@ -32,6 +38,9 @@ class Film {
         etat: (j['etat'] as String?) ?? 'pret',
         aAffiche: (j['aAffiche'] as bool?) ?? false,
         versionImages: (j['versionImages'] as num?)?.toInt() ?? 0,
+        proprietaireId: (j['proprietaireId'] as num?)?.toInt(),
+        saison: (j['saison'] as num?)?.toInt(),
+        episode: (j['episode'] as num?)?.toInt(),
       );
 
   bool get pret => etat == 'pret';
@@ -57,5 +66,20 @@ class PlanDeLecture {
         mode: (j['mode'] as String?) ?? 'hls',
         url: j['url'] as String,
         duree: (j['duree'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+/// Segment repéré par les chapitres : `opening`, `ending` ou `resume` (bornes en secondes).
+class Segment {
+  final String type;
+  final double debut;
+  final double fin;
+
+  const Segment({required this.type, required this.debut, required this.fin});
+
+  factory Segment.depuisJson(Map<String, dynamic> j) => Segment(
+        type: (j['type'] as String?) ?? '',
+        debut: (j['debut'] as num?)?.toDouble() ?? 0,
+        fin: (j['fin'] as num?)?.toDouble() ?? 0,
       );
 }

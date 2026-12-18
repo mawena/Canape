@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.41.0] - 2026-12-18
+
+### Ajouté
+- **Génériques reconnus** : le lecteur repère l'opening, l'ending et le résumé « précédemment » grâce aux chapitres du fichier (Opening, OP, Ending, Credits, Recap…). Un bouton « Passer l'intro » ou « Passer le résumé » apparaît pendant ces passages.
+- **Bouton « Épisode suivant » comme sur Netflix**, sur la fiche d'un épisode comme dans la lecture enchaînée : il s'affiche pendant l'ending, dans les dernières secondes ou à la fin, et l'épisode suivant démarre seul après 8 s (annulable).
+- Appli iPhone : mêmes boutons « Passer l'intro » et « Épisode suivant ».
+- Nouvelle route `GET /api/films/:id/segments`.
+
 ## [1.40.0] - 2026-12-18
 
 ### Modifié
