@@ -3,7 +3,7 @@
    * <LigneListe titre="Les Heures bleues" detail="vu avec Léa" href="/galerie/…" mise-en-avant>
    *   {#snippet debut()}<mini-affiche/>{/snippet}  {#snippet fin()}<Bouton>Revoir</Bouton>{/snippet}  contenu libre…
    * </LigneListe>
-   * Ligne de liste (à mettre dans `<Liste>`). `titre` (Figtree 600) + `detail` (`--discret`). `debut` : vignette, avatar…
+   * Ligne de liste (à mettre dans `<Liste>`). `titre` (Inter 600) + `detail` (`--discret`). `debut` : vignette, avatar…
    * `fin` : actions. `href` : toute la ligne est un lien (les actions de `fin` restent des boutons à part : ne pas en
    * mettre quand `href` est renseigné ; utiliser `fin` pour de simples indications). `miseEnAvant` : filet lampe à gauche.
    */
@@ -34,7 +34,7 @@
 
 <style>
   .ligne { position: relative; display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4) var(--e-5); min-height: 72px; transition: background var(--d-1) var(--ease); }
-  .mise { box-shadow: inset 3px 0 0 var(--lampe); }
+  .mise { box-shadow: inset 2px 0 0 var(--texte); background: var(--s2); }
   .etendu { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
   .etendu:focus-visible { outline-offset: -3px; }
   @media (hover: hover) { .ligne:has(.etendu):hover { background: var(--s2); } }

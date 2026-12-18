@@ -150,22 +150,28 @@
 </div>
 
 <style>
-  .page-compte { max-width: 640px; margin: 0 auto; display: grid; gap: var(--e-5); }
-  h1 { font: 400 clamp(2.25rem, 5vw, 3rem) / 1.02 var(--titre); letter-spacing: -0.01em; }
+  .page-compte { display: grid; gap: var(--e-4); align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+  /* Titre, retour, chargement et pied sur toute la largeur ; cartes en colonnes sur ordinateur */
+  .page-compte > :global(:not(.carte)) { grid-column: 1 / -1; }
+  .page-compte > :global(.bouton) { justify-self: start; }
+  h1 { margin: 0; font: 650 clamp(1.625rem, 3vw, 2rem) / 1.2 var(--titre); letter-spacing: -0.02em; }
   form { display: grid; gap: var(--e-4); }
   .ident { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-m); background: var(--s2); }
   .ident p { margin: 0; font-weight: 650; }
   .doux { color: var(--doux); font-weight: 500; }
   .retour { margin: 0; }
+  .retour a:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; border-radius: var(--r-s); }
   .retour a { display: inline-flex; align-items: center; min-height: 44px; color: var(--doux); text-decoration: none; font-weight: 600; }
   .retour a:hover { color: var(--texte); }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--e-2); }
   legend { color: var(--doux); font-size: 14px; font-weight: 600; padding: 0; margin-bottom: var(--e-2); }
   .couleurs { display: flex; flex-wrap: wrap; gap: var(--e-2); }
   .couleur { background: none; border: 2px solid transparent; border-radius: 50%; padding: 3px; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .couleur:hover { border-color: var(--bord-vif); }
+  .couleur:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
   .couleur.choisie { border-color: var(--texte); }
   .lien-export { color: var(--texte); font-weight: 600; }
-  h3 { font-size: 1rem; margin: var(--e-5) 0 var(--e-2); }
+  h3 { font: 600 1rem / 1.3 var(--titre); letter-spacing: -0.01em; margin: var(--e-5) 0 var(--e-2); padding-top: var(--e-4); border-top: 1px solid var(--bord); }
   .actions-suppression { display: flex; flex-wrap: wrap; gap: var(--e-3); }
   .legal { border-top: 1px solid var(--bord); padding-top: var(--e-3); margin-top: var(--e-4); }
 </style>

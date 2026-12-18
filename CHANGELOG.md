@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.40.0] - 2026-12-18
+
+### Modifié
+- **Nouvelle interface sur tout le site**, dans la charte « Graphite » : gris neutres, accent encre, plus de rouge ni de titres à empattements. Le texte est en Inter et les chiffres (durées, débits, minuteurs) en JetBrains Mono. Plus de halos ni de dégradés.
+- **Nouvelle navigation.**
+  - Sur ordinateur : un menu latéral groupé (Regarder, Ensemble, Outils), avec « Ajouter un film » toujours à portée et le compte en bas.
+  - Sur téléphone : une barre haute et cinq onglets en bas (Accueil, Bibliothèque, Séances, Chercher, Moi). Des pastilles mènent à Films, Séries, Musique et Playlists.
+- **Toutes les pages refaites sur toute la largeur** : accueil (séance du soir en carte), galerie, fiche d'un film, séries, séances, salle et sas, compte, administration, recherche, téléchargements, musique, pages légales et page d'erreur.
+- **Connexion en deux colonnes** : ce que fait Canapé à gauche, le formulaire à droite.
+- **Nouvelle icône** : un canapé, décliné pour l'onglet du navigateur, l'application installée et l'écran d'accueil iPhone.
+- La barre de musique se cale à côté du menu sur ordinateur et au-dessus des onglets sur téléphone.
+
+### Retiré
+- Les polices Figtree et Instrument Serif (fichiers plus servis).
+
 ## [1.39.0] - 2026-12-18
 
 ### Ajouté

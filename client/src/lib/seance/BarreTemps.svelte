@@ -71,5 +71,5 @@
   .tampon { background: rgba(255, 255, 255, 0.28); }
   .lu { background: var(--lampe); }
   .bulle { position: absolute; bottom: 18px; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.8); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
-  .poignee { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--lampe-vive, #ffc873); box-shadow: 0 0 0 5px rgba(255, 179, 71, 0.25); }
+  .poignee { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
 </style>

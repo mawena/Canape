@@ -2,7 +2,7 @@
   /**
    * <MiniAffiche film={film} largeur={48} />  ou  <MiniAffiche titre="…" imageSrc="…" />
    * Vignette d'affiche 2:3 pour les lignes de liste (historique, séances). Sans image : dégradé dérivé du titre + initiale en
-   * Instrument Serif. Décorative (`alt=""`) : le titre est écrit à côté.
+   * Inter. Décorative (`alt=""`) : le titre est écrit à côté.
    */
   import { teinteTitre } from './format.ts';
 
@@ -30,8 +30,8 @@
 <style>
   .mini {
     display: inline-grid; place-items: center; flex: none; width: var(--l); aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;
-    background: linear-gradient(160deg, var(--h1), var(--h2)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    background: var(--s3); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   }
   img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .init { font: 400 calc(var(--l) * 0.5) / 1 var(--titre); color: #fff; }
+  .init { font: 600 calc(var(--l) * 0.42) / 1 var(--titre); color: var(--doux); }
 </style>

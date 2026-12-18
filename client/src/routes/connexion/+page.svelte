@@ -4,7 +4,7 @@
   import { ErreurApi } from '$lib/api/client.ts';
   import { retourSur } from '$lib/comptes/format.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
-  import { Bouton, Carte, Champ, Chargement, Logo } from '$lib/ui/index.ts';
+  import { Bouton, Carte, Champ, Chargement, Icone, Logo } from '$lib/ui/index.ts';
   import PiedLegal from '../_legal/PiedLegal.svelte';
 
   let identifiant = $state('');
@@ -54,8 +54,16 @@
 </svelte:head>
 
 <main>
-  <a class="marque" href="/" aria-label="Canapé"><Logo taille={44} mot /></a>
-  <h1>Le même film, au même instant, chacun chez soi.</h1>
+  <section class="presentation">
+    <a class="marque" href="/" aria-label="Canapé"><Logo taille={36} mot /></a>
+    <h1>Le même film, au même instant, chacun chez soi.</h1>
+    <ul class="atouts">
+      <li><Icone nom="lecture" taille={18} /><span><strong>Lecture synchronisée.</strong> Pause, avance, reprise : tout le monde suit, à la seconde.</span></li>
+      <li><Icone nom="chat" taille={18} /><span><strong>Comme sur le canapé.</strong> Voix, caméra et messages pendant le film.</span></li>
+      <li><Icone nom="bouclier" taille={18} /><span><strong>Chez toi.</strong> Tes films restent sur ton serveur, rien ne part ailleurs.</span></li>
+    </ul>
+  </section>
+  <div class="formulaire">
   {#if !prete}
     <Chargement />
   {:else if session.installationRequise}
@@ -84,20 +92,37 @@
     </Carte>
   {/if}
   <PiedLegal regles />
+  </div>
 </main>
 
 <style>
-  main {
-    min-height: 100%; display: grid; place-content: center; justify-items: center; gap: var(--e-5); padding: var(--e-7) var(--e-4); text-align: center;
-    background: var(--fond); border-top: 6px solid var(--lampe);
+  /* Deux colonnes sur ordinateur : la promesse à gauche, sur l'encre ; le formulaire à droite, sur le papier. */
+  main { min-height: 100dvh; display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; background: var(--fond); }
+  .presentation {
+    display: flex; flex-direction: column; justify-content: center; gap: var(--e-6); padding: var(--e-9) clamp(32px, 5vw, 80px);
+    background: var(--s1); border-right: 1px solid var(--bord);
   }
-  .marque { text-decoration: none; margin-bottom: var(--e-2); }
-  h1 { color: var(--texte); font: 400 clamp(2.4rem, 6.5vw, 3.75rem) / 1 var(--titre); letter-spacing: -0.01em; max-width: 16ch; text-wrap: balance; margin-bottom: var(--e-3); }
-  main :global(.carte) { width: min(420px, calc(100vw - 2 * var(--e-4))); text-align: left; border: 1px solid var(--texte); border-radius: var(--r-l); padding: var(--e-7); }
+  .marque { align-self: flex-start; text-decoration: none; color: var(--texte); border-radius: var(--r-s); }
+  h1 { color: var(--texte); font: 650 clamp(2rem, 3.4vw, 3rem) / 1.08 var(--titre); letter-spacing: -0.03em; max-width: 18ch; text-wrap: balance; }
+  .atouts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); max-width: 46ch; }
+  .atouts li { display: flex; gap: 12px; align-items: flex-start; color: var(--doux); font-size: 15px; line-height: 1.5; }
+  .atouts li :global(svg) { flex: none; margin-top: 2px; color: var(--texte); }
+  .atouts strong { color: var(--texte); font-weight: 600; }
+  .formulaire { display: grid; align-content: center; justify-items: start; gap: var(--e-5); padding: var(--e-9) clamp(32px, 6vw, 96px); }
+  .formulaire :global(.carte) { width: min(420px, 100%); text-align: left; padding: var(--e-7); border-radius: var(--r-xl); box-shadow: var(--ombre-3); }
   form { display: grid; gap: var(--e-4); }
   .portier { display: grid; gap: var(--e-3); margin: var(--e-4) 0; }
-  .ou { justify-self: center; color: var(--doux); font-size: 0.85rem; }
-  .erreur-portier { margin: 0; color: var(--mal); font-size: 0.9rem; }
-  .aide { margin: 0; color: var(--doux); font-size: 0.9rem; }
-  .aide a { color: var(--lampe); font-weight: 600; }
+  .ou { justify-self: center; color: var(--discret); font-size: 0.8125rem; }
+  .erreur-portier { margin: 0; color: var(--mal); font-size: 0.875rem; }
+  .aide { margin: var(--e-4) 0 0; color: var(--doux); font-size: 0.875rem; }
+  .aide a { color: var(--texte); font-weight: 600; text-underline-offset: 3px; }
+  @media (max-width: 899px) {
+    main { grid-template-columns: 1fr; align-content: start; }
+    .presentation { padding: calc(var(--e-7) + env(safe-area-inset-top)) var(--gouttiere) var(--e-6); gap: var(--e-4); border-right: 0; border-bottom: 1px solid var(--bord); }
+    h1 { font-size: clamp(1.75rem, 7vw, 2.25rem); }
+    .atouts { gap: var(--e-3); }
+    .atouts li { font-size: 14px; }
+    .formulaire { padding: var(--e-6) var(--gouttiere) var(--e-8); justify-items: stretch; }
+    .formulaire :global(.carte) { width: 100%; padding: var(--e-5); border-radius: var(--r-l); }
+  }
 </style>

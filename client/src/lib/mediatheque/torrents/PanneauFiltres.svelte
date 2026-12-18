@@ -82,7 +82,7 @@
   .nb { background: var(--texte); color: var(--fond); border-radius: var(--r-pill); min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: 12px; }
   .contenu { display: grid; gap: var(--e-4); padding: var(--e-3); border-top: 1px solid var(--bord); }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
-  legend { font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); padding: 0; margin-bottom: 6px; }
+  legend { font-size: 13px; font-weight: 550; color: var(--doux); padding: 0; margin-bottom: 6px; }
   .puces, .type { display: flex; flex-wrap: wrap; gap: 6px; }
   .puce { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--bord-champ); background: transparent; color: var(--texte);
     font: 550 14px/1 var(--texte-police); cursor: pointer; transition: background var(--d-1) var(--ease); }

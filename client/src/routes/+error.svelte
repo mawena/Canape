@@ -56,16 +56,16 @@
 
 <style>
   .erreur { display: grid; justify-items: center; align-content: center; gap: var(--e-6); padding: var(--e-8) var(--e-4); outline: none; }
-  .nue { min-height: 100dvh; align-content: start; padding-top: var(--e-7); background: var(--fond); border-top: 6px solid var(--lampe); }
+  .nue { min-height: 100dvh; align-content: start; padding-top: var(--e-7); background: var(--fond); }
   .marque { text-decoration: none; }
   .ecran {
     width: min(640px, 100%); display: grid; gap: var(--e-3); text-align: center; justify-items: center;
-    border-top: 2px solid var(--filet); padding-top: var(--e-5);
+    padding-top: var(--e-5);
   }
   .nue .ecran { margin-top: var(--e-6); }
   /* Grand numéro d'intertitre : décoratif, le statut est dit en toutes lettres dans le surtitre. */
   .code {
-    margin: 0; color: var(--lampe); font: 400 clamp(5rem, 22vw, 9rem) / 0.9 var(--titre); letter-spacing: -0.02em;
+    margin: 0; color: var(--discret); font: 600 clamp(4rem, 16vw, 7rem) / 0.9 var(--mono); letter-spacing: -0.04em;
     font-variant-numeric: lining-nums tabular-nums;
   }
   h1 { margin: 0; color: var(--texte); max-width: 22ch; text-wrap: balance; }

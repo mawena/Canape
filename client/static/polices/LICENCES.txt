@@ -1,7 +1,7 @@
 Polices hébergées par Canapé (SIL Open Font License 1.1, https://openfontlicense.org) :
-- Figtree (police de toute l'interface, variable 300-900), © The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
-- Instrument Serif (grands titres seulement, romain), © The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-Fichiers issus de Fontsource (@fontsource-variable/figtree 5.3.0, @fontsource/instrument-serif).
+- Inter (police de toute l'interface, variable : graisse et taille optique), © The Inter Project Authors (https://github.com/rsms/inter)
+- JetBrains Mono (nombres et valeurs techniques, variable), © The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Fichiers issus de Fontsource (@fontsource-variable/inter 5.3.0, @fontsource-variable/jetbrains-mono 5.3.0).
 
 Icônes : Lucide (@lucide/svelte), licence ISC, https://lucide.dev/license
 Certaines icônes viennent de Feather (MIT, © Cole Bemis). Les deux mentions sont conservées.

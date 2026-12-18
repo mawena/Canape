@@ -123,7 +123,7 @@
 
 <style>
   .preparation { display: grid; gap: var(--espace-3); }
-  h3 { margin: 0 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--bord); font: 650 12px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; color: var(--doux); }
+  h3 { margin: 0 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--bord); font: 600 0.9375rem / 1.2 var(--titre); letter-spacing: -0.01em; color: var(--texte); }
   p { margin: 0; }
   .doux { color: var(--doux); }
   .ok { color: var(--ok); }

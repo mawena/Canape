@@ -37,6 +37,6 @@
 
 <style>
   main { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; }
-  h1 { font: 400 2rem 'Instrument Serif', var(--titre, Georgia, serif); margin: 0; }
-  p { margin: 0; color: var(--doux, #c0bacb); }
+  h1 { font: 650 1.5rem / 1.15 var(--titre); letter-spacing: -0.025em; margin: 0; }
+  p { margin: 0; color: var(--doux); }
 </style>

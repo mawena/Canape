@@ -31,7 +31,7 @@
 {:else if !comptes || !stockage || !reglages}
   <Chargement />
 {:else}
-  <div class="grille">
+  <div class="grille plein">
     <Carte titre="Comptes">
       <p class="chiffre">{actifs}</p>
       <p>compte{actifs > 1 ? 's' : ''} actif{actifs > 1 ? 's' : ''} sur {comptes.length}</p>
@@ -56,7 +56,9 @@
 {/if}
 
 <style>
-  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--espace-4); }
-  .chiffre { font-size: 2.2rem; margin: 0; color: var(--or); font-family: var(--titre); }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--e-4); }
+  .chiffre { font: 600 2.25rem / 1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 0; color: var(--texte); }
+  a { font-weight: 600; color: var(--texte); }
+  .grille :global(.carte) { align-content: start; }
   p { margin: 0; }
 </style>

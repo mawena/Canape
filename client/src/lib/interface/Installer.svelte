@@ -60,9 +60,9 @@
 <style>
   .installer {
     display: flex; align-items: center; gap: var(--e-4); flex-wrap: wrap; padding: var(--e-4) var(--e-5);
-    background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l);
+    background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l); box-shadow: var(--ombre-1);
   }
-  .pastille { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--lampe-fond); color: var(--lampe); flex: none; }
+  .pastille { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--s2); color: var(--texte); flex: none; }
   .texte { flex: 1; min-width: 200px; }
   .titre { font-weight: 600; }
   .aide { color: var(--doux); font-size: 14px; line-height: 20px; }

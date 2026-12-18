@@ -93,26 +93,26 @@
 <style>
   .menu { position: relative; display: inline-flex; }
   .declencheur { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--doux); padding: 0; }
-  .rond { width: 44px; height: 44px; border-radius: 50%; }
-  .secondaire { min-height: 44px; padding: 0 18px; gap: 8px; border-radius: var(--r-m); background: var(--s1); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-1); color: var(--texte); font: 650 15px/20px var(--texte-police); }
+  .rond { width: 40px; height: 40px; border-radius: 50%; }
+  .secondaire { min-height: 40px; padding: 0 14px; gap: 8px; border-radius: var(--r-m); background: var(--s1); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-2); color: var(--texte); font: 550 14.5px/20px var(--texte-police); }
   .libre { border-radius: 50%; }
   @media (hover: hover) {
     .rond:hover { background: var(--s2); color: var(--texte); }
-    .secondaire:hover { background: var(--s3); }
+    .secondaire:hover { background: var(--s2); }
   }
   .pop {
     position: absolute; z-index: 60; top: calc(100% + 8px); min-width: 220px; padding: 6px;
-    background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre); border: 1px solid var(--bord-vif); border-radius: 18px; box-shadow: var(--ombre-4), inset 0 1px 0 var(--reflet);
+    background: var(--s1); border: 1px solid var(--bord-vif); border-radius: var(--r-l); box-shadow: var(--ombre-4);
     animation: entree var(--d-2) var(--ease);
   }
   .pop.haut { top: auto; bottom: calc(100% + 8px); }
   .fin { right: 0; }
   .debut { left: 0; }
   .pop > :where(a, button) {
-    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
-    background: transparent; color: var(--texte); font: 500 15px/20px var(--texte-police); text-align: left; text-decoration: none; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: var(--r-s);
+    background: transparent; color: var(--texte); font: 500 14px/20px var(--texte-police); text-align: left; text-decoration: none; cursor: pointer;
   }
-  .pop > :where(a, button):hover, .pop > :where(a, button):focus-visible { background: var(--lampe-fond); }
+  .pop > :where(a, button):hover, .pop > :where(a, button):focus-visible { background: var(--s2); }
   .pop > :where(a, button):focus-visible { outline-offset: -3px; }
   .pop > [aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
   .danger { color: var(--mal) !important; }

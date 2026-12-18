@@ -105,11 +105,11 @@
 <style>
   main {
     min-height: 100%; display: grid; place-content: center; justify-items: center; gap: var(--e-5); padding: var(--e-7) var(--e-4);
-    background: var(--fond); border-top: 6px solid var(--lampe);
+    background: var(--fond);
   }
   .marque { text-decoration: none; }
-  main :global(.carte) { width: min(440px, calc(100vw - 2 * var(--e-4))); border: 1px solid var(--texte); border-radius: var(--r-l); padding: var(--e-7); }
-  main :global(.carte h2) { font: 400 clamp(1.9rem, 5vw, 2.4rem) / 1.08 var(--titre); letter-spacing: -0.01em; }
+  main :global(.carte) { width: min(440px, calc(100vw - 2 * var(--e-4))); border: 1px solid var(--bord-vif); border-radius: var(--r-l); padding: var(--e-7); }
+  main :global(.carte h2) { font: 650 clamp(1.5rem, 4vw, 1.75rem) / 1.15 var(--titre); letter-spacing: -0.025em; }
   form { display: grid; gap: var(--e-4); }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--e-2); }
   legend { color: var(--doux); font-size: 14px; font-weight: 600; padding: 0; margin-bottom: var(--e-2); }

@@ -97,26 +97,26 @@
   .lancer { display: grid; gap: var(--e-4); }
   .tete { display: grid; gap: 4px; }
   .aide { color: var(--doux); font-size: 15px; }
-  .aide a { color: var(--lampe); font-weight: 600; }
+  .aide a { color: var(--texte); font-weight: 600; text-underline-offset: 3px; }
   .films { display: flex; gap: 14px; overflow-x: auto; padding: 6px 4px 10px; margin: 0 -4px; scroll-snap-type: x proximity; scrollbar-width: thin; }
   .film {
-    flex: none; width: 112px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 6px 6px 8px; min-height: 44px;
+    flex: none; width: 120px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 6px 6px 8px; min-height: 44px;
     background: none; border: 2px solid transparent; border-radius: var(--r-m); color: var(--texte); font: inherit; cursor: pointer; scroll-snap-align: start;
   }
-  .film :global(.mini) { box-shadow: 0 1px 2px rgba(20, 18, 16, 0.12); }
-  .film.choisi { border-color: var(--lampe); background: var(--lampe-fond); }
-  .film:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+  .film :global(.mini) { box-shadow: var(--ombre-2); }
+  .film.choisi { border-color: var(--texte); background: var(--s2); }
+  .film:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
   @media (hover: hover) { .film:hover:not(.choisi) { background: var(--s2); } }
   .nom { font-size: 13px; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .barre { display: flex; align-items: center; gap: var(--e-4); flex-wrap: wrap; }
   .barre :global(.bouton) { max-width: 100%; }
-  .options { color: var(--lampe); font-weight: 600; font-size: 15px; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+  .options { color: var(--doux); font-weight: 550; font-size: 14px; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
   .erreur { color: var(--alerte); font-size: 14px; }
   .pret { display: grid; gap: var(--e-3); }
   .lien { display: flex; gap: var(--e-3); flex-wrap: wrap; }
-  .lien input { flex: 1 1 260px; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: var(--r-m); border: 1px solid var(--bord); background: var(--s2); color: var(--texte); font: inherit; font-size: 15px; }
+  .lien input { flex: 1 1 260px; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: var(--r-m); border: 1px solid var(--bord-vif); background: var(--s2); color: var(--texte); font: 14px var(--mono); }
   .actions { display: flex; gap: var(--e-3); flex-wrap: wrap; align-items: center; }
-  .lien-bouton { background: none; border: 0; padding: 0 6px; min-height: 44px; color: var(--lampe); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lien-bouton { background: none; border: 0; padding: 0 6px; min-height: 44px; color: var(--texte); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   @media (max-width: 640px) {
     .barre { flex-direction: column; align-items: stretch; gap: var(--e-2); }
     .options { justify-content: center; }

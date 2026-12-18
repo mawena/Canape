@@ -160,22 +160,22 @@
 </main>
 
 <style>
-  .sas { min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: radial-gradient(800px 480px at 50% 0%, rgba(255, 122, 104, 0.14), transparent 70%), var(--fond, #0d0c12); color: var(--texte, #f7f3ee); }
-  .carte { width: min(520px, 100%); background: var(--s1, #15141c); border-radius: var(--r-xl, 28px); padding: 28px; display: grid; gap: 16px; border: 1px solid var(--bord); box-shadow: var(--ombre-4); }
-  h1 { font-family: 'Instrument Serif', var(--titre, Georgia, serif); font-size: 2rem; font-weight: 400; margin: 0; }
+  .sas { min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: var(--fond); color: var(--texte, #f7f3ee); }
+  .carte { width: min(520px, 100%); background: var(--s1, #15141c); border-radius: var(--r-xl); padding: 28px; display: grid; gap: 16px; border: 1px solid var(--bord); box-shadow: var(--ombre-4); }
+  h1 { font: 650 1.5rem / 1.15 var(--titre); letter-spacing: -0.025em; margin: 0; }
   .sous { margin: -8px 0 0; color: var(--doux, #c0bacb); }
   .programme { margin: -12px 0 0; color: var(--discret, #9f99ad); font-size: 0.9rem; }
-  .apercu { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-l, 20px); overflow: hidden; background: var(--s3); display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+  .apercu { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-l, 20px); overflow: hidden; background: var(--s3); display: grid; place-items: center; border: 1px solid var(--bord); }
   .apercu video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .apercu.sans-image video { visibility: hidden; }
-  .initiale { font-family: 'Instrument Serif', Georgia, serif; font-size: 3rem; width: 96px; height: 96px; border-radius: 50%; background: var(--lampe); color: #16101c; display: grid; place-items: center; }
+  .initiale { font: 600 2.25rem var(--titre); width: 96px; height: 96px; border-radius: 50%; background: var(--lampe); color: var(--lampe-sur); display: grid; place-items: center; }
   .boutons { display: flex; align-items: center; gap: 12px; }
   .rond { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--bord-vif); display: grid; place-items: center; background: var(--s3); color: var(--texte, #f7f3ee); }
-  .rond.coupe { background: rgba(255, 123, 110, 0.16); color: var(--mal, #ff7b6e); }
+  .rond.coupe { background: var(--mal-fond); color: var(--mal); }
   .rond:disabled { opacity: 0.45; }
   .vu { flex: 1; height: 8px; border-radius: 4px; background: var(--s3, #282532); overflow: hidden; }
   .vu span { display: block; height: 100%; background: var(--ok, #5fdcae); transition: width 60ms linear; }
-  .info { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 209, 102, 0.12); color: var(--alerte, #ffd166); font-size: 0.9rem; }
+  .info { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--alerte-fond); color: var(--alerte); font-size: 0.9rem; }
   .champs { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
   label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--doux, #c0bacb); }
   select { background: var(--s2, #1d1b26); border: 1px solid var(--bord-champ, #7d7790); border-radius: var(--r-m); padding: 0 10px; min-height: 44px; color: var(--texte); min-width: 0; }

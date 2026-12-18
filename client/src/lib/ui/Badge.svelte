@@ -23,13 +23,13 @@
 
 <style>
   .badge {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 8px; border-radius: 2px;
-    background: var(--s2); color: var(--doux); font: 650 11.5px/1 var(--texte-police); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill);
+    background: var(--s2); color: var(--doux); font: 550 12px/1 var(--texte-police); letter-spacing: 0; white-space: nowrap;
   }
   .ok { background: var(--ok-fond); color: var(--ok); }
   .alerte { background: var(--alerte-fond); color: var(--alerte); }
   .mal { background: var(--mal-fond); color: var(--mal); }
   .lampe { background: var(--lampe-fond); color: var(--lampe); }
   .rose { background: var(--rose-fond); color: var(--rose); }
-  .sur-image { background: rgba(20, 18, 16, 0.86); }
+  .sur-image { background: rgba(14, 14, 16, 0.78); color: #ececee; backdrop-filter: blur(6px); }
 </style>

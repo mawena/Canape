@@ -81,16 +81,15 @@
 <style>
   .pas {
     display: grid; gap: var(--e-4); padding: var(--e-6); border-radius: var(--r-l); background: var(--s1);
-    border: 1px solid var(--bord-vif); box-shadow: inset 0 1px 0 var(--reflet);
-    background-image: radial-gradient(520px 200px at 0% 0%, var(--lampe-fond), transparent 75%);
+    border: 1px solid var(--bord); box-shadow: var(--ombre-2);
   }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-3); }
-  h2 { font: 700 1.25rem / 1.2 var(--texte-police); letter-spacing: -0.02em; }
-  .avance { color: var(--doux); font-size: 14px; margin-top: 2px; }
+  h2 { font: 650 1.125rem / 1.2 var(--texte-police); letter-spacing: -0.015em; }
+  .avance { color: var(--doux); font: 13px var(--mono); margin-top: 4px; }
   .x { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--doux); }
   @media (hover: hover) { .x:hover { background: var(--s3); color: var(--texte); } }
-  .barre { height: 6px; border-radius: 6px; background: var(--s3); overflow: hidden; }
-  .barre i { display: block; height: 100%; border-radius: 6px; background: var(--lampe-degrade); transition: width var(--d-3) var(--ease); }
+  .barre { height: 4px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+  .barre i { display: block; height: 100%; border-radius: 6px; background: var(--texte); transition: width var(--d-3) var(--ease); }
   ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
   li {
     display: grid; grid-template-columns: 36px 1fr auto; gap: var(--e-4); align-items: center; padding: var(--e-3) var(--e-3);
@@ -99,9 +98,9 @@
   li.courante { background: var(--s2); border-color: var(--bord); }
   .rond {
     display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--s3); color: var(--doux);
-    font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums;
+    font: 600 14px/1 var(--mono);
   }
-  .courante .rond { background: var(--lampe-fond); color: var(--lampe); }
+  .courante .rond { background: var(--lampe); color: var(--lampe-sur); }
   .fait .rond { background: var(--ok-fond); color: var(--ok); }
   h3 { font: 650 1rem / 1.3 var(--texte-police); }
   .fait h3 { color: var(--doux); text-decoration: line-through; text-decoration-color: var(--discret); }

@@ -143,21 +143,24 @@
 </Modale>
 
 <style>
-  .page { padding: var(--espace-5, 24px); display: grid; gap: var(--espace-4, 16px); }
-  .retour { color: var(--discret, #9f99ad); text-decoration: none; font-size: 0.875rem; }
+  .page { display: grid; gap: var(--e-4); align-content: start; }
+  .retour { color: var(--doux); text-decoration: none; font-size: 0.875rem; min-height: 44px; display: inline-flex; align-items: center; }
+  .retour:hover { color: var(--texte); }
+  .retour:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; border-radius: var(--r-s); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
-  .films { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
-  .films li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--bordure, #3a3745); border-radius: var(--rayon-s, 4px); }
-  .rang { width: 1.6em; text-align: right; color: var(--discret, #9f99ad); font-variant-numeric: tabular-nums; }
+  .films { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
+  .films li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m); }
+  .rang { width: 1.6em; text-align: right; color: var(--discret); font: 500 0.8125rem var(--mono); }
   .fiche { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
   .texte { flex: 1; min-width: 0; display: grid; gap: 4px; }
-  .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meta { color: var(--discret, #9f99ad); font-size: 0.8rem; }
+  .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .meta { color: var(--discret); font-size: 0.8rem; }
   .outils { display: flex; }
-  .outils button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: var(--rayon-s, 4px); }
-  .outils button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .outils button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: var(--r-s); }
+  .outils button:hover:not(:disabled) { background: var(--s3); }
+  .outils button:focus-visible { outline: 2px solid var(--lampe); }
   .outils button:disabled { opacity: 0.3; cursor: default; }
   .outils :global(.haut) { transform: rotate(180deg); }
-  .formulaire { display: grid; gap: var(--espace-3, 12px); }
-  @media (max-width: 700px) { .page { padding: var(--espace-3, 12px); } .films { grid-template-columns: minmax(0, 1fr); } }
+  .formulaire { display: grid; gap: var(--e-3); }
+  @media (max-width: 700px) { .films { grid-template-columns: minmax(0, 1fr); } }
 </style>

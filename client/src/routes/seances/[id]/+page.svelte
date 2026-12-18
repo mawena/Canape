@@ -273,7 +273,7 @@
   }
   .salle.plein-cadre { position: fixed; inset: 0; z-index: 100; }
   .salle.repos { cursor: none; }
-  .lueur { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255, 122, 104, 0.16), transparent 70%); filter: blur(40px); }
+  .lueur { display: none; }
   .scene { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; z-index: 1; }
   video { width: 100%; height: 100%; object-fit: contain; background: transparent; }
   /* Taille des sous-titres choisie par chacun (menu Langue et sous-titres). */
@@ -285,14 +285,14 @@
   }
   .haut > * { pointer-events: auto; }
   .retour { border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
-  h1 { font: 400 1.5rem 'Instrument Serif', Georgia, serif; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h1 { font: 600 1.125rem / 1.3 var(--titre); letter-spacing: -0.015em; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .a-droite { position: relative; display: flex; align-items: center; gap: 10px; }
   .synchro { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(20, 18, 16, 0.7); color: #fff; font-size: 13px; }
-  .point { width: 10px; height: 10px; border-radius: 50%; background: var(--discret, #9f99ad); }
-  .ok .point { background: var(--ok, #5fdcae); }
-  .moyen .point { background: var(--alerte, #ffd166); }
-  .mal .point { background: var(--mal, #ff7b6e); }
-  .details, .liste-presents { position: absolute; top: 44px; right: 0; z-index: 9; background: var(--s2, #1d1b26); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; min-width: 240px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); font-size: 0.9rem; margin: 0; list-style: none; }
+  .point { width: 10px; height: 10px; border-radius: 50%; background: var(--discret); }
+  .ok .point { background: var(--ok); }
+  .moyen .point { background: var(--alerte); }
+  .mal .point { background: var(--mal); }
+  .details, .liste-presents { position: absolute; top: 44px; right: 0; z-index: 9; background: var(--s2, #1d1b26); border: 1px solid var(--bord-vif); border-radius: var(--r-l); padding: 12px 14px; display: grid; gap: 6px; min-width: 240px; box-shadow: var(--ombre-3); font-size: 0.9rem; margin: 0; list-style: none; }
   .details p { margin: 0; }
   .pile { display: flex; border: 0; background: none; padding: 0; color: #fff; }
   .av { margin-left: -10px; display: inline-flex; }
@@ -302,12 +302,12 @@
   @keyframes entre { from { opacity: 0; transform: translateY(-6px); } }
   .apercu { position: absolute; z-index: 6; bottom: 130px; left: 50%; transform: translateX(-50%); margin: 0; max-width: 280px; padding: 6px 14px; border-radius: 999px; background: rgba(20, 18, 16, 0.85); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .conseil { position: absolute; z-index: 6; top: 64px; left: 16px; margin: 0; padding: 8px 14px; border-radius: 12px; background: rgba(20, 18, 16, 0.85); font-size: 0.85rem; max-width: 360px; }
-  .conseil button { background: none; border: 0; color: var(--lampe); text-decoration: underline; padding: 0 0 0 6px; }
+  .conseil button { background: none; border: 0; color: inherit; font-weight: 600; text-decoration: underline; padding: 0 0 0 6px; min-height: 32px; }
   .bas { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; transition: opacity 220ms; }
   .repos .haut, .repos .bas { opacity: 0; pointer-events: none; }
   .repos .conseil { display: none; }
-  .aide { position: absolute; z-index: 20; inset: 0; margin: auto; width: min(420px, 90vw); height: fit-content; background: var(--s1, #15141c); border-radius: 22px; padding: 20px 24px; display: grid; gap: 10px; }
-  .aide h2 { font: 400 1.5rem 'Instrument Serif', Georgia, serif; margin: 0; }
+  .aide { position: absolute; z-index: 20; inset: 0; margin: auto; width: min(420px, 90vw); height: fit-content; background: var(--s1, #15141c); border: 1px solid var(--bord-vif); border-radius: var(--r-xl); padding: 20px 24px; display: grid; gap: 10px; }
+  .aide h2 { font: 600 1.125rem / 1.3 var(--titre); letter-spacing: -0.015em; margin: 0; }
   .aide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   kbd { background: var(--s3, #282532); border-radius: 6px; padding: 1px 7px; font: inherit; font-size: 0.85rem; }
 

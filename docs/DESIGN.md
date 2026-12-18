@@ -1,11 +1,31 @@
-# Design — Canapé (1.0, versions 2, 3, puis version 4)
+# Design — Canapé (1.0, versions 2 à 4, puis version 5 « Graphite »)
 
 Direction artistique et produit de Canapé 1.0. Ce document est le contrat de l'agent « interface » : les valeurs
 (couleurs, tailles, durées) sont exactes et reprises telles quelles dans `docs/maquettes/canape.html`, qui est la
 référence visuelle (à ouvrir dans un navigateur). En cas d'écart entre les deux, c'est ce document qui l'emporte.
 
-Sommaire : **Version 4 (phase 28)** · Version 3 (phase 27) · Version 2 (phase 14) · 1 Positionnement · 2 Recherche · 3 Système de design · 4 Composants · 5 Écrans · 6 Ton et textes ·
+Sommaire : **Version 5 (phase 44)** · Version 4 (phase 28) · Version 3 (phase 27) · Version 2 (phase 14) · 1 Positionnement · 2 Recherche · 3 Système de design · 4 Composants · 5 Écrans · 6 Ton et textes ·
 7 Accessibilité et PWA · 8 Fonctions supplémentaires recommandées · 9 Sources.
+
+---
+
+## Version 5 (phase 44) : « Graphite »
+
+Elle remplace la version 4 partout. Les valeurs exactes sont dans `client/src/lib/ui/jetons.css`.
+
+- **Ton** : sobre et professionnel. Gris neutres, sans bleu, sans dégradé, sans halo ni lueur. La couleur est réservée aux
+  états (succès, alerte, erreur, en direct). L'accent est l'encre : `--lampe` vaut #18181b en clair et une encre claire en sombre.
+- **Typographie** : Inter pour tout le texte, JetBrains Mono (`--mono`) pour les chiffres (durées, débits, tailles, minuteurs).
+  Les titres sont en 600–650 avec un interlettrage négatif (−0,015 à −0,03 em). Plus de serif, plus de capitales espacées.
+- **Thème** : clair par défaut, sombre en option ; mêmes règles.
+- **Mise en page** : toute la largeur, alignée à gauche, jamais de colonne centrée (sauf la connexion et les textes longs, à 75 caractères).
+  - Ordinateur : menu latéral fixe de 232 px (`--barre-laterale`), groupé en Regarder, Ensemble et Outils. Il porte le bouton
+    « Ajouter un film » et, en bas, le compte.
+  - Téléphone (≤ 999 px) : une barre haute (logo et « Ajouter ») et cinq onglets en bas (Accueil, Bibliothèque, Séances,
+    Chercher, Moi). Des pastilles donnent accès à Films, Séries, Musique et Playlists.
+- **Surfaces** : cartes `--s1` avec une bordure `--bord`, ombres légères (`--ombre-1` à `--ombre-4`). Le focus est un contour
+  de 2 px en `--texte`, ou un anneau `color-mix(--texte 12 %)` sur les champs.
+- **Icône** : un canapé en aplat, dessiné par `scripts/icones.py`, qui produit tout le jeu (favicon, PWA, masquable, Apple).
 
 ---
 

@@ -138,10 +138,10 @@
 {/if}
 
 <style>
-  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-4); }
-  li { display: grid; gap: var(--espace-2); }
-  .ligne { display: flex; justify-content: space-between; gap: var(--espace-3); flex-wrap: wrap; }
-  .actions { display: flex; gap: var(--espace-2); }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); }
+  li { display: grid; gap: var(--e-2); }
+  .ligne { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: var(--e-2); flex-wrap: wrap; }
   .doux { color: var(--doux); }
   .erreur { color: var(--mal); margin: 0; }
   .lent { color: var(--alerte); }

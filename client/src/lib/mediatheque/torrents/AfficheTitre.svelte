@@ -20,5 +20,5 @@
   .affiche { aspect-ratio: 2 / 3; background: var(--s2); border: 1px solid var(--bord); border-radius: var(--r-affiche); overflow: hidden; display: grid; place-items: center; width: 100%; }
   .grande { width: min(220px, 46vw); }
   img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .initiales { font: 650 clamp(22px, 4vw, 34px)/1 var(--texte-police); letter-spacing: 0.08em; color: var(--discret); }
+  .initiales { font: 600 clamp(22px, 4vw, 34px)/1 var(--texte-police); letter-spacing: -0.02em; color: var(--discret); }
 </style>

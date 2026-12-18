@@ -199,7 +199,8 @@
   .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   .etat { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.875rem; color: var(--doux); }
-  .etat strong { color: var(--texte); font-weight: 500; }
+  .etat { font-variant-numeric: tabular-nums; }
+  .etat strong { color: var(--texte); font-weight: 550; font-family: var(--mono); font-size: 0.8125rem; }
   .etat strong.attente { color: var(--alerte); }
   .alerte, .alerte strong { color: var(--mal); }
   .proprio { margin: 0; font-size: 0.8125rem; color: var(--discret); }

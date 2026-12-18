@@ -52,23 +52,21 @@
 <style>
   .entracte {
     position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 88px 24px 150px; overflow: hidden;
-    background: rgba(8, 11, 20, 0.95); color: #fff; cursor: default; user-select: text;
+    background: rgba(14, 14, 16, 0.96); color: #fff; cursor: default; user-select: text;
   }
   /* La couleur du film suivant éclaire la pièce, du côté de son affiche ; aucun texte n'est posé sur elle sans fond. */
   .halo {
-    position: absolute; inset: -10%; pointer-events: none; opacity: 0.3;
-    background: radial-gradient(24% 34% at 42% 50%, var(--lueur, #1f5ce0), transparent 75%); filter: blur(56px);
-    animation: allume 900ms var(--ease, ease-out);
+    display: none;
   }
   .carte { position: relative; display: flex; align-items: center; gap: clamp(20px, 4vw, 44px); max-width: 720px; }
   .affiche { flex: none; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55)); }
   .affiche :global(.mini) { border-radius: 10px; }
   .texte { display: grid; gap: 6px; min-width: 0; text-align: left; }
-  h2 { margin: 0; font: 600 0.95rem / 1.2 var(--texte-police); color: var(--doux, #c0bacb); letter-spacing: 0.01em; }
+  h2 { margin: 0; font: 600 0.95rem / 1.2 var(--texte-police); color: var(--doux, #c0bacb); }
   .ensuite { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 500 1rem / 1.3 var(--texte-police); color: var(--doux, #c0bacb); }
-  .titre-film { font: 400 clamp(1.75rem, 3.4vw, 2.5rem) / 1.05 var(--titre); color: #fff; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  .titre-film { font: 650 clamp(1.5rem, 3.4vw, 2.25rem) / 1.1 var(--titre); color: #fff; letter-spacing: -0.03em; overflow-wrap: anywhere; }
   .annee { font-size: 0.95rem; color: var(--discret, #9f99ad); }
-  .minuteur { margin: 6px 0 4px; font: 400 clamp(4.25rem, 9vw, 6.5rem) / 0.9 var(--titre); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+  .minuteur { margin: 6px 0 4px; font: 500 clamp(3.5rem, 9vw, 5.5rem) / 0.95 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
   .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
   .note { margin: 6px 0 0; color: var(--doux, #c0bacb); font-size: 0.95rem; max-width: 38ch; }
