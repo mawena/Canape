@@ -2,23 +2,51 @@
   import { onMount } from 'svelte';
   import type { Film } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, urlImage } from '$lib/mediatheque/api.ts';
+  import { listerFilms, modifierFilm, urlImage } from '$lib/mediatheque/api.ts';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
   import { EVENEMENT_CATALOGUE, menuContextuel } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { lecteurMusique as L } from '$lib/musique/lecteur.svelte.ts';
-  import { Bouton, Champ, Chargement, EnTetePage, EtatVide, Icone } from '$lib/ui/index.ts';
+  import { albums as groupesAlbums, artistes as groupesArtistes, trier, type GroupeMusique, type TriTitres } from '$lib/musique/groupes.ts';
+  import { Bouton, Champ, Chargement, EnTetePage, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
 
   const AUDIO = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?)$/i;
-  let onglet: 'titres' | 'clips' = $state('titres');
+  let onglet: 'titres' | 'artistes' | 'albums' | 'clips' = $state('titres');
+  let tri: TriTitres = $state('artiste');
+  /** Artiste ou album ouvert. */
+  let ouvert = $state<{ genre: 'artiste' | 'album'; cle: string } | null>(null);
+  let renommage = $state(false);
+  let nouveauNom = $state('');
+  let occupe = $state(false);
   let recherche = $state('');
   let films = $state<Film[] | null>(null);
   let erreur: string | null = $state(null);
   let selecteur: HTMLInputElement | undefined = $state();
   let minuteur: ReturnType<typeof setTimeout> | undefined;
 
-  const titres = $derived((films ?? []).filter((f) => AUDIO.test(f.nomOrigine)));
+  const tous = $derived((films ?? []).filter((f) => AUDIO.test(f.nomOrigine)));
+  const titres = $derived(trier(tous, tri));
+  const listeArtistes = $derived(groupesArtistes(tous));
+  const listeAlbums = $derived(groupesAlbums(tous));
+  const groupe = $derived(ouvert ? (ouvert.genre === 'artiste' ? listeArtistes : listeAlbums).find((g) => g.cle === ouvert!.cle) ?? null : null);
+  const albumsDeLArtiste = $derived(groupe && ouvert?.genre === 'artiste' ? listeAlbums.filter((a) => a.titres.some((f) => groupe.titres.includes(f))) : []);
+  const peutRenommer = $derived(!!groupe && groupe.titres.every((f) => f.modifiable) && !(ouvert?.genre === 'artiste' && groupe.cle === '') && !(ouvert?.genre === 'album' && groupe.nom === 'Sans album'));
+
+  function aller(o: typeof onglet): void { onglet = o; ouvert = null; }
+  async function appliquerRenommage(): Promise<void> {
+    const n = nouveauNom.trim();
+    if (!n || !groupe || !ouvert || n === groupe.nom) return;
+    occupe = true;
+    try {
+      const champ = ouvert.genre === 'artiste' ? 'artiste' : 'album';
+      for (const f of groupe.titres) await modifierFilm(f.id, { [champ]: n });
+      toast.ok(`${champ === 'artiste' ? 'Artiste' : 'Album'} renommé en « ${n} ».`);
+      renommage = false; ouvert = null;
+      await charger();
+    } catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible de renommer.'); }
+    finally { occupe = false; }
+  }
   const clips = $derived((films ?? []).filter((f) => !AUDIO.test(f.nomOrigine)));
   const mm = (s: number | null) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
 
@@ -56,35 +84,87 @@
 <input bind:this={selecteur} type="file" accept="audio/*,video/*,.mp3,.flac,.ogg,.opus,.m4a,.aac,.wav" multiple hidden onchange={choisir} />
 
 <div class="onglets" role="tablist">
-  <button role="tab" aria-selected={onglet === 'titres'} class:actif={onglet === 'titres'} onclick={() => (onglet = 'titres')}>Titres{films ? ` (${titres.length})` : ''}</button>
-  <button role="tab" aria-selected={onglet === 'clips'} class:actif={onglet === 'clips'} onclick={() => (onglet = 'clips')}>Clips{films ? ` (${clips.length})` : ''}</button>
+  <button role="tab" aria-selected={onglet === 'titres'} class:actif={onglet === 'titres'} onclick={() => aller('titres')}>Titres{films ? ` (${tous.length})` : ''}</button>
+  <button role="tab" aria-selected={onglet === 'artistes'} class:actif={onglet === 'artistes'} onclick={() => aller('artistes')} data-test="onglet-artistes">Artistes{films ? ` (${listeArtistes.length})` : ''}</button>
+  <button role="tab" aria-selected={onglet === 'albums'} class:actif={onglet === 'albums'} onclick={() => aller('albums')} data-test="onglet-albums">Albums{films ? ` (${listeAlbums.length})` : ''}</button>
+  <button role="tab" aria-selected={onglet === 'clips'} class:actif={onglet === 'clips'} onclick={() => aller('clips')}>Clips{films ? ` (${clips.length})` : ''}</button>
 </div>
+
+{#snippet piste(liste: Film[], f: Film, i: number)}
+  <li class:courant={L.courant?.id === f.id}>
+    <button type="button" onclick={() => L.jouer(liste, i)} aria-label={`Lire ${f.titre}`} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: [f], titre: f.titre, href: `/galerie/${f.id}`, lire: () => L.jouer(liste, i) })}>
+      {#if f.aAffiche}<img src={urlImage(f, 'affiche')} alt="" width="44" height="44" loading="lazy" />{:else}<span class="vide"><Icone nom="musique" /></span>{/if}
+      <span class="t"><strong>{f.titre}</strong><small>{[f.artiste, f.album].filter(Boolean).join(' · ') || 'Artiste inconnu'}</small></span>
+      <span class="d">{mm(f.duree)}</span>
+    </button>
+  </li>
+{/snippet}
+
+{#snippet cartes(liste: GroupeMusique[], genre: 'artiste' | 'album')}
+  <ul class="cartes">
+    {#each liste as g (g.cle)}
+      <li>
+        <button type="button" onclick={() => (ouvert = { genre, cle: g.cle })} data-test="groupe-musique">
+          {#if g.representant.aAffiche}<img class:rond={genre === 'artiste'} src={urlImage(g.representant, 'affiche')} alt="" loading="lazy" />{:else}<span class="vide" class:rond={genre === 'artiste'}><Icone nom="musique" /></span>{/if}
+          <strong>{g.nom}</strong>
+          <small>{genre === 'album' ? `${g.artiste ?? 'Artiste inconnu'} · ` : ''}{g.titres.length} titre{g.titres.length > 1 ? 's' : ''}{genre === 'artiste' && g.albums > 1 ? ` · ${g.albums} albums` : ''}</small>
+        </button>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 {#if erreur}
   <EtatVide titre="Erreur" texte={erreur} />
 {:else if !films}
   <Chargement />
-{:else if onglet === 'titres'}
-  {#if !titres.length}
-    <EtatVide icone="musique" titre={recherche ? 'Aucun résultat' : 'Pas encore de musique'} texte="Ajoutez des fichiers audio (mp3, flac, m4a…) : titre, artiste et pochette sont lus automatiquement." />
+{:else if onglet === 'clips'}
+  {#if !clips.length}
+    <EtatVide icone="film" titre="Pas encore de clip" texte="Les vidéos ajoutées depuis la section Musique apparaissent ici." />
   {:else}
-    <ul class="liste">
-      {#each titres as f, i (f.id)}
-        <li class:courant={L.courant?.id === f.id}>
-          <button type="button" onclick={() => L.jouer(titres, i)} aria-label={`Lire ${f.titre}`} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: [f], titre: f.titre, href: `/galerie/${f.id}`, lire: () => L.jouer(titres, i) })}>
-            {#if f.aAffiche}<img src={urlImage(f, 'affiche')} alt="" width="44" height="44" loading="lazy" />{:else}<span class="vide"><Icone nom="musique" /></span>{/if}
-            <span class="t"><strong>{f.titre}</strong><small>{[f.artiste, f.album].filter(Boolean).join(' · ') || 'Artiste inconnu'}</small></span>
-            <span class="d">{mm(f.duree)}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
+    <GrilleFilms films={clips} />
   {/if}
-{:else if !clips.length}
-  <EtatVide icone="film" titre="Pas encore de clip" texte="Les vidéos ajoutées depuis la section Musique apparaissent ici." />
+{:else if !tous.length}
+  <EtatVide icone="musique" titre={recherche ? 'Aucun résultat' : 'Pas encore de musique'} texte="Ajoutez des fichiers audio (mp3, flac, m4a…) : titre, artiste, album et pochette sont lus automatiquement." />
+{:else if groupe}
+  <div class="entete-groupe">
+    <Bouton variante="secondaire" icone="fleche-gauche" onclick={() => (ouvert = null)}>{onglet === 'albums' ? 'Albums' : 'Artistes'}</Bouton>
+    <div class="titre-groupe">
+      <h2>{groupe.nom}</h2>
+      <small>{ouvert?.genre === 'album' ? `${groupe.artiste ?? 'Artiste inconnu'} · ` : ''}{groupe.titres.length} titre{groupe.titres.length > 1 ? 's' : ''}{groupe.duree ? ` · ${Math.round(groupe.duree / 60)} min` : ''}</small>
+    </div>
+    <Bouton onclick={() => L.jouer(groupe.titres, 0)} data-test="groupe-lire"><Icone nom="lecture" /> Tout lire</Bouton>
+    <Bouton variante="secondaire" onclick={() => { L.aleatoire = true; L.jouer(groupe.titres, Math.floor(Math.random() * groupe.titres.length)); }}>Aléatoire</Bouton>
+    {#if peutRenommer}<Bouton variante="secondaire" icone="crayon" onclick={() => { nouveauNom = groupe.nom; renommage = true; }} data-test="groupe-renommer">Renommer</Bouton>{/if}
+  </div>
+  {#if ouvert?.genre === 'artiste' && albumsDeLArtiste.length > 1}
+    <h3>Albums</h3>
+    {@render cartes(albumsDeLArtiste, 'album')}
+    <h3>Tous les titres</h3>
+  {/if}
+  <ul class="liste">{#each groupe.titres as f, i (f.id)}{@render piste(groupe.titres, f, i)}{/each}</ul>
+{:else if onglet === 'artistes'}
+  {@render cartes(listeArtistes, 'artiste')}
+{:else if onglet === 'albums'}
+  {@render cartes(listeAlbums, 'album')}
 {:else}
-  <GrilleFilms films={clips} />
+  <label class="tri">Classer par
+    <select bind:value={tri} data-test="tri-titres">
+      <option value="artiste">Artiste</option><option value="album">Album</option><option value="titre">Titre</option>
+      <option value="recents">Ajoutés récemment</option><option value="duree">Durée</option>
+    </select>
+  </label>
+  <ul class="liste">{#each titres as f, i (f.id)}{@render piste(titres, f, i)}{/each}</ul>
 {/if}
+
+<Modale bind:ouverte={renommage} titre={ouvert?.genre === 'album' ? "Renommer l'album" : "Renommer l'artiste"}>
+  <p class="aide">Le nouveau nom est appliqué à tous les titres ({groupe?.titres.length ?? 0}). Choisir le nom d'un autre {ouvert?.genre === 'album' ? 'album' : 'artiste'} les regroupe.</p>
+  <Champ libelle="Nouveau nom" bind:value={nouveauNom} data-test="groupe-nouveau-nom" />
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => { renommage = false; }}>Annuler</Bouton>
+    <Bouton onclick={() => void appliquerRenommage()} disabled={occupe || !nouveauNom.trim() || nouveauNom.trim() === groupe?.nom} data-test="groupe-valider">{occupe ? 'Enregistrement…' : 'Enregistrer'}</Bouton>
+  {/snippet}
+</Modale>
 
 <PanneauTeleversement categorie="musique" />
 
@@ -93,6 +173,18 @@
   .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 20px 0 16px; }
   .onglets button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--discret); cursor: pointer; border-bottom: 2px solid transparent; }
   .onglets button.actif { color: var(--texte); border-bottom-color: var(--texte); }
+  .tri { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--discret); font-size: 14px; }
+  .tri select { min-height: 40px; padding: 0 10px; border: 1px solid var(--bord); border-radius: var(--r-m); background: var(--s1, transparent); color: var(--texte); }
+  .cartes { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .cartes button { display: grid; gap: 4px; width: 100%; min-height: 0; padding: 8px; align-content: start; }
+  .cartes img, .cartes .vide { width: 100%; height: auto; aspect-ratio: 1; }
+  .cartes .rond { border-radius: 50%; }
+  .cartes strong, .cartes small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entete-groupe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .titre-groupe { flex: 1; min-width: 160px; display: grid; }
+  .titre-groupe h2 { margin: 0; font-size: 20px; }
+  h3 { margin: 16px 0 8px; font-size: 15px; color: var(--discret); }
+  .aide { margin: 0 0 14px; color: var(--doux); }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px 16px; }
   li button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: none; color: inherit; text-align: left; cursor: pointer; }
   li button:hover, li.courant button { background: var(--s2); }
