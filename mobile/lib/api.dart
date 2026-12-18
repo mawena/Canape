@@ -32,6 +32,9 @@ class Api {
   String serveur = serveurParDefaut;
   String? cookie;
 
+  /// Appelée quand le serveur répond 401 (session expirée).
+  void Function()? surExpiree;
+
   bool get connecte => cookie != null && cookie!.isNotEmpty;
 
   Map<String, String> get enTetes => {
@@ -105,7 +108,7 @@ class Api {
     await _sauver();
   }
 
-  Future<dynamic> _json(String chemin, [Map<String, String>? requete]) async {
+  Future<dynamic> obtenir(String chemin, [Map<String, String>? requete]) async {
     final http.Response r;
     try {
       r = await _http.get(url(chemin, requete), headers: enTetes);
@@ -115,17 +118,60 @@ class Api {
     if (r.statusCode == 401) {
       cookie = null;
       await _sauver();
+      surExpiree?.call();
       throw ErreurApi('Session expirée.', 401);
     }
-    if (r.statusCode >= 300) throw ErreurApi('Erreur du serveur (${r.statusCode}).', r.statusCode);
-    return jsonDecode(utf8.decode(r.bodyBytes));
+    if (r.statusCode >= 300) throw ErreurApi(_messageErreur(r), r.statusCode);
+    return _decoder(r);
+  }
+
+  dynamic _decoder(http.Response r) {
+    if (r.bodyBytes.isEmpty) return null;
+    try {
+      return jsonDecode(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _messageErreur(http.Response r) {
+    try {
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j is Map && j['message'] is String) return j['message'] as String;
+      if (j is Map && j['erreur'] is String) return j['erreur'] as String;
+    } catch (_) {}
+    return 'Erreur du serveur (${r.statusCode}).';
+  }
+
+  /// Requête qui modifie (POST, PUT, PATCH, DELETE) ; renvoie le JSON décodé (ou null).
+  Future<dynamic> envoyer(String methode, String chemin, {Object? corps}) async {
+    final req = http.Request(methode, url(chemin));
+    req.headers.addAll(enTetes);
+    if (corps != null) {
+      req.headers['Content-Type'] = 'application/json';
+      req.body = jsonEncode(corps);
+    }
+    final http.Response r;
+    try {
+      r = await http.Response.fromStream(await _http.send(req));
+    } catch (_) {
+      throw ErreurApi('Serveur injoignable.');
+    }
+    if (r.statusCode == 401) {
+      cookie = null;
+      await _sauver();
+      surExpiree?.call();
+      throw ErreurApi('Session expirée.', 401);
+    }
+    if (r.statusCode >= 300) throw ErreurApi(_messageErreur(r), r.statusCode);
+    return _decoder(r);
   }
 
   /// Vrai si la session enregistrée est encore valide.
   Future<bool> verifier() async {
     if (!connecte) return false;
     try {
-      await _json('/api/etat');
+      await obtenir('/api/etat');
       return true;
     } on ErreurApi catch (e) {
       return e.statut != 401 && connecte;
@@ -133,20 +179,20 @@ class Api {
   }
 
   Future<List<Film>> films({String q = ''}) async {
-    final j = await _json('/api/films', {'vue': 'tous', 'q': q, 'tri': 'recents'});
+    final j = await obtenir('/api/films', {'vue': 'tous', 'q': q, 'tri': 'recents'});
     final liste = j is List ? j : (j['films'] as List? ?? const []);
     return liste.map((e) => Film.depuisJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<Film> film(String id) async => Film.depuisJson(await _json('/api/films/$id') as Map<String, dynamic>);
+  Future<Film> film(String id) async => Film.depuisJson(await obtenir('/api/films/$id') as Map<String, dynamic>);
 
   Future<PlanDeLecture> lecture(String id) async =>
-      PlanDeLecture.depuisJson(await _json('/api/films/$id/lecture') as Map<String, dynamic>);
+      PlanDeLecture.depuisJson(await obtenir('/api/films/$id/lecture') as Map<String, dynamic>);
 
   /// Génériques repérés par les chapitres (liste vide si aucun ou en cas d'erreur).
   Future<List<Segment>> segments(String id) async {
     try {
-      final j = await _json('/api/films/$id/segments') as Map<String, dynamic>;
+      final j = await obtenir('/api/films/$id/segments') as Map<String, dynamic>;
       return ((j['segments'] as List?) ?? const []).map((e) => Segment.depuisJson(e as Map<String, dynamic>)).toList();
     } catch (_) {
       return const [];

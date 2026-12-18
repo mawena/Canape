@@ -50,6 +50,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.39.0 — sources et demandeurs sur chaque ligne en partage
 - [x] 1.40.0 — refonte de l'interface (charte Graphite) et nouvelle icône canapé
 - [x] 1.41.0 — génériques reconnus (passer l'intro, ending) et bouton « Épisode suivant » (web et iPhone)
+- [x] 1.42.0 — appli iPhone complète : séries, soirées et salle synchronisée, musique en arrière-plan, historique, téléchargements, compte, notifications, administration
 
 ## Phase 32 — Restes à traiter
 
@@ -69,4 +70,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Plus tard (éventuel)
 
 - [ ] Salle : même barre de commandes que le lecteur seul (sans la vitesse : la lecture y est synchronisée)
-- [ ] Appli iPhone : soirées et salle (aujourd'hui : galerie, fiche et lecture seule)
+- [ ] Appli iPhone : notifications système (APNs), liens universels, sous-titres en salle, discussion audio et vidéo, ajout de fichiers, administration avancée (voir `mobile/README.md`)

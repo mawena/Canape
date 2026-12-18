@@ -2,6 +2,17 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.42.0] - 2026-12-18
+
+### Ajouté
+- **Appli iPhone complète**, au niveau du site, avec une barre d'onglets (Films, Séries, Soirées, Musique, Compte).
+  - Films : « Reprendre », ma liste, filtres, fiche avec reprise et lancement d'une séance.
+  - Séries : saisons, épisodes, reprise de l'épisode en cours.
+  - Soirées : créer une séance, rejoindre par code ou lien d'invitation, salle synchronisée à deux par WebSocket (lecture, pause, saut, vitesse corrigée, chat, réactions, entracte, compte à rebours).
+  - Musique : artistes, albums, titres, recherche, mini-lecteur et lecture en arrière-plan (écran verrouillé).
+  - Compte : prénom, couleur, mot de passe, déconnexion, historique, playlists, téléchargements (recherche de torrents, ajout par lien, pause, retrait), notifications dans l'appli et administration (membres, invitations, stockage).
+- Tests unitaires et de widgets de l'appli.
+
 ## [1.41.0] - 2026-12-18
 
 ### Ajouté
