@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.44.1] - 2026-12-19
+
+### Corrigé
+- **Plein écran conservé** quand on passe à l'épisode précédent ou suivant (le lecteur y revient tout seul).
+
 ## [1.44.0] - 2026-12-19
 
 ### Ajouté
