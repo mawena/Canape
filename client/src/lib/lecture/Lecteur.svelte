@@ -250,6 +250,8 @@
   let menu = $state<'reglages' | 'aide' | null>(null);
   let actif = $state(true);
   let pleinEcran = $state(false);
+  // À la destruction du lecteur en plein écran, on s'en souvient pour le lecteur suivant.
+  $effect(() => () => { if (untrack(() => pleinEcran)) sessionStorage.setItem('canape-plein-ecran', String(Date.now())); });
   let enImage = $state(false);
   let retour = $state<{ cle: number; texte: string } | null>(null);
   let tailleSt = $state(lirePrefs().tailleSousTitres);
@@ -429,6 +431,12 @@
     // Sans `untrack`, toucher au volume ou à la vitesse relançait cet effet et remettait la durée à zéro.
     untrack(() => { v.volume = volume; v.muted = coupe; v.playbackRate = vitesse; });
     temps = 0; duree = 0; tampon = 0;
+    // Changer d'épisode recrée le lecteur, ce qui fait sortir du plein écran : on le remet aussitôt (le clic sur Suivant vaut autorisation).
+    untrack(() => {
+      const t = Number(sessionStorage.getItem('canape-plein-ecran') ?? 0);
+      sessionStorage.removeItem('canape-plein-ecran');
+      if (t && Date.now() - t < 15000 && !document.fullscreenElement) void racine?.requestFullscreen?.().catch(() => undefined);
+    });
     const surPleinEcran = (): void => { pleinEcran = document.fullscreenElement === racine; };
     const entree = (): void => { enImage = true; };
     const sortie = (): void => { enImage = false; };
