@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.44.0] - 2026-12-19
+
+### Ajouté
+- **Boutons Précédent et Suivant dans le lecteur vidéo** (barre de commandes) : épisode ou film d'avant et d'après, dans les séries comme dans les files de lecture. La musique les avait déjà.
+
 ## [1.43.0] - 2026-12-18
 
 ### Modifié
