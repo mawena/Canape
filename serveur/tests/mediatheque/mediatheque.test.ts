@@ -317,3 +317,35 @@ describe('médiathèque : import des films de la 0.1', () => {
     assert.equal(existsSync(path.join(src2, 'Troisieme.mp4')), false);
   });
 });
+
+describe('médiathèque : pas de doublons', () => {
+  let t: AppTest;
+  let u: UtilisateurTest;
+  let autre: UtilisateurTest;
+  let base = '';
+  before(async () => {
+    t = await creerAppTest();
+    u = await creerUtilisateur(t, { prenom: 'Un' });
+    autre = await creerUtilisateur(t, { prenom: 'Autre' });
+    await t.app.listen({ host: '127.0.0.1', port: 0 });
+    base = `http://127.0.0.1:${(t.app.server.address() as AddressInfo).port}`;
+  });
+  after(() => t.fermer());
+
+  test('même fichier ou même épisode refusés (409), autre propriétaire accepté, retrait des doublons existants', async () => {
+    const m = med(t);
+    await m.creerFilm({ proprietaireId: u.id, nomOrigine: 'Serie - S01E01 - Un.mkv', source: fixture('essai.mp4'), copier: true, analyser: false });
+    await assert.rejects(m.creerFilm({ proprietaireId: u.id, nomOrigine: 'Serie - S01E01 - Un.mkv', source: fixture('essai.mp4'), copier: true, analyser: false }), { code: 'doublon' });
+    await assert.rejects(m.creerFilm({ proprietaireId: u.id, nomOrigine: 'Serie.S01E01.1080p.mkv', source: fixture('essai.mp4'), copier: true, analyser: false }), { code: 'doublon' });
+    await m.creerFilm({ proprietaireId: u.id, nomOrigine: 'Serie - S01E02 - Deux.mkv', source: fixture('essai.mp4'), copier: true, analyser: false });
+    await m.creerFilm({ proprietaireId: autre.id, nomOrigine: 'Serie - S01E01 - Un.mkv', source: fixture('essai.mp4'), copier: true, analyser: false });
+    const r = await creerEnvoi(base, u, 'Serie - S01E01 - Un.mkv', 100);
+    assert.equal(r.status, 409);
+    // Doublon hérité : inséré à la main, puis retiré.
+    const ligne = t.app.db.prepare("SELECT * FROM films WHERE nom_origine = 'Serie - S01E02 - Deux.mkv'").get() as Record<string, never>;
+    t.app.db.prepare("INSERT INTO films (id, proprietaire_id, titre, fichier, nom_origine, taille, etat, ajoute_le, saison, episode, categorie) VALUES ('doublonxxxxx', ?, ?, 'x/original.mkv', ?, ?, 'pret', '2999-01-01', ?, ?, 'film')")
+      .run(ligne['proprietaire_id'], ligne['titre'], ligne['nom_origine'], ligne['taille'], ligne['saison'], ligne['episode']);
+    assert.equal(await m.retirerDoublons(), 1);
+    assert.equal((t.app.db.prepare("SELECT COUNT(*) n FROM films WHERE nom_origine = 'Serie - S01E02 - Deux.mkv'").get() as { n: number }).n, 1);
+  });
+});

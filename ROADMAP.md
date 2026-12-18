@@ -127,4 +127,5 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] « Déplacer vers… » Films / Séries / Musique (1.33.0)
 - [x] Renommer une saga (1.34.0)
 - [x] Musique : onglets Artistes et Albums, classement, renommer artiste/album (1.35.0)
+- [x] Plus de doublons et page de détail redessinée (1.36.0)
 - [ ] Musique : trouver les étiquettes manquantes en ligne (MusicBrainz) et ranger les fichiers par Artiste/Album

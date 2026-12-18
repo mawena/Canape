@@ -108,6 +108,7 @@ export function installerTeleversement(app: FastifyInstance, med: Mediatheque): 
       if (!extensionVideoPlausible(nom) && !extensionAudioPlausible(nom)) {
         throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce fichier n'a pas l'air d'une vidéo ni d'un son (extension non reconnue).");
       }
+      med.verifierPasDoublon(u.id, nom, taille);
       if (u.role !== 'admin' && u.quotaOctets !== null && octetsUtilises(app, u.id) + taille > u.quotaOctets) {
         throw new ErreurHttp(507, 'quota_depasse', "Ton espace est plein : ce fichier dépasse ton quota.");
       }

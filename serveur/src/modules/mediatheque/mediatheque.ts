@@ -12,6 +12,7 @@ import { transaction, type Base } from '../../db/index.ts';
 import { comptesCiblables } from '../comptes/connus.ts';
 import { analyserFichier } from './analyse.ts';
 import { couleurDeImage, extraireImages, extrairePochette } from './images.ts';
+import { ErreurHttp } from '../../commun/erreurs.ts';
 import { analyserNomFichier, extensionAudioPlausible, extensionDe, titreMusique } from './noms.ts';
 import { deviner, versVtt } from './sous-titres.ts';
 import { Tmdb } from './tmdb.ts';
@@ -129,6 +130,46 @@ export class Mediatheque implements ServiceMediatheque {
 
   // ----- Création -----
 
+  /** Fiche déjà présente pour ce fichier chez ce propriétaire : même nom et même taille, ou même épisode d'une série. */
+  trouverDoublon(proprietaireId: number, nomOrigine: string, taille?: number): string | null {
+    const memeFichier = this.db.prepare(
+      `SELECT id FROM films WHERE proprietaire_id = ? AND lower(nom_origine) = lower(?) AND (? IS NULL OR taille = ?) ORDER BY ajoute_le LIMIT 1`,
+    ).get(proprietaireId, nomOrigine, taille ?? null, taille ?? null) as { id: string } | undefined;
+    if (memeFichier) return memeFichier.id;
+    if (extensionAudioPlausible(nomOrigine)) return null;
+    const a = analyserNomFichier(nomOrigine);
+    if (a.saison == null || a.episode == null) return null;
+    const episode = this.db.prepare(
+      `SELECT id FROM films WHERE proprietaire_id = ? AND categorie = 'film' AND saison = ? AND episode = ? AND lower(trim(titre)) = lower(trim(?)) ORDER BY ajoute_le LIMIT 1`,
+    ).get(proprietaireId, a.saison, a.episode, a.titre) as { id: string } | undefined;
+    return episode?.id ?? null;
+  }
+
+  /** Lève une erreur 409 si le fichier est déjà dans la galerie du propriétaire. */
+  verifierPasDoublon(proprietaireId: number, nomOrigine: string, taille?: number): void {
+    if (this.trouverDoublon(proprietaireId, nomOrigine, taille)) {
+      throw new ErreurHttp(409, 'doublon', `« ${nomOrigine} » est déjà dans ta galerie (même fichier ou même épisode). Supprime l'ancien d'abord pour le remplacer.`);
+    }
+  }
+
+  /** Supprime les fiches en double (même propriétaire, même nom et même taille) : garde celle qui a le plus d'historique de lecture, sinon la plus ancienne. */
+  async retirerDoublons(): Promise<number> {
+    const groupes = this.db.prepare(
+      `SELECT proprietaire_id AS p, lower(nom_origine) AS n, taille AS t FROM films GROUP BY proprietaire_id, lower(nom_origine), taille HAVING COUNT(*) > 1`,
+    ).all() as Array<{ p: number; n: string; t: number }>;
+    let retires = 0;
+    for (const g of groupes) {
+      const l = this.db.prepare(
+        `SELECT f.id, (SELECT COUNT(*) FROM progression WHERE film_id = f.id) AS vus
+         FROM films f WHERE proprietaire_id = ? AND lower(nom_origine) = ? AND taille = ?
+         ORDER BY vus DESC, (f.etat = 'pret') DESC, f.ajoute_le ASC`,
+      ).all(g.p, g.n, g.t) as Array<{ id: string }>;
+      for (const { id } of l.slice(1)) { await this.supprimer(id); retires++; }
+    }
+    if (retires) this.journal.info({ retires }, 'fiches en double retirées');
+    return retires;
+  }
+
   /** Crée la fiche d'un fichier déjà reçu (déplacé ou copié dans `<films>/<id>/`) puis lance l'analyse. */
   async creerFilm(o: {
     proprietaireId: number; nomOrigine: string; source: string; copier?: boolean; taille?: number; analyser?: boolean;
@@ -137,6 +178,7 @@ export class Mediatheque implements ServiceMediatheque {
     /** Par défaut : `musique` pour un fichier audio, `film` sinon. */
     categorie?: CategorieFilm;
   }): Promise<string> {
+    this.verifierPasDoublon(o.proprietaireId, o.nomOrigine, o.taille);
     const id = idBase32(12);
     const ext = extensionDe(o.nomOrigine);
     const dossier = path.join(this.config.films, id);
@@ -151,6 +193,8 @@ export class Mediatheque implements ServiceMediatheque {
       throw e;
     }
     const taille = o.taille ?? (await stat(cible)).size;
+    try { this.verifierPasDoublon(o.proprietaireId, o.nomOrigine, taille); } // un envoi identique a pu finir pendant la copie
+    catch (e) { await rm(dossier, { recursive: true, force: true }); throw e; }
     const categorie: CategorieFilm = o.categorie ?? (extensionAudioPlausible(o.nomOrigine) ? 'musique' : 'film');
     const { titre, annee, saison, episode } = categorie === 'musique' ? { titre: titreMusique(o.nomOrigine), annee: null, saison: undefined, episode: undefined } : analyserNomFichier(o.nomOrigine);
     this.db.prepare(

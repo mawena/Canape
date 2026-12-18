@@ -229,28 +229,35 @@
 
         <div class="actions">
           {#if f.etat === 'pret'}
-            <Bouton href={`/seances/nouvelle?film=${f.id}`} icone="lecture">Lancer une séance</Bouton>
-            <BoutonEnvie filmId={f.id} actif={f.envie} nombre={f.nbEnvies} surChangement={(e) => { if (film) film = { ...film, envie: e.moi, nbEnvies: e.nombre }; }} />
-            <Bouton variante="secondaire" onclick={() => { regarderSeul = !regarderSeul; }}>{regarderSeul ? 'Fermer le lecteur' : 'Regarder seul'}</Bouton>
-            <Bouton variante="secondaire" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="ajouter-playlist">Ajouter à une playlist</Bouton>
-            {#if f.saison != null}<Bouton variante="secondaire" icone="film" href={urlSerie(f)}>Voir la série</Bouton>{/if}
+            <div class="principales">
+              <Bouton href={`/seances/nouvelle?film=${f.id}`} icone="lecture" taille="l">Lancer une séance</Bouton>
+              <Bouton variante="secondaire" taille="l" onclick={() => { regarderSeul = !regarderSeul; }}>{regarderSeul ? 'Fermer le lecteur' : 'Regarder seul'}</Bouton>
+              <BoutonEnvie filmId={f.id} actif={f.envie} nombre={f.nbEnvies} surChangement={(e) => { if (film) film = { ...film, envie: e.moi, nbEnvies: e.nombre }; }} />
+            </div>
           {/if}
-          {#if f.modifiable}
-            <Bouton variante="secondaire" icone="reglages" onclick={commencerEdition}>Modifier la fiche</Bouton>
-            <Bouton variante="discret" icone="supprimer" onclick={() => { confirmation = true; }}>Supprimer</Bouton>
-          {/if}
+          <div class="secondaires">
+            {#if f.etat === 'pret'}
+              <Bouton variante="discret" taille="s" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="ajouter-playlist">Ajouter à une playlist</Bouton>
+              {#if f.saison != null}<Bouton variante="discret" taille="s" icone="film" href={urlSerie(f)}>Voir la série</Bouton>{/if}
+            {/if}
+            {#if f.modifiable}
+              <Bouton variante="discret" taille="s" icone="reglages" onclick={commencerEdition}>Modifier la fiche</Bouton>
+              <Bouton variante="discret" taille="s" icone="supprimer" onclick={() => { confirmation = true; }}>Supprimer</Bouton>
+            {/if}
+          </div>
         </div>
 
         {#if regarderSeul && f.etat === 'pret'}
           <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} /></div>
         {/if}
 
+        <div class="panneaux">
         {#if f.etat === 'pret' && f.modifiable}
           <Preparation filmId={f.id} {ce} />
         {/if}
 
         {#if f.etat === 'pret' && f.analyse}
-          <details class="section" open>
+          <details class="section panneau" open>
             <summary>Pistes et sous-titres</summary>
             <h3>Audio</h3>
             <ul class="liste">
@@ -278,7 +285,7 @@
             {/if}
           </details>
 
-          <details class="section">
+          <details class="section panneau">
             <summary>Détails techniques</summary>
             <dl>
               <dt>Fichier</dt><dd>{f.nomOrigine} · {formaterTaille(f.taille)}</dd>
@@ -290,7 +297,7 @@
         {/if}
 
         {#if f.modifiable}
-          <details class="section">
+          <details class="section panneau">
             <summary>Partage</summary>
             <fieldset>
               <legend class="vh">Qui peut voir {ce}</legend>
@@ -318,6 +325,7 @@
             <p><Bouton variante="secondaire" onclick={enregistrerPartage}>Enregistrer le partage</Bouton></p>
           </details>
         {/if}
+        </div>
       </div>
     </article>
 
@@ -369,23 +377,29 @@
 {#if film}<AjouterPlaylist bind:ouverte={choixPlaylist} filmIds={[film.id]} libelle={film.titre} />{/if}
 
 <style>
-  main { position: relative; max-width: 1100px; margin: 0 auto; padding: 0 0 64px; }
+  main { position: relative; padding: 0 0 64px; }
   .retour a { color: var(--doux); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.1em; text-transform: uppercase; }
   .retour a:hover { color: var(--texte); }
-  .fiche { display: grid; gap: 48px; margin-top: 12px; padding-top: var(--e-7); border-top: 2px solid var(--filet); }
-  @media (min-width: 760px) { .fiche { grid-template-columns: 320px minmax(0, 1fr); } }
-  .affiche-bloc { display: grid; justify-items: center; align-content: start; }
-  .affiche { width: min(320px, 70vw); aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; background: var(--s2); box-shadow: var(--lueur-hero); display: grid; place-items: end start; }
+  .fiche { display: grid; gap: 32px; margin-top: 12px; padding-top: var(--e-7); border-top: 2px solid var(--filet); }
+  @media (min-width: 760px) { .fiche { grid-template-columns: 280px minmax(0, 1fr); gap: 48px; } .affiche-bloc { position: sticky; top: 16px; align-self: start; } }
+  .affiche-bloc { display: grid; justify-items: start; align-content: start; }
+  .affiche { width: min(280px, 60vw); aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; background: var(--s2); box-shadow: var(--lueur-hero); display: grid; place-items: end start; }
   .affiche img { width: 100%; height: 100%; object-fit: cover; }
   .affiche span { padding: 16px; font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: 1.6rem; }
-  h1 { font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: clamp(2.75rem, 6.5vw, 5rem); line-height: 0.97; letter-spacing: -0.015em; margin: 0; font-weight: 400; }
+  h1 { font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.015em; margin: 0; font-weight: 400; }
   .sous-titre { color: var(--doux, #c0bacb); margin: 6px 0 14px; }
   .resume { max-width: 62ch; color: var(--texte, #f7f3ee); font-size: 17px; line-height: 1.6; }
   .puces { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .puce { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; border-radius: 2px; border: 1px solid var(--bord-vif); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; color: var(--doux); margin: 0; }
   .puce.alerte { color: var(--alerte, #ffd166); }
   .puce.mal { color: var(--mal, #ff7b6e); }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+  .actions { display: grid; gap: 10px; margin: 24px 0 8px; }
+  .principales, .secondaires { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .secondaires { gap: 4px 6px; margin-left: -8px; }
+  @media (max-width: 520px) { .principales > :global(a), .principales > :global(button:not(.rond)) { flex: 1 1 100%; justify-content: center; } }
+  .panneaux { display: grid; gap: 16px; margin-top: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+  .panneau { border: 1px solid var(--bord); border-radius: var(--r-m); padding: 4px 16px 14px; background: var(--s1, transparent); }
+  .panneau[open] summary { border-bottom: 1px solid var(--bord); margin-bottom: 4px; }
   .section { border-top: 1px solid var(--bord, #2f2c3b); padding: 14px 0; }
   .section summary { cursor: pointer; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; min-height: 44px; display: flex; align-items: center; }
   .section h3 { font-family: inherit; font-size: 0.9rem; font-weight: 650; color: var(--doux); margin: 14px 0 6px; }
