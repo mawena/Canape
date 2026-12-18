@@ -24,6 +24,7 @@
    */
   import { onDestroy, untrack } from 'svelte';
   import Play from '@lucide/svelte/icons/play';
+  import SkipBack from '@lucide/svelte/icons/skip-back';
   import SkipForward from '@lucide/svelte/icons/skip-forward';
   import Pause from '@lucide/svelte/icons/pause';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -64,13 +65,15 @@
     surProgres?: (filmId: string, position: number, duree: number, fini: boolean, immediat?: boolean) => void;
     /** Épisode ou film suivant : proposé dans les dernières secondes, lancé 8 s après la fin sauf si on annule. */
     suivant?: { libelle: string; action: () => void } | null;
+    /** Épisode ou film précédent : bouton dans la barre de commandes. */
+    precedent?: { libelle: string; action: () => void } | null;
     aLaDemande?: boolean;
     couverture?: string;
     dureePrevue?: number;
     surLecture?: () => void;
   }
   let {
-    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, aLaDemande = false, couverture, dureePrevue = 0, surLecture,
+    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, precedent = null, aLaDemande = false, couverture, dureePrevue = 0, surLecture,
   }: Props = $props();
 
   const DELAI_SUIVANT = 8;
@@ -522,9 +525,11 @@
       <div class="commandes" data-test="commandes">
         <BarreTemps {temps} {duree} {tampon} surAller={(s) => aller(s, false)} />
         <div class="rangee">
+          {#if precedent}<button type="button" class="rond" onclick={() => precedent?.action()} aria-label="Précédent : {precedent.libelle}" title="Précédent : {precedent.libelle}" data-test="precedent-lecteur"><SkipBack size={22} /></button>{/if}
           <button type="button" class="rond principal" onclick={lireOuPause} aria-label={enLecture ? 'Pause' : 'Lecture'} title={enLecture ? 'Pause (espace)' : 'Lecture (espace)'} data-test="lecture">
             {#if enLecture}<Pause size={24} />{:else}<Play size={24} fill="currentColor" />{/if}
           </button>
+          {#if suivant}<button type="button" class="rond" onclick={() => suivant?.action()} aria-label="Suivant : {suivant.libelle}" title="Suivant : {suivant.libelle}" data-test="suivant-lecteur"><SkipForward size={22} /></button>{/if}
           <button type="button" class="rond" onclick={() => allerRelatif(-10)} aria-label="Reculer de 10 secondes" title="Reculer de 10 s (J)" data-test="reculer"><RotateCcw size={22} /></button>
           <button type="button" class="rond" onclick={() => allerRelatif(10)} aria-label="Avancer de 10 secondes" title="Avancer de 10 s (L)" data-test="avancer"><RotateCw size={22} /></button>
           <span class="volume">
