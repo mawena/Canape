@@ -47,9 +47,9 @@
     replaceState(urlRegarder(demande.ids, demande.ids.indexOf(films[i]!.id)), {});
   }
 
-  function progres(filmId: string, position: number, duree: number, fini: boolean): void {
+  function progres(filmId: string, position: number, duree: number, fini: boolean, immediat = false): void {
     const maintenant = Date.now();
-    if (!fini && maintenant - derniereEnvoi < 4000) return;
+    if (!fini && !immediat && maintenant - derniereEnvoi < 4000) return;
     derniereEnvoi = maintenant;
     const corps = fini ? { position: duree, duree, termine: true } : { position, duree };
     noterSuivi(filmId, corps).then((s) => { suivi = new Map(suivi).set(filmId, s); }, () => undefined);

@@ -91,11 +91,13 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   /** Cible HLS d'une requête `/media/:id/hls/:audio/…` (404 si le film se lit autrement). */
   /** `?qualite=` : une qualité connue, sinon `auto`. */
   function qualiteDemandee(brut: string | undefined): ChoixQualite {
+    if (brut === 'originale') return 'originale';
     return QUALITES.find((q) => q === brut) ?? 'auto';
   }
 
   /** Qualité à servir : celle demandée si elle est prête ; `auto` = la plus légère déjà prête. `null` : version complète. */
   function qualiteServee(qualite: ChoixQualite, versions: QualitePreparee[]): Qualite | null {
+    if (qualite === 'originale') return null;
     if (qualite !== 'auto') return versions.find((x) => x.qualite === qualite && x.etat === 'prete') ? qualite : null;
     return versions.find((v) => v.etat === 'prete')?.qualite ?? null;
   }
@@ -139,6 +141,7 @@ const modulelecture: FastifyPluginAsync = async (app) => {
       let mode: PlanDeLecture['mode'];
       let url: string;
       let raison: string;
+      if (prete) qualites.completer(film.id, idAudio, hauteur);
       const versions = prete ? qualites.attendues(film.id, idAudio, hauteur) : [];
       const servie = qualiteServee(qualite, versions);
       if (prete && servie) {
@@ -185,6 +188,8 @@ const modulelecture: FastifyPluginAsync = async (app) => {
         pistesAudio: analyse.audio.map((a) => ({ index: a.index, langue: a.langue, libelle: libelleAudio(a), canaux: a.canaux, parDefaut: a.parDefaut })),
         sousTitres: numeroterDoublons(sousTitres), raison, preparation: prep ? { etat: prep.etat, progression: prep.progression } : null,
         qualites: versions.map((v) => ({ ...v, url: v.etat === 'prete' ? `/media/${film.id}/prepare/${nomPiste(piste)}-${v.qualite}.mp4` : null })),
+        // La version complète : préparée, sinon celle lue telle quelle (hauteur du fichier en lecture directe).
+        originale: { url: prete ? `/media/${film.id}/prepare/${nomPiste(piste)}.mp4` : url, hauteur: !prete && mode === 'direct' ? video.hauteur : hauteur },
       };
       if (images.length) plan.sousTitresImage = images;
       return plan;

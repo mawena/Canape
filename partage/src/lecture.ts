@@ -39,8 +39,8 @@ export interface QualitePreparee {
   url: string | null;
 }
 
-/** Qualité choisie par le spectateur : une qualité précise, ou `auto` (celle que la connexion permet). */
-export type ChoixQualite = Qualite | 'auto';
+/** Qualité choisie par le spectateur : une qualité précise, `originale` (la version complète) ou `auto` (selon la connexion). */
+export type ChoixQualite = Qualite | 'auto' | 'originale';
 
 /** Qualités allégées disponibles pour une préparation : celles strictement plus basses que la version préparée. */
 export function qualitesPour(hauteurPreparee: number): Qualite[] {
@@ -66,6 +66,8 @@ export interface PlanDeLecture {
   qualites: QualitePreparee[];
   /** Ajout : sous-titres image (PGS, VobSub) que le navigateur ne sait pas afficher. */
   sousTitresImage?: SousTitresIgnores[];
+  /** Ajout : la version complète (préparée, sinon celle lue telle quelle) et sa hauteur, pour le choix de la qualité. */
+  originale?: { url: string; hauteur: number };
 }
 
 /** Piste de sous-titres exclue du plan (image : non affichable). */

@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.38.0] - 2026-12-18
+
+### Modifié
+- **Fiche d'un film : on regarde tout de suite.** Le lecteur est en tête de page, sur toute la largeur, sans passer par « Regarder seul ». Il prend presque toute la hauteur de l'écran et laisse voir le titre dessous. Avant la lecture, il montre l'image du film, sa durée et l'endroit où l'on reprendra. Rien n'est téléchargé ni converti tant qu'on n'a pas appuyé sur Lecture, et lancer la vidéo met la musique en pause.
+- Un titre de musique sans image s'écoute depuis sa fiche avec « Écouter », dans la barre de musique.
+- Le cadre du lecteur est en 16:9 dès le départ : la page ne saute plus quand la vidéo se charge.
+- **Qualité toujours proposée** dans les réglages du lecteur et de la salle : Auto, Originale (avec sa hauteur), 720p, 480p. Une version pas encore prête reste visible, grisée, avec son état (« 720p en préparation (50 %) », « Après la préparation du film (42 %) »). Les états sont relus à chaque ouverture des réglages, sans couper la vidéo.
+- En Auto, une bonne connexion lit la version originale ; la plus légère n'est prise que sur un réseau faible ou en économie de données.
+- Les films préparés avant l'arrivée des versions allégées les reçoivent à leur prochaine lecture.
+
+### Corrigé
+- Un clic sur le gros bouton Lecture lançait la vidéo puis la remettait aussitôt en pause.
+- Une position de reprise reçue en retard du serveur ne relance plus le chargement de la vidéo.
+- La durée du film retombait à 0:00 après un changement de volume, de son coupé ou de vitesse.
+- La reprise se perdait après un rechargement de la page : la position est envoyée tout de suite à la pause et à la sortie, et une position du serveur toute au début ne l'emporte plus sur celle de l'appareil.
+
 ## [1.37.0] - 2026-12-18
 
 ### Ajouté

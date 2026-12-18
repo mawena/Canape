@@ -103,6 +103,12 @@ export class GestionnaireQualites {
     for (const q of qualitesPour(hauteurPreparee)) this.mettreEnFile(filmId, audio, q, manuelle);
   }
 
+  /** Met en file les versions allégées jamais demandées (films préparés avant leur arrivée) ; ne relance pas les échecs. */
+  completer(filmId: string, audio: number, hauteurPreparee: number): void {
+    const connues = new Set(this.lignes(filmId, audio).map((l) => l.qualite));
+    for (const q of qualitesPour(hauteurPreparee)) if (!connues.has(q)) this.mettreEnFile(filmId, audio, q, false);
+  }
+
   mettreEnFile(filmId: string, audio: number, q: Qualite, manuelle: boolean): QualitePreparee {
     const existante = this.db.prepare('SELECT etat FROM preparations_qualites WHERE film_id = ? AND piste_audio = ? AND qualite = ?')
       .get(filmId, audio, q) as { etat: string } | undefined;

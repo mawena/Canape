@@ -14,6 +14,10 @@
    *   position   position de départ en secondes
    *   titre      titre du film, pour les commandes du système
    *   surFin     appelé quand le film se termine
+   *   aLaDemande rien n'est téléchargé avant le premier « Lecture » (fiche d'un film) : `preload="none"`, manifeste différé
+   *   couverture image montrée tant que la lecture n'a pas commencé (fond du film, sinon affiche)
+   *   dureePrevue durée connue d'avance, affichée tant que la vidéo n'a rien chargé
+   *   surLecture appelé à chaque départ de lecture (par exemple pour couper la musique)
    *
    * Changer de piste audio recharge le plan et reprend à la même position. Les sous-titres sont ceux du plan
    * (`<track>` ajoutés par `attacherLecture`), activés ici par le menu.
@@ -37,10 +41,10 @@
   import { formaterTemps } from '../seance/synchro.ts';
   import { TAILLES_SOUS_TITRES } from '../seance/sous-titres.ts';
   import {
-    ecrireReglages, lireReglages, lireReprise, positionDepuisChiffre, retenirReprise, texteVitesse, VITESSES, vitesseVoisine,
+    DEBUT_IGNORE, ecrireReglages, lireReglages, lireReprise, positionDepuisChiffre, retenirReprise, texteVitesse, VITESSES, vitesseVoisine,
   } from './reprise.ts';
   import type { ChoixQualite, PlanDeLecture } from '@canape/partage';
-  import { appliquerQualite, connexionFaible, connexionReseau } from './qualite.ts';
+  import { aideQualites, appliquerQualite, connexionFaible, connexionReseau, qualiteRetenue, versionsAffichees } from './qualite.ts';
   import { ErreurApi } from '../api/client.ts';
   import { Chargement, EtatVide } from '../ui/index.ts';
   import { attacherLecture, chargerPlan, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
@@ -55,18 +59,27 @@
     titre?: string;
     surFin?: () => void;
     /** Position retenue (toutes les 5 s, à la pause, au saut et à la fin : `fini` vrai) : pour le suivi côté serveur. */
-    surProgres?: (filmId: string, position: number, duree: number, fini: boolean) => void;
+    /** `immediat` : à envoyer sans attendre (pause, sortie), sinon l'envoi peut être espacé. */
+    surProgres?: (filmId: string, position: number, duree: number, fini: boolean, immediat?: boolean) => void;
     /** Épisode ou film suivant : proposé dans les dernières secondes, lancé 8 s après la fin sauf si on annule. */
     suivant?: { libelle: string; action: () => void } | null;
+    aLaDemande?: boolean;
+    couverture?: string;
+    dureePrevue?: number;
+    surLecture?: () => void;
   }
-  let { filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null }: Props = $props();
+  let {
+    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, aLaDemande = false, couverture, dureePrevue = 0, surLecture,
+  }: Props = $props();
 
   const DELAI_SUIVANT = 8;
   const FENETRE_SUIVANT = 25;
   let termine = $state(false);
   let decompte = $state(DELAI_SUIVANT);
   let decompteAnnule = $state(false);
-  $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; });
+  /** La première image est passée : la couverture s'efface et les branchements suivants (langue, qualité) chargent tout de suite. */
+  let demarre = $state(false);
+  $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; demarre = false; });
   $effect(() => {
     if (!termine || !suivant || decompteAnnule) return;
     decompte = DELAI_SUIVANT;
@@ -85,13 +98,18 @@
   let decalage = $state(0);
   let reprise = $state(0);
   let qualite = $state<ChoixQualite>(lirePrefs().qualite);
+  // Plan relu à l'ouverture des réglages, pour l'état des versions allégées (le plan lu reste tel quel : la vidéo ne bouge pas).
+  let frais = $state<PlanDeLecture | null>(null);
+  let rechargement = $state(0);
 
   // Reprise : la position demandée, sinon celle où cet appareil s'était arrêté.
+  // Une position serveur toute au début (premier envoi) ne l'emporte pas sur la reprise de cet appareil.
   let repriseAuto = $state(0);
   $effect(() => {
     audioChoisi = pisteAudio;
-    const retenue = position > 0 ? 0 : lireReprise(filmId);
-    reprise = position > 0 ? position : retenue;
+    const serveur = position >= DEBUT_IGNORE ? position : 0;
+    const retenue = serveur > 0 ? 0 : lireReprise(filmId);
+    reprise = serveur > 0 ? serveur : retenue;
     repriseAuto = retenue;
   });
 
@@ -99,7 +117,9 @@
     const id = filmId;
     const audio = audioChoisi;
     const choix = qualite;
+    void rechargement;
     plan = null;
+    frais = null;
     erreur = null;
     let annule = false;
     chargerPlan(id, audio).then(
@@ -119,10 +139,10 @@
     const v = video;
     const p = plan;
     if (!v || !p) return;
-    const detacher = attacherLecture(v, p);
-    const debut = reprise;
+    const detacher = attacherLecture(v, p, { differe: aLaDemande && !untrack(() => demarre) });
+    // `reprise` est lue au moment voulu, sans être suivie : une position arrivée tard ne rebranche pas la vidéo.
     const aLaMetadonnee = () => {
-      if (debut > 0) v.currentTime = debut;
+      if (reprise > 0) v.currentTime = reprise;
     };
     const surErreur = (e: Event) => {
       erreur = (e as CustomEvent<{ message: string }>).detail.message;
@@ -134,6 +154,13 @@
       v.removeEventListener(EVENEMENT_ERREUR_LECTURE, surErreur);
       detacher();
     };
+  });
+
+  // Position connue après le branchement (suivi du serveur arrivé tard) : appliquée tant que rien n'a été lu.
+  $effect(() => {
+    const r = reprise;
+    const v = untrack(() => video);
+    if (v && r > 0 && !untrack(() => demarre) && v.readyState >= 1 && v.currentTime === 0) v.currentTime = r;
   });
 
   $effect(() => {
@@ -161,11 +188,27 @@
     ecrirePrefs({ ...prefs, sousTitres: decrireChoix(plan, sousTitresChoisis || null) });
   }
 
+  // Menu des qualités : états relus à l'ouverture des réglages, version lue d'après le plan en cours.
+  const planQualites = $derived(frais ?? plan);
+  const versionsMenu = $derived(planQualites ? versionsAffichees(planQualites) : []);
+  const aideQualite = $derived(planQualites ? aideQualites(planQualites, versionsMenu) : null);
+  /** Version allégée lue, `null` pour l'originale. */
+  const qualiteLue = $derived(plan ? qualiteRetenue(qualite, plan.qualites, connexionFaible(connexionReseau())) : null);
+
   /** La qualité ne touche pas au temps de lecture : le plan est rechargé à la position courante. */
   function changerQualite(q: ChoixQualite): void {
+    if (q === qualite && (q === 'auto' || q === 'originale' || qualiteLue === q)) return; // déjà lue
     reprise = video?.currentTime ?? 0;
+    if (q === qualite) rechargement++; // version devenue prête depuis : on relit le plan
     qualite = q;
     ecrirePrefs({ ...lirePrefs(), qualite: q });
+  }
+
+  /** Ouvre ou ferme les réglages ; à l'ouverture, relit l'état des versions allégées sans recharger la vidéo. */
+  function basculerReglages(): void {
+    menu = menu === 'reglages' ? null : 'reglages';
+    const id = filmId;
+    if (menu === 'reglages' && plan) chargerPlan(id, audioChoisi).then((p) => { if (id === filmId) frais = p; }, () => undefined);
   }
 
   function changerAudio(index: number): void {
@@ -317,7 +360,8 @@
   let dernierTap = 0;
   let minuteurTap: ReturnType<typeof setTimeout> | undefined;
   function surScene(e: PointerEvent): void {
-    if ((e.target as HTMLElement).closest('.commandes, .panneau')) return;
+    // Les boutons posés sur l'image (grand bouton, reprise, épisode suivant) ont leur propre clic.
+    if ((e.target as HTMLElement).closest('button, .commandes, .panneau')) return;
     if (menu) { menu = null; return; }
     if (e.pointerType !== 'touch') { lireOuPause(); return; }
     const maintenant = Date.now();
@@ -353,22 +397,21 @@
   }
   // Dernière position connue : à la fermeture, la vidéo est déjà détachée (temps remis à zéro), on ne peut plus la relire.
   let connue = { filmId: '', temps: 0, duree: 0 };
-  function sauverReprise(): void {
+  function sauverReprise(immediat = false): void {
     const v = video;
     if (v && v.duration > 0 && v.currentTime > 0) connue = { filmId, temps: v.currentTime, duree: v.duration };
     if (!connue.filmId || !(connue.duree > 0)) return;
     derniereSauvegarde = Date.now();
     retenirReprise(connue.filmId, connue.temps, connue.duree);
-    surProgres?.(connue.filmId, connue.temps, connue.duree, false);
+    surProgres?.(connue.filmId, connue.temps, connue.duree, false, immediat);
   }
 
   // Un nouveau film ou une nouvelle vidéo : on repart d'un état propre (volume et vitesse retenus par l'appareil).
   $effect(() => {
     const v = video;
     if (!v) return;
-    v.volume = volume;
-    v.muted = coupe;
-    v.playbackRate = vitesse;
+    // Sans `untrack`, toucher au volume ou à la vitesse relançait cet effet et remettait la durée à zéro.
+    untrack(() => { v.volume = volume; v.muted = coupe; v.playbackRate = vitesse; });
     temps = 0; duree = 0; tampon = 0;
     const surPleinEcran = (): void => { pleinEcran = document.fullscreenElement === racine; };
     const entree = (): void => { enImage = true; };
@@ -377,7 +420,7 @@
     v.addEventListener('enterpictureinpicture', entree);
     v.addEventListener('leavepictureinpicture', sortie);
     return () => {
-      sauverReprise();
+      sauverReprise(!termine); // à la sortie, la position part tout de suite (sauf film fini : la fin est déjà notée)
       document.removeEventListener('fullscreenchange', surPleinEcran);
       v.removeEventListener('enterpictureinpicture', entree);
       v.removeEventListener('leavepictureinpicture', sortie);
@@ -411,29 +454,37 @@
   });
 </script>
 
+{#snippet voile()}
+  {#if couverture}
+    <div class="couverture" aria-hidden="true"><img class="flou" src={couverture} alt="" /><img src={couverture} alt="" /></div>
+  {/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="lecteur" data-theme="sombre" bind:this={racine} onkeydown={clavier} role="group" aria-label="Lecteur vidéo" tabindex="-1" data-test="lecteur">
   {#if erreur}
     <EtatVide titre="Ce film ne se lit pas" texte={erreur} icone="alerte" />
   {:else if !plan}
-    <Chargement texte="Préparation de la lecture…" />
+    <div class="scene prepare">{@render voile()}<div class="dessus"><Chargement texte="Préparation de la lecture…" /></div></div>
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="scene" class:masque={!visibles} class:plein={pleinEcran} bind:this={scene} onpointerup={surScene} onpointermove={reveiller}>
       <!-- svelte-ignore a11y_media_has_caption -->
       <video
-        bind:this={video} playsinline preload="metadata" data-taille-st={tailleSt} aria-label={titre || 'Film'}
-        onplay={() => { enLecture = true; reveiller(); }} onpause={() => { enLecture = false; sauverReprise(); }}
+        bind:this={video} playsinline preload={aLaDemande && !demarre ? 'none' : 'metadata'} data-taille-st={tailleSt} aria-label={titre || 'Film'}
+        onplay={() => { enLecture = true; reveiller(); surLecture?.(); }} onpause={() => { enLecture = false; sauverReprise(!video?.ended); }}
         onended={() => { enLecture = false; termine = true; retenirReprise(filmId, 0, 0); surProgres?.(filmId, video?.duration ?? duree, video?.duration ?? duree, true); surFin?.(); }}
         ontimeupdate={surTemps} onprogress={majTampon} ondurationchange={() => (duree = video?.duration ?? 0)}
         onloadedmetadata={() => (duree = video?.duration ?? 0)}
-        onwaiting={() => (attente = true)} onplaying={() => (attente = false)} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
+        onwaiting={() => (attente = true)} onplaying={() => { attente = false; demarre = true; }} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
       ></video>
+      {#if !demarre}{@render voile()}{/if}
 
-      {#if attente}<div class="attente" role="status" aria-label="Chargement"><LoaderCircle size={44} class="tourne" /></div>{/if}
+      {#if attente || (enLecture && !demarre)}<div class="attente" role="status" aria-label="Chargement"><LoaderCircle size={44} class="tourne" /></div>{/if}
       {#if retour}{#key retour.cle}<div class="retour" aria-live="polite" data-test="retour">{retour.texte}</div>{/key}{/if}
-      {#if !enLecture && !attente && temps === 0 && duree > 0}
+      {#if !enLecture && !attente && temps === 0 && (duree > 0 || aLaDemande)}
         <button type="button" class="grand-lecture" onclick={lireOuPause} aria-label="Lire le film" data-test="grand-lecture"><Play size={44} fill="currentColor" /></button>
+        {#if aLaDemande && reprise > 0}<p class="reprendre" data-test="reprendre-a">Reprise à {formaterTemps(reprise)}</p>{/if}
       {/if}
       {#if repriseAuto > 0 && temps > 0 && temps - repriseAuto < 8 && temps >= repriseAuto - 1}
         <div class="reprise" role="status" data-test="reprise">
@@ -464,13 +515,13 @@
             </button>
             <input type="range" min="0" max="1" step="0.05" value={coupe ? 0 : volume} oninput={(e) => reglerVolume(Number(e.currentTarget.value))} aria-label="Volume" data-test="volume" />
           </span>
-          <span class="duree" aria-hidden="true">{formaterTemps(temps)} / {formaterTemps(duree)}</span>
+          <span class="duree" aria-hidden="true">{formaterTemps(temps)} / {formaterTemps(duree > 0 ? duree : dureePrevue)}</span>
           <span class="espace"></span>
           {#if vitesse !== 1}<button type="button" class="texte" onclick={() => reglerVitesse(1)} title="Revenir à la vitesse normale" data-test="vitesse-active">{texteVitesse(vitesse)}</button>{/if}
           {#if plan.sousTitres.length > 0}
             <button type="button" class="rond" class:actif={!!sousTitresChoisis} onclick={suivantSousTitres} aria-label="Sous-titres" aria-pressed={!!sousTitresChoisis} title="Sous-titres (C)" data-test="sous-titres"><Captions size={22} /></button>
           {/if}
-          <button type="button" class="rond" class:actif={menu === 'reglages'} onclick={() => (menu = menu === 'reglages' ? null : 'reglages')} aria-label="Réglages" aria-expanded={menu === 'reglages'} title="Réglages" data-test="reglages"><Settings size={22} /></button>
+          <button type="button" class="rond" class:actif={menu === 'reglages'} onclick={basculerReglages} aria-label="Réglages" aria-expanded={menu === 'reglages'} title="Réglages" data-test="reglages"><Settings size={22} /></button>
           {#if peutImage}
             <button type="button" class="rond" class:actif={enImage} onclick={basculerImage} aria-label="Image dans l’image" title="Image dans l’image (P)" data-test="image-dans-image"><PictureInPicture2 size={22} /></button>
           {/if}
@@ -495,13 +546,20 @@
               </select>
             </label>
           {/if}
-          {#if plan.qualites.some((q) => q.etat === 'prete')}
-            <label class="champ"><span>Qualité</span>
-              <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as ChoixQualite)}>
-                <option value="auto">Automatique</option>
-                {#each plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}<option value={q.qualite}>{q.qualite}</option>{/each}
-              </select>
-            </label>
+          {#if plan.originale}
+            <div class="champ">
+              <span>Qualité</span>
+              <div class="choix" role="group" aria-label="Qualité de la vidéo">
+                {#if versionsMenu.length > 0}
+                  <button type="button" class:choisi={qualite === 'auto'} onclick={() => changerQualite('auto')} data-test="qualite-auto">Auto · {qualiteLue ?? 'originale'}</button>
+                {/if}
+                <button type="button" class:choisi={qualiteLue === null && (qualite !== 'auto' || versionsMenu.length === 0)} onclick={() => changerQualite('originale')} data-test="qualite-originale">Originale · {plan.originale.hauteur}p</button>
+                {#each [...versionsMenu].reverse() as v (v.qualite)}
+                  <button type="button" class:choisi={qualite !== 'auto' && qualiteLue === v.qualite} disabled={v.etat !== 'prete'} onclick={() => changerQualite(v.qualite)} data-test="qualite-{v.qualite}">{v.qualite}</button>
+                {/each}
+              </div>
+              {#if aideQualite}<small class="doux" data-test="qualite-aide">{aideQualite}</small>{/if}
+            </div>
           {/if}
           {#if plan.sousTitres.length > 0}
             <label class="champ"><span>Sous-titres</span>
@@ -561,7 +619,15 @@
   .lecteur:fullscreen { padding: 0; border-radius: 0; background: #000; align-content: center; }
   .scene { position: relative; overflow: hidden; border-radius: var(--rayon); background: #000; color: #fff; line-height: 0; }
   .scene.plein { border-radius: 0; height: 100vh; }
-  video { display: block; width: 100%; max-height: 80vh; background: #000; }
+  /* Cadre 16:9 fixé d'avance : rien ne saute quand la vidéo se charge. La page peut fixer la hauteur maximale. */
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: var(--lecteur-hauteur-max, 80vh); background: #000; }
+  .scene.prepare { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; max-height: var(--lecteur-hauteur-max, 80vh); line-height: 1.4; }
+  .dessus { position: relative; }
+  /* Couverture : l'image entière au centre, sur un fond flou tiré d'elle-même (une affiche en hauteur reste lisible). */
+  .couverture { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #000; }
+  .couverture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .couverture .flou { object-fit: cover; transform: scale(1.12); filter: blur(28px) brightness(0.45); }
+  .reprendre { position: absolute; left: 50%; top: calc(50% + 56px); transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.62); font-size: 0.9rem; line-height: 1.3; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
   .scene.plein video { height: 100%; max-height: none; }
   video[data-taille-st='petite']::cue { font-size: 75%; }
   video[data-taille-st='grande']::cue { font-size: 140%; }
@@ -583,7 +649,7 @@
   @media (hover: none) { .volume input { display: none; } }
 
   .attente, .grand-lecture, .retour { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-  .attente { pointer-events: none; }
+  .attente { pointer-events: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); }
   .attente :global(.tourne) { animation: tourne 0.9s linear infinite; }
   @keyframes tourne { to { rotate: 360deg; } }
   .grand-lecture { display: grid; place-items: center; width: 84px; height: 84px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
@@ -603,6 +669,8 @@
   .choix { display: flex; flex-wrap: wrap; gap: var(--espace-1); }
   .choix button, .decalage button { padding: var(--espace-1) var(--espace-2); min-height: 32px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
   .choix button.choisi { background: #fff; color: #000; border-color: #fff; }
+  .choix button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .champ small { font-size: 0.78rem; line-height: 1.3; }
   .decalage { display: inline-flex; flex-wrap: wrap; gap: var(--espace-2); align-items: center; }
   .decalage output { min-width: 4.5em; text-align: center; font-variant-numeric: tabular-nums; }
   select { background: var(--fond-3); color: var(--creme); border: 1px solid var(--bordure); border-radius: var(--rayon-s); padding: var(--espace-1) var(--espace-2); min-height: 36px; }

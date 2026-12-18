@@ -23,6 +23,7 @@
   import { libelleAppareil } from './medias.ts';
   import { TAILLES_SOUS_TITRES } from './sous-titres.ts';
   import { PAS_DECALAGE, texteDecalage } from '../lecture/decalage.ts';
+  import { aideQualites, versionsAffichees } from '../lecture/qualite.ts';
   import type { Salle } from './salle.svelte.ts';
 
   interface Props {
@@ -138,16 +139,23 @@
                 {/if}
               </fieldset>
             {/if}
-            {#if salle.plan?.qualites.some((q) => q.etat === 'prete')}
-              <fieldset>
-                <legend>Qualité (rien que pour toi)</legend>
-                <label class="case"><input type="radio" name="qualite" checked={salle.prefs.qualite === 'auto'}
-                  onchange={() => salle.changerQualite('auto')} data-test="qualite-auto" /> Automatique (selon la connexion)</label>
-                {#each salle.plan.qualites.filter((q) => q.etat === 'prete') as q (q.qualite)}
-                  <label class="case"><input type="radio" name="qualite" checked={salle.prefs.qualite === q.qualite}
-                    onchange={() => salle.changerQualite(q.qualite)} data-test="qualite-{q.qualite}" /> {q.qualite}</label>
-                {/each}
-              </fieldset>
+            {#if salle.plan?.originale}
+              {@const versions = versionsAffichees(salle.plan)}
+              {#if versions.length > 0}
+                {@const aide = aideQualites(salle.plan, versions)}
+                <fieldset>
+                  <legend>Qualité (rien que pour toi)</legend>
+                  <label class="case"><input type="radio" name="qualite" checked={!salle.prefs.qualite || salle.prefs.qualite === 'auto'}
+                    onchange={() => salle.changerQualite('auto')} data-test="qualite-auto" /> Automatique (selon la connexion)</label>
+                  <label class="case"><input type="radio" name="qualite" checked={salle.prefs.qualite === 'originale'}
+                    onchange={() => salle.changerQualite('originale')} data-test="qualite-originale" /> Originale ({salle.plan.originale.hauteur}p)</label>
+                  {#each [...versions].reverse() as q (q.qualite)}
+                    <label class="case" class:inactif={q.etat !== 'prete'}><input type="radio" name="qualite" checked={salle.prefs.qualite === q.qualite}
+                      disabled={q.etat !== 'prete'} onchange={() => salle.changerQualite(q.qualite)} data-test="qualite-{q.qualite}" /> {q.qualite}</label>
+                  {/each}
+                  {#if aide}<small class="aide-qualite" data-test="qualite-aide">{aide}</small>{/if}
+                </fieldset>
+              {/if}
             {/if}
             {#if salle.plan?.sousTitres.length}
               <fieldset>
@@ -211,6 +219,8 @@
   .popover select { background: var(--s3, #282532); border: 1px solid var(--bord-champ, #7d7790); color: inherit; border-radius: 8px; padding: 6px; }
   fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
   legend { font-size: 0.8rem; color: var(--discret, #9f99ad); margin-bottom: 4px; }
+  label.case.inactif { opacity: 0.45; }
+  .aide-qualite { font-size: 0.78rem; line-height: 1.3; color: var(--discret, #9f99ad); }
   .decalage { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
   .decalage button { border: 1px solid var(--bord-champ, #7d7790); background: var(--s3, #282532); border-radius: 8px; padding: 6px 8px; font-size: 0.85rem; }
   .decalage button:hover { background: rgba(255, 255, 255, 0.12); }

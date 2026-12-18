@@ -61,7 +61,7 @@ test('captures des écrans principaux', async ({ ouvrir, monde }, info) => {
   await photo('/admin/invitations', 'admin-invitations');
   await photo('/admin/lecture', 'admin-conversions');
   await photo(`/galerie/${premier}`, 'fiche-lecteur', async () => {
-    await page.getByRole('button', { name: 'Regarder seul' }).click();
+    await page.locator('[data-test="lecteur-seul"]').waitFor();
     await page.locator('[data-test="lecteur-seul"] video').evaluate((v: HTMLVideoElement) => { v.muted = true; v.currentTime = 6; return v.play(); });
   });
 
