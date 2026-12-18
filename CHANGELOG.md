@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.35.0] - 2026-12-18
+
+### Ajouté
+- **Musique : artistes et albums.** Nouveaux onglets Artistes et Albums (pochettes, nombre de titres), page d'un artiste (ses albums et titres) ou d'un album (titres dans l'ordre des pistes), « Tout lire » et « Aléatoire », **Renommer** un artiste ou un album (regroupe aussi les doublons).
+- **Classement des titres** : par artiste, album, titre, ajout récent ou durée.
+
 ## [1.34.0] - 2026-12-18
 
 ### Ajouté
