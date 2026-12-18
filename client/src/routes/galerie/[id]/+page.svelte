@@ -253,52 +253,52 @@
 
         <div class="panneaux">
         {#if f.etat === 'pret' && f.modifiable}
-          <Preparation filmId={f.id} {ce} />
+          <section class="carte"><Preparation filmId={f.id} {ce} /></section>
         {/if}
 
         {#if f.etat === 'pret' && f.analyse}
-          <details class="section panneau" open>
-            <summary>Pistes et sous-titres</summary>
+          <section class="carte">
+            <h2>Pistes et sous-titres</h2>
             <h3>Audio</h3>
-            <ul class="liste">
+            <ul class="liste lignes">
               {#each f.analyse.audio as a (a.index)}
-                <li>{nomLangue(a.langue)}{a.titre ? ` — ${a.titre}` : ''} <span class="discret">· {a.codec.toUpperCase()} {libelleCanaux(a.canaux)}{a.parDefaut ? ' · par défaut' : ''}</span></li>
+                <li><span>{nomLangue(a.langue)}{a.titre ? ` — ${a.titre}` : ''}</span> <span class="discret">· {a.codec.toUpperCase()} {libelleCanaux(a.canaux)}{a.parDefaut ? ' · par défaut' : ''}</span></li>
               {:else}
                 <li class="discret">Aucune piste audio.</li>
               {/each}
             </ul>
             <h3>Sous-titres</h3>
-            <ul class="liste">
+            <ul class="liste lignes">
               {#each f.analyse.sousTitres as s (s.index)}
                 <li>{nomLangue(s.langue)}{s.titre ? ` — ${s.titre}` : ''}
                   <span class="discret">· {s.force ? 'forcés · ' : ''}{s.sdh ? 'sourds et malentendants · ' : ''}{s.texte ? 'texte' : 'image (non affichable)'}</span></li>
               {/each}
               {#each f.sousTitresExternes ?? [] as s (s.id)}
-                <li>{s.libelle} <span class="discret">· ajouté</span>
+                <li><span>{s.libelle}</span> <span class="discret">Ajouté</span>
                   {#if f.modifiable}<button class="lien" type="button" onclick={() => retirerSt(s.id)} aria-label={`Retirer les sous-titres ${s.libelle}`}>retirer</button>{/if}</li>
               {/each}
               {#if !f.analyse.sousTitres.length && !f.sousTitresExternes?.length}<li class="discret">Aucun sous-titre.</li>{/if}
             </ul>
             {#if f.modifiable}
-              <p><Bouton variante="secondaire" taille="s" icone="sous-titres" onclick={() => selecteurSt?.click()}>Ajouter des sous-titres (.srt, .vtt)</Bouton></p>
+              <p class="pied-carte"><Bouton variante="secondaire" taille="s" icone="sous-titres" onclick={() => selecteurSt?.click()}>Ajouter des sous-titres (.srt, .vtt)</Bouton></p>
               <input bind:this={selecteurSt} type="file" accept=".srt,.vtt" hidden onchange={envoyerSousTitres} />
             {/if}
-          </details>
+          </section>
 
-          <details class="section panneau">
-            <summary>Détails techniques</summary>
+          <section class="carte">
+            <h2>Détails techniques</h2>
             <dl>
               <dt>Fichier</dt><dd>{f.nomOrigine} · {formaterTaille(f.taille)}</dd>
               <dt>Conteneur</dt><dd>{f.analyse.conteneur}</dd>
               {#if f.analyse.video}<dt>Image</dt><dd>{resumeTechnique.join(' · ')}{f.analyse.video.fps ? ` · ${f.analyse.video.fps} images/s` : ''}</dd>{/if}
               <dt>Ajouté par</dt><dd>{f.proprietairePrenom}</dd>
             </dl>
-          </details>
+          </section>
         {/if}
 
         {#if f.modifiable}
-          <details class="section panneau">
-            <summary>Partage</summary>
+          <section class="carte">
+            <h2>Partage</h2>
             <fieldset>
               <legend class="vh">Qui peut voir {ce}</legend>
               {#each [['prive', 'Personne d’autre'], ['partage', 'Certaines personnes'], ['tous', 'Tous les inscrits']] as [v, l]}
@@ -322,8 +322,8 @@
               </ul>
               <ChercherCompte surTrouve={ajouterTrouve} exclus={autres.map((c) => c.id)} />
             {/if}
-            <p><Bouton variante="secondaire" onclick={enregistrerPartage}>Enregistrer le partage</Bouton></p>
-          </details>
+            <p class="pied-carte"><Bouton variante="secondaire" onclick={enregistrerPartage}>Enregistrer le partage</Bouton></p>
+          </section>
         {/if}
         </div>
       </div>
@@ -381,9 +381,9 @@
   .retour a { color: var(--doux); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.1em; text-transform: uppercase; }
   .retour a:hover { color: var(--texte); }
   .fiche { display: grid; gap: 32px; margin-top: 12px; padding-top: var(--e-7); border-top: 2px solid var(--filet); }
-  @media (min-width: 760px) { .fiche { grid-template-columns: 280px minmax(0, 1fr); gap: 48px; } .affiche-bloc { position: sticky; top: 16px; align-self: start; } }
+  @media (min-width: 760px) { .fiche { grid-template-columns: 320px minmax(0, 1fr); gap: 56px; } .affiche-bloc { position: sticky; top: 16px; align-self: start; } }
   .affiche-bloc { display: grid; justify-items: start; align-content: start; }
-  .affiche { width: min(280px, 60vw); aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; background: var(--s2); box-shadow: var(--lueur-hero); display: grid; place-items: end start; }
+  .affiche { width: min(320px, 70vw); aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; background: var(--s2); box-shadow: var(--lueur-hero); display: grid; place-items: end start; }
   .affiche img { width: 100%; height: 100%; object-fit: cover; }
   .affiche span { padding: 16px; font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: 1.6rem; }
   h1 { font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.015em; margin: 0; font-weight: 400; }
@@ -394,20 +394,24 @@
   .puce.alerte { color: var(--alerte, #ffd166); }
   .puce.mal { color: var(--mal, #ff7b6e); }
   .actions { display: grid; gap: 10px; margin: 24px 0 8px; }
+  .principales :global(.envie) { min-height: 52px; padding: 0 22px; font-size: 16px; }
   .principales, .secondaires { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .secondaires { gap: 4px 6px; margin-left: -8px; }
   @media (max-width: 520px) { .principales > :global(a), .principales > :global(button:not(.rond)) { flex: 1 1 100%; justify-content: center; } }
-  .panneaux { display: grid; gap: 16px; margin-top: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
-  .panneau { border: 1px solid var(--bord); border-radius: var(--r-m); padding: 4px 16px 14px; background: var(--s1, transparent); }
-  .panneau[open] summary { border-bottom: 1px solid var(--bord); margin-bottom: 4px; }
-  .section { border-top: 1px solid var(--bord, #2f2c3b); padding: 14px 0; }
-  .section summary { cursor: pointer; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; min-height: 44px; display: flex; align-items: center; }
-  .section h3 { font-family: inherit; font-size: 0.9rem; font-weight: 650; color: var(--doux); margin: 14px 0 6px; }
+  .panneaux { display: grid; gap: 16px; margin-top: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .carte { border: 1px solid var(--bord); border-radius: var(--r-m); padding: 18px 20px 20px; background: var(--s1, transparent); display: grid; gap: 4px; }
+  .carte h2 { margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid var(--bord); font: 650 12px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; color: var(--doux); }
+  .carte h3 { font-family: inherit; font-size: 0.8rem; font-weight: 650; color: var(--discret); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .pied-carte { margin: 14px 0 0; }
+  .lignes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--bord); }
+  .lignes li:last-child { border-bottom: 0; }
+  .lignes li .lien { margin-left: auto; }
   .liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   .discret { color: var(--discret, #9f99ad); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
   dt { color: var(--discret, #9f99ad); } dd { margin: 0; overflow-wrap: anywhere; }
-  .lien { background: none; border: 0; color: var(--lampe); text-decoration: underline; padding: 0 4px; }
+  .lien { background: none; border: 1px solid var(--bord-vif); border-radius: 4px; color: var(--mal, #ff7b6e); padding: 4px 10px; min-height: 28px; font: 600 12px/1 var(--texte-police); cursor: pointer; }
+  .lien:hover { background: var(--s3); }
   fieldset { border: 0; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
   .radio { display: inline-flex; gap: 8px; align-items: center; }
   .comptes { margin: 8px 0 12px 4px; }
