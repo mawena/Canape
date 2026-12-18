@@ -134,13 +134,13 @@
   .voile { position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: transparent; cursor: default; }
   .panneau {
     position: absolute; z-index: 31; bottom: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); display: grid; gap: 12px;
-    padding: 16px 18px 18px; border-radius: 20px; background: var(--s2); color: var(--texte); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3);
+    padding: 16px 18px 18px; border-radius: var(--r-xl); background: var(--s2); color: var(--texte); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3);
     text-align: left; animation: entree 160ms var(--ease, ease-out);
   }
   .bouton .panneau { right: auto; left: 0; }
   .poignee { display: none; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  h2 { margin: 0; font: 700 1.125rem / 1.25 var(--texte-police); letter-spacing: -0.01em; }
+  h2 { margin: 0; font: 600 1.0625rem / 1.3 var(--titre); letter-spacing: -0.015em; }
   .x { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--doux); }
   .x:hover { background: var(--s3); color: var(--texte); }
   .lien { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--r-m, 12px); border: 1px solid var(--bord-champ); background: var(--s1); color: var(--texte); font: 0.9rem ui-monospace, 'SFMono-Regular', Menlo, monospace; text-overflow: ellipsis; }

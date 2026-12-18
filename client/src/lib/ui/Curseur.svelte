@@ -52,8 +52,8 @@
   input::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--lampe); }
   input::-webkit-slider-thumb {
     appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; border: 0;
-    background: var(--lampe-vive); box-shadow: 0 0 0 5px var(--lampe-fond);
+    background: var(--texte); box-shadow: 0 0 0 4px color-mix(in srgb, var(--texte) 12%, transparent);
   }
-  input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--lampe-vive); box-shadow: 0 0 0 5px var(--lampe-fond); }
+  input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--texte); box-shadow: 0 0 0 4px color-mix(in srgb, var(--texte) 12%, transparent); }
   input:focus-visible { outline: 3px solid var(--lampe-vive); outline-offset: 0; border-radius: 999px; }
 </style>

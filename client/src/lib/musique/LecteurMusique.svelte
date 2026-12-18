@@ -41,7 +41,7 @@
 {/if}
 
 <style>
-  .barre { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--e-3, 12px); padding: 8px var(--e-4, 16px); background: var(--s1); border-top: 1px solid var(--bord); }
+  .barre { position: fixed; z-index: 45; left: var(--barre-laterale); right: 0; bottom: 0; display: flex; align-items: center; gap: var(--e-3, 12px); padding: 8px var(--e-4, 16px); background: var(--s1); border-top: 1px solid var(--bord); }
   img, .vide { width: 44px; height: 44px; border-radius: var(--r-m); object-fit: cover; flex: none; background: var(--s2); display: grid; place-items: center; color: var(--discret); }
   .titre { display: grid; min-width: 0; flex: 1 1 0; }
   .titre strong, .titre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -54,8 +54,9 @@
   .jouer:hover { background: var(--texte); color: var(--fond); opacity: 0.85; }
   .temps { display: flex; align-items: center; gap: 8px; flex: 1.2 1 0; font-size: 12px; color: var(--discret); font-variant-numeric: tabular-nums; }
   .temps input { flex: 1; accent-color: var(--texte); min-width: 0; }
+  @media (max-width: 999px) { .barre { left: 0; bottom: calc(var(--barre-onglets) + env(safe-area-inset-bottom)); } }
   @media (max-width: 640px) {
-    .barre { bottom: calc(var(--barre-onglets) + env(safe-area-inset-bottom)); flex-wrap: wrap; row-gap: 0; padding: 6px 12px; }
+    .barre { flex-wrap: wrap; row-gap: 0; padding: 6px 12px; }
     .titre { flex-basis: 40%; }
     .temps { order: 5; flex-basis: 100%; }
     .fermer { position: absolute; top: 0; right: 0; min-width: 32px; min-height: 32px; }

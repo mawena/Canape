@@ -188,9 +188,11 @@
   .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px 16px; }
   li button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: none; color: inherit; text-align: left; cursor: pointer; }
   li button:hover, li.courant button { background: var(--s2); }
-  li.courant strong { text-decoration: underline; }
   img, .vide { width: 44px; height: 44px; border-radius: var(--r-m); object-fit: cover; flex: none; background: var(--s2); display: grid; place-items: center; color: var(--discret); }
   .t { display: grid; min-width: 0; flex: 1; }
   .t strong, .t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small, .d { color: var(--discret); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .d { font-family: var(--mono); font-size: 12px; }
+  li button:focus-visible, .cartes button:focus-visible, .onglets button:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
+  li.courant strong { text-decoration: none; font-weight: 650; }
 </style>

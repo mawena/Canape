@@ -31,7 +31,7 @@
 <style>
   .sq {
     display: block; background: linear-gradient(100deg, var(--s2) 30%, var(--s3) 50%, var(--s2) 70%);
-    background-size: 200% 100%; animation: glisse 1.6s linear infinite; border-radius: var(--r-s);
+    background-size: 200% 100%; animation: glisse 1.4s ease-in-out infinite; border-radius: var(--r-s);
   }
   .affiche { aspect-ratio: 2 / 3; border-radius: var(--r-affiche); width: 100%; }
   .ligne { height: 14px; width: 100%; }

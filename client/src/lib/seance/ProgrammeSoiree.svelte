@@ -240,7 +240,7 @@
   .panneau:focus-visible { outline: 2px solid var(--lampe, #60a5fa); outline-offset: 2px; }
   .poignee { display: none; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  h2 { margin: 0; font: 700 1.125rem / 1.25 var(--texte-police); letter-spacing: -0.01em; }
+  h2 { margin: 0; font: 600 1.0625rem / 1.3 var(--titre); letter-spacing: -0.015em; }
   .rang { margin: 2px 0 0; font-size: 0.875rem; color: var(--doux); }
   .x { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--doux); flex: none; }
   .x:hover { background: var(--s3); color: var(--texte); }
@@ -252,7 +252,7 @@
   .num { flex: none; width: 22px; text-align: center; font-weight: 700; font-size: 0.875rem; color: var(--discret); }
   .en-cours .num { color: var(--lampe); }
   .quoi { flex: 1; min-width: 0; display: grid; gap: 1px; }
-  .titre { font: 400 1.125rem / 1.15 var(--titre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .titre { font: 600 0.9375rem / 1.25 var(--titre); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .detail { font-size: 0.8125rem; color: var(--doux); }
   .en-cours .detail { color: var(--lampe); font-weight: 600; }
   .gestes { display: flex; gap: 2px; flex: none; }

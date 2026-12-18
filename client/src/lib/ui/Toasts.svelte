@@ -28,21 +28,20 @@
     bottom: calc(var(--e-5) + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: var(--e-2);
     width: min(520px, calc(100vw - 32px)); pointer-events: none;
   }
-  @media (max-width: 640px) { :global(body.avec-onglets) .zone { bottom: calc(var(--barre-onglets) + 10px + var(--e-4) + env(safe-area-inset-bottom)); } }
+  @media (max-width: 999px) { :global(body.avec-onglets) .zone { bottom: calc(var(--barre-onglets) + 10px + var(--e-4) + env(safe-area-inset-bottom)); } }
   .toast {
     display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; pointer-events: auto;
-    background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre);
-    border: 1px solid var(--bord-vif); border-radius: 18px;
-    padding: 8px 8px 8px 10px; font-size: 15px; font-weight: 500; box-shadow: var(--ombre-4), inset 0 1px 0 var(--reflet); animation: entree var(--d-2) var(--ease);
+    background: var(--s1);
+    border: 1px solid var(--bord-vif); border-radius: var(--r-l);
+    padding: 6px 6px 6px 10px; font-size: 14px; font-weight: 500; box-shadow: var(--ombre-4); animation: entree var(--d-2) var(--ease);
   }
-  .ic { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--lampe-fond); color: var(--lampe); }
+  .ic { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--s2); color: var(--texte); }
   .ok .ic { background: var(--ok-fond); color: var(--ok); }
   .erreur .ic { background: var(--mal-fond); color: var(--mal); }
   .texte { flex: 1; min-width: 0; padding: 0 2px; }
-  .action { background: transparent; border: 0; color: var(--lampe); font-weight: 600; font-size: 14px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); }
-  @media (hover: hover) { .action:hover { background: var(--lampe-fond); } }
+  .action { background: transparent; border: 0; color: var(--texte); font-weight: 600; font-size: 13.5px; min-height: 32px; padding: 0 10px; border-radius: var(--r-s); text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .action:hover { background: var(--s2); } }
   .x { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--doux); }
   @media (hover: hover) { .x:hover { background: var(--s3); color: var(--texte); } }
   @keyframes entree { from { opacity: 0; transform: translateY(10px); } }
-  @supports not (backdrop-filter: blur(1px)) { .toast { background: var(--s1); } }
 </style>

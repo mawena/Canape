@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * <AfficheFilm film={film} href="/galerie/…" progression={0.4} sousTitre="Arrêté à 0 h 52 · avec Léa" />
-   * Carte d'affiche 2:3 (rayon 10, ombre niveau 2) ; au survol : monte de 4 px + « lueur » colorée (`couleur` `#rrggbb`, repli lampe
-   * ou teinte du titre). Sans image : dégradé dérivé du titre + titre en Instrument Serif. Toute la carte est un lien (`<a>`) si `href`.
+   * Carte d'affiche 2:3 (rayon 8, ombre légère) ; au survol : monte de 2 px. Sans image : aplat gris + titre en Inter.
+   * Toute la carte est un lien (`<a>`) si `href`.
    * Sous l'affiche : titre (2 lignes) et « année · durée ».
    * - `film` : un `Film` de `@canape/partage` (ou `{ id, titre, annee, duree, etat, aAffiche, visibilite? }`) ; sert de valeurs par défaut.
    * - `titre`, `annee`, `dureeSecondes`, `imageSrc` (URL ; `/api/films/<id>/affiche` si `film.aAffiche`), `couleur`, `etat`
@@ -122,44 +122,42 @@
 
 <style>
   .carte-film { position: relative; min-width: 0; }
-  .lien { display: grid; gap: 10px; color: inherit; text-decoration: none; min-width: 0; border-radius: var(--r-affiche); }
+  .lien { display: grid; gap: 8px; color: inherit; text-decoration: none; min-width: 0; border-radius: var(--r-affiche); }
   .lien:focus-visible { outline: none; }
-  .lien:focus-visible .affiche { outline: 3px solid var(--lampe-vive); outline-offset: 3px; }
+  .lien:focus-visible .affiche { outline: 2px solid var(--texte); outline-offset: 3px; }
   .affiche {
     position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; isolation: isolate;
-    background: var(--s2); box-shadow: 0 1px 2px rgba(20, 18, 16, 0.12);
+    background: var(--s2); box-shadow: var(--ombre-2);
     transition: transform var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease);
   }
   /* Filet intérieur : un bord net sur papier comme sur nuit */
   .affiche::after {
     content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
-    box-shadow: inset 0 0 0 1px rgba(20, 16, 10, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   }
   @media (hover: hover) {
     .lien:hover .affiche { transform: translateY(-2px); box-shadow: var(--ombre-3); }
-    .lien:hover .nom { color: var(--lampe); }
   }
   img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .affiche.sans { background: linear-gradient(160deg, var(--h1), var(--h2)); }
-  .affiche.sans::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 100%, rgba(0, 0, 0, 0.55), transparent 70%); }
+  .affiche.sans { background: var(--s3); }
   .titre-affiche {
-    position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 1; color: #fff;
-    font: 400 24px / 1 var(--titre); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+    position: absolute; left: 12px; right: 12px; bottom: 32px; z-index: 1; color: var(--texte);
+    font: 650 17px / 1.15 var(--titre); letter-spacing: -0.02em;
     display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
   }
-  .annee-affiche { position: absolute; left: 12px; bottom: 12px; z-index: 1; color: rgba(255, 255, 255, 0.85); font: 500 12px / 1 var(--texte-police); }
-  .petit .titre-affiche { font-size: 19px; bottom: 28px; left: 9px; right: 9px; }
+  .annee-affiche { position: absolute; left: 12px; bottom: 12px; z-index: 1; color: var(--doux); font: 500 12px / 1 var(--mono); }
+  .petit .titre-affiche { font-size: 15px; bottom: 28px; left: 9px; right: 9px; }
   .badges { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .progres { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.28); z-index: 2; }
   .progres i { display: block; height: 100%; border-radius: inherit; background: #fff; }
   .textes { display: grid; gap: 2px; min-width: 0; }
-  .nom { transition: color var(--d-1) var(--ease); font: 400 19px / 1.15 var(--titre); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .detail { color: var(--discret); font-size: 14px; line-height: 20px; }
-  .petit .nom { font-size: 17px; }
-  .petit .detail { font-size: 13px; }
+  .nom { transition: color var(--d-1) var(--ease); font: 550 14.5px / 1.3 var(--titre); letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .detail { color: var(--discret); font-size: 13px; line-height: 18px; }
+  .petit .nom { font-size: 14px; }
+  .petit .detail { font-size: 12.5px; }
   .case { position: absolute; top: 8px; right: 8px; z-index: 3; width: 28px; height: 28px; cursor: pointer; }
   .case input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .coche { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(20, 18, 16, 0.8); border: 2px solid #fff; color: transparent; }
-  .case input:checked + .vh + .coche { background: var(--lampe); border-color: var(--lampe); color: var(--lampe-sur); }
-  .case input:focus-visible + .vh + .coche { outline: 3px solid var(--lampe-vive); outline-offset: 3px; }
+  .case input:checked + .vh + .coche { background: #fff; border-color: #fff; color: #111113; }
+  .case input:focus-visible + .vh + .coche { outline: 2px solid #fff; outline-offset: 3px; }
 </style>

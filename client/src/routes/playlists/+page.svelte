@@ -71,13 +71,14 @@
 </Modale>
 
 <style>
-  .page { padding: var(--espace-5, 24px); display: grid; gap: var(--espace-5, 24px); }
-  .grille { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-3, 12px); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  .grille a { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--bordure, #3a3745); border-radius: var(--rayon, 8px); text-decoration: none; color: inherit; }
-  .grille a:hover { border-color: var(--lampe, #b3201b); }
+  .page { display: grid; gap: var(--e-5); align-content: start; }
+  .grille { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .grille a { display: flex; flex-direction: column; gap: 12px; padding: var(--e-4); background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l); text-decoration: none; color: inherit; transition: border-color var(--d-1) var(--ease); }
+  .grille a:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
+  .grille a:hover { border-color: var(--bord-vif); background: var(--s2); }
   .couvertures { display: flex; gap: 6px; min-height: 84px; }
   .texte { display: grid; gap: 2px; }
-  small { color: var(--discret, #9f99ad); }
-  .formulaire { display: grid; gap: var(--espace-3, 12px); }
-  @media (max-width: 700px) { .page { padding: var(--espace-3, 12px); } }
+  small { color: var(--discret); }
+  .formulaire { display: grid; gap: var(--e-3); }
+  
 </style>

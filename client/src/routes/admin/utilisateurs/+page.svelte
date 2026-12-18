@@ -150,12 +150,13 @@
 </Modale>
 
 <style>
-  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-3); }
-  .ligne { display: flex; gap: var(--espace-3); align-items: center; }
-  .qui { display: grid; gap: 2px; }
-  .doux { color: var(--doux); font-size: 0.9rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); align-items: center; }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--e-4); align-items: start; }
+  .ligne { display: flex; gap: var(--e-3); align-items: center; }
+  .qui { display: grid; gap: 2px; min-width: 0; justify-items: start; overflow-wrap: anywhere; }
+  .doux { color: var(--doux); font-size: 0.875rem; }
+  .doux { font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--e-3); align-items: center; }
   .actions label { display: flex; gap: var(--e-2); align-items: center; font-size: 0.9rem; min-height: 44px; }
-  form { display: grid; gap: var(--espace-3); }
-  .lien { word-break: break-all; display: block; }
+  form { display: grid; gap: var(--e-3); }
+  .lien { word-break: break-all; display: block; font-family: var(--mono); font-size: 0.8125rem; padding: var(--e-3); background: var(--s2); border-radius: var(--r-m); }
 </style>

@@ -5,7 +5,7 @@
    * Sans envie : un état vide qui invite à marquer des films depuis la galerie (le cœur de chaque affiche).
    */
   import type { EtatEnvie, FilmAVoir, UtilisateurEnvie } from '@canape/partage';
-  import { Badge, Bouton, EtatVide, MiniAffiche, PileAvatars } from '$lib/ui/index.ts';
+  import { Badge, Bouton, EtatVide, Icone, MiniAffiche, PileAvatars } from '$lib/ui/index.ts';
   import BoutonEnvie from '$lib/mediatheque/BoutonEnvie.svelte';
   import { liens } from '$lib/interface/liens.ts';
   import { autresEnvieux, estPlebiscite, phraseEnvies, trierEnvies } from '$lib/interface/envies.ts';
@@ -19,7 +19,7 @@
 <section class="bloc" aria-labelledby="titre-a-voir" data-test="a-voir-ensemble">
   <div class="tete rubrique">
     <h2 id="titre-a-voir" class="t-titre2">À voir ensemble</h2>
-    <a class="voir-tout" href={liens.galerie}>Choisir dans la galerie</a>
+    <a class="voir-tout" href={liens.galerie}>Choisir dans la galerie <Icone nom="fleche-droite" taille={16} /></a>
   </div>
 
   {#if films.length === 0}
@@ -37,7 +37,7 @@
           <div class="corps">
             <p class="titre-ligne">
               <a class="nom" href={liens.film(item.film.id)}>{item.film.titre}</a>
-              {#if estPlebiscite(item)}<Badge ton="rose" icone="coeur">{item.personnes.length} envies</Badge>{/if}
+              {#if estPlebiscite(item)}<Badge ton="neutre" icone="coeur">{item.personnes.length} envies</Badge>{/if}
             </p>
             <p class="qui">
               <PileAvatars personnes={item.personnes} taille={28} max={5} />
@@ -55,21 +55,21 @@
 </section>
 
 <style>
-  .bloc { display: grid; gap: var(--e-5); }
+  .bloc { display: grid; gap: var(--e-4); }
   .tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); }
-  .voir-tout { color: var(--lampe); text-decoration: none; font: 650 12.5px/1.3 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; border-radius: var(--r-s); }
-  @media (hover: hover) { .voir-tout:hover { color: var(--lampe-vive); text-decoration: underline; text-underline-offset: 4px; } }
+  .voir-tout { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--doux); text-decoration: none; font: 550 13.5px/1.3 var(--texte-police); border-radius: var(--r-s); }
+  @media (hover: hover) { .voir-tout:hover { color: var(--texte); text-decoration: underline; text-underline-offset: 4px; } }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
   .carte {
     display: flex; gap: 14px; align-items: flex-start; padding: var(--e-4); border-radius: var(--r-l); background: var(--s1); border: 1px solid var(--bord);
     box-shadow: var(--ombre-1, none);
   }
-  .carte.plebiscite { border-color: var(--rose); border-left-width: 3px; }
+  .carte.plebiscite { border-color: var(--bord-vif); box-shadow: var(--ombre-2); }
   .affiche { flex: none; border-radius: var(--r-s); }
-  .affiche:focus-visible, .nom:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+  .affiche:focus-visible, .nom:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
   .corps { display: grid; gap: 10px; min-width: 0; flex: 1; }
   .titre-ligne { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-  .nom { color: var(--texte); font: 400 20px/1.15 var(--titre); text-decoration: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nom { color: var(--texte); font: 600 15.5px/1.25 var(--titre); letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   @media (hover: hover) { .nom:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .qui { margin: 0; display: flex; align-items: center; gap: 10px; color: var(--doux); font-size: 14px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }

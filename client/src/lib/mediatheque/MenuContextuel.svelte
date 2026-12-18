@@ -108,7 +108,7 @@
     display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px;
     background: transparent; color: var(--texte); font: 500 15px/20px var(--texte-police); text-align: left; text-decoration: none; cursor: pointer;
   }
-  .pop > :where(a, button):hover, .pop > :where(a, button):focus-visible { background: var(--lampe-fond); }
+  .pop > :where(a, button):hover, .pop > :where(a, button):focus-visible { background: var(--s2); }
   .danger { color: var(--mal) !important; }
   hr { border: 0; border-top: 1px solid var(--bord); margin: 6px 4px; }
 </style>

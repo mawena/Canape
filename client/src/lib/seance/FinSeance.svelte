@@ -51,9 +51,9 @@
 </div>
 
 <style>
-  .voile { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: rgba(8, 11, 20, 0.94); color: #fff; text-align: center; }
+  .voile { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: rgba(14, 14, 16, 0.96); color: #fff; text-align: center; }
   .contenu { display: grid; justify-items: center; gap: var(--e-5); max-width: 560px; animation: apparition var(--d-3) var(--ease); }
-  h2 { margin: 0; font: 400 clamp(2.6rem, 8vw, 4rem) / 1 var(--titre); letter-spacing: -0.01em; }
+  h2 { margin: 0; font: 650 clamp(2rem, 6vw, 3rem) / 1.05 var(--titre); letter-spacing: -0.03em; }
   .temps { margin: 0; min-height: 1.5em; font: 500 1.25rem / 1.3 var(--texte-police); color: var(--doux, #c0bacb); }
   .presents { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--e-5); flex-wrap: wrap; justify-content: center; }
   .presents li { display: grid; justify-items: center; gap: 6px; }
@@ -66,5 +66,5 @@
   @keyframes apparition { from { opacity: 0; transform: translateY(8px); } }
   @keyframes pop { from { opacity: 0; transform: scale(0.4); } }
   @media (prefers-reduced-motion: reduce) { .contenu, .pastille { animation: none; } }
-  @media (max-height: 560px) { .contenu { gap: var(--e-3); } h2 { font-size: 2.2rem; } }
+  @media (max-height: 560px) { .contenu { gap: var(--e-3); } h2 { font-size: 1.75rem; } }
 </style>

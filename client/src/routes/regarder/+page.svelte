@@ -107,24 +107,26 @@
 </div>
 
 <style>
-  .page { padding: var(--espace-4, 16px) var(--espace-5, 24px); }
-  .grille { display: grid; gap: var(--espace-5, 24px); grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
-  .entete h1 { margin: 0; font: 400 1.6rem/1.15 var(--titre); }
-  .meta { margin: 4px 0 var(--espace-3, 12px); color: var(--discret, #9f99ad); font-size: 0.9rem; }
-  .navigation { display: flex; gap: var(--espace-2, 8px); margin-top: var(--espace-3, 12px); }
-  .navigation button { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--bordure, #3a3745); border-radius: var(--rayon-s, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .page { padding: 0; }
+  .grille { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .entete h1 { margin: 0; font: 650 1.375rem / 1.2 var(--titre); letter-spacing: -0.025em; }
+  .meta { margin: var(--e-1) 0 var(--e-3); color: var(--discret); font-size: 0.875rem; }
+  .navigation { display: flex; gap: var(--e-2); margin-top: var(--e-3); flex-wrap: wrap; }
+  .navigation button { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 var(--e-4); border: 1px solid var(--bord-vif); border-radius: var(--r-m); background: var(--s1); color: var(--texte); font: 500 0.875rem var(--texte-police); cursor: pointer; transition: background var(--d-1) var(--ease); }
+  .navigation button:hover:not(:disabled) { background: var(--s2); }
+  .navigation button:focus-visible, .file button:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
   .navigation button:disabled { opacity: 0.4; cursor: default; }
-  .file h2 { margin: 0 0 var(--espace-2, 8px); font-size: 1rem; }
-  .file ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 70vh; overflow: auto; }
-  .file button { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 8px 10px; min-height: 56px; border: 1px solid var(--bordure, #3a3745); border-radius: var(--rayon-s, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-  .file button:hover { border-color: var(--lampe, #b3201b); }
-  .actif button { border-color: var(--lampe, #b3201b); background: color-mix(in srgb, var(--lampe, #b3201b) 8%, transparent); }
+  .file { background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l); padding: var(--e-4); }
+  .file h2 { margin: 0 0 var(--e-3); font: 600 1rem / 1.3 var(--titre); letter-spacing: -0.015em; }
+  .file ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-1); max-height: 70vh; overflow: auto; }
+  .file button { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 8px 10px; min-height: 56px; border: 1px solid transparent; border-radius: var(--r-m); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .file button:hover { background: var(--s2); }
+  .actif button { border-color: var(--lampe); background: var(--lampe-fond); }
   .texte { flex: 1; min-width: 0; display: grid; gap: 4px; }
-  .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .duree { color: var(--discret, #9f99ad); font-size: 0.8rem; }
+  .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .duree { color: var(--discret); font: 400 0.75rem var(--mono); }
   @media (max-width: 900px) {
     .grille { grid-template-columns: minmax(0, 1fr); }
-    .page { padding: var(--espace-3, 12px); }
     .file ol { max-height: none; }
   }
 </style>

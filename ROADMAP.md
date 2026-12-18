@@ -48,6 +48,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.37.0 — page Téléchargements à onglets, musique en continu entre les pages
 - [x] 1.38.0 — fiche d'un film : lecteur en tête, sur toute la largeur, chargé seulement à la lecture ; qualité toujours proposée (Auto, Originale, 720p, 480p)
 - [x] 1.39.0 — sources et demandeurs sur chaque ligne en partage
+- [x] 1.40.0 — refonte de l'interface (charte Graphite) et nouvelle icône canapé
 
 ## Phase 32 — Restes à traiter
 

@@ -32,7 +32,7 @@
 
   const connexion = $derived(!personne.soi && (personne.pair === 'new' || personne.pair === 'connecting'));
   const sansImage = $derived(!personne.camera || personne.imagePerdue || !personne.flux);
-  const couleur = $derived(personne.utilisateur.couleur ?? '#b3201b');
+  const couleur = $derived(personne.utilisateur.couleur ?? '#71717a');
   const nom = $derived(personne.soi ? `${personne.utilisateur.prenom} (moi)` : personne.utilisateur.prenom);
 </script>
 
@@ -80,13 +80,13 @@
 <style>
   .vignette {
     position: relative; width: var(--largeur-vignette, 176px); aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
-    background: var(--s3, #282532); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    background: var(--s3, #282532); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: var(--ombre-2);
     transition: border-color 600ms, box-shadow 600ms; flex: none; touch-action: none;
   }
   .vignette.petite { width: 92px; }
   .vignette.grande { width: 288px; }
   .vignette.rangee { width: auto; height: 92px; }
-  .vignette.parle { border-color: var(--ok, #5fdcae); box-shadow: 0 0 0 3px rgba(95, 220, 174, 0.3), 0 8px 24px rgba(0, 0, 0, 0.45); transition-duration: 150ms; }
+  .vignette.parle { border-color: var(--ok, #5fdcae); box-shadow: 0 0 0 2px var(--ok); transition-duration: 150ms; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   video.miroir { transform: scaleX(-1); }
   .sans-image video { visibility: hidden; }
@@ -101,7 +101,7 @@
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .plus { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(20, 18, 16, 0.7); color: #fff; display: grid; place-items: center; opacity: 0; transition: opacity 160ms; }
   .vignette:hover .plus, .plus:focus-visible, .plus[aria-expanded='true'] { opacity: 1; }
-  .menu { position: absolute; z-index: 5; top: 34px; right: 4px; display: grid; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--s2, #1d1b26); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); }
+  .menu { position: absolute; z-index: 5; top: 34px; right: 4px; display: grid; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--s2, #1d1b26); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-3); }
   .menu button { background: none; border: 0; color: var(--texte, #f7f3ee); text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; }
   .menu button:hover, .menu button:focus-visible { background: var(--s3, #282532); }
   .vol { display: grid; gap: 4px; padding: 6px 10px; font-size: 0.8rem; color: var(--doux, #c0bacb); }

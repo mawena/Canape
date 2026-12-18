@@ -257,25 +257,26 @@
 </main>
 
 <style>
-  main { max-width: 680px; margin: 0 auto; display: grid; gap: var(--e-5); }
-  h1 { font: 400 clamp(2.25rem, 5vw, 3rem) / 1.02 var(--titre); letter-spacing: -0.01em; margin: 0; }
-  h2 { font: 700 1.125rem / 1.3 var(--texte-police); letter-spacing: -0.01em; margin: 0; display: flex; align-items: center; gap: var(--e-3); }
-  .num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lampe-fond); color: var(--lampe); font-size: 14px; font-weight: 700; }
-  form { display: grid; gap: var(--e-4); }
-  section { display: grid; gap: var(--e-3); padding: var(--e-5) var(--e-6); background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l); box-shadow: inset 0 1px 0 var(--reflet); }
+  main { display: grid; gap: var(--e-5); align-content: start; }
+  h1 { font: 650 clamp(1.75rem, 4vw, 2.25rem) / 1.1 var(--titre); letter-spacing: -0.025em; margin: 0; }
+  h2 { font: 600 1.0625rem / 1.3 var(--titre); letter-spacing: -0.015em; margin: 0; display: flex; align-items: center; gap: var(--e-3); }
+  .num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lampe); color: var(--lampe-sur); font: 600 13px var(--mono); }
+  form { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1000px) { form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } form > section:first-child { grid-row: span 2; } form > .actions, form > .erreur { grid-column: 1 / -1; } }
+  section { display: grid; gap: var(--e-3); padding: var(--e-5) var(--e-6); background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l); }
   .films, .comptes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
   .film { display: flex; align-items: center; gap: var(--e-3); min-height: 48px; padding: 0 var(--e-4); border-radius: var(--r-m); background: var(--s2); cursor: pointer; border: 1px solid transparent; font-weight: 600; }
   .film::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--bord-champ); }
   .film.choisi { border-color: var(--lampe); background: var(--lampe-fond); }
-  .film.choisi::before { border-color: var(--lampe); background: radial-gradient(circle, var(--lampe) 0 4px, transparent 5px); }
+  .film.choisi::before { border-color: var(--lampe); background: var(--lampe); box-shadow: inset 0 0 0 3px var(--s1); }
   .film input { position: absolute; opacity: 0; }
   .case-film::before { border-radius: 5px; }
-  .case-film.choisi::before { background: var(--lampe); box-shadow: inset 0 0 0 3px var(--lampe-fond); }
-  .position { margin-left: auto; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: var(--lampe); color: var(--lampe-sur, #fff); font-size: 13px; font-weight: 700; }
+  .case-film.choisi::before { background: var(--lampe); box-shadow: none; }
+  .position { margin-left: auto; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: var(--lampe); color: var(--lampe-sur, #fff); font: 600 12px var(--mono); }
   .programme { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .ligne-programme { display: flex; align-items: center; gap: var(--e-3); min-height: 60px; padding: 6px 8px 6px 12px; border-radius: var(--r-m); background: var(--s2); border: 1px solid var(--bord); }
-  .rang { flex: none; width: 20px; font-weight: 700; color: var(--lampe); text-align: center; }
-  .titre-film { flex: 1; min-width: 0; font: 400 1.25rem / 1.15 var(--titre); overflow-wrap: anywhere; }
+  .rang { flex: none; width: 20px; font: 600 13px var(--mono); color: var(--lampe); text-align: center; }
+  .titre-film { flex: 1; min-width: 0; font: 600 1rem / 1.25 var(--titre); letter-spacing: -0.01em; overflow-wrap: anywhere; }
   .annee { margin-left: 8px; font: 500 0.85rem var(--texte-police); color: var(--discret); }
   .gestes { display: flex; gap: 2px; flex: none; }
   .petit { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--doux); }

@@ -74,7 +74,8 @@ test('captures des écrans principaux', async ({ ouvrir, monde }, info) => {
   await expect(page.getByTestId('lien-seance')).toHaveValue(/\/rejoindre\//);
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(sortie, `${nom}-sas-inviter.png`) });
-  await page.getByTestId('inviter-seance').click();
+  // Sur téléphone, le panneau est une feuille qui recouvre le bouton : on le ferme par sa croix.
+  await page.getByTestId('panneau-inviter').getByRole('button', { name: 'Fermer' }).click();
   const b = await ouvrir(monde.viewer);
   await entrerDansLaSalle(page, seanceId);
   await entrerDansLaSalle(b.page, seanceId);

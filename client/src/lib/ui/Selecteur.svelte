@@ -33,16 +33,16 @@
 
 <style>
   .selecteur { display: grid; gap: 6px; min-width: 0; }
-  label { font-size: 14px; font-weight: 500; color: var(--doux); }
+  label { font-size: 13.5px; font-weight: 550; color: var(--texte); }
   .boite { position: relative; display: flex; align-items: center; }
   select {
-    width: 100%; min-height: 48px; padding: 0 44px 0 16px; background: var(--s1); color: var(--texte);
-    border: 1px solid var(--bord-champ); border-radius: var(--r-m); font-size: 16px; appearance: none; box-shadow: inset 0 1px 2px rgba(20, 16, 10, 0.05);
+    width: 100%; min-height: 44px; padding: 0 44px 0 16px; background: var(--s1); color: var(--texte);
+    border: 1px solid var(--bord-champ); border-radius: var(--r-m); font-size: 16px; appearance: none; box-shadow: var(--ombre-2);
     transition: border-color var(--d-1) var(--ease), box-shadow var(--d-2) var(--ease); cursor: pointer;
   }
-  select:focus { outline: none; border-color: var(--lampe); box-shadow: 0 0 0 1px var(--lampe), 0 0 0 5px var(--lampe-fond); }
+  select:focus { outline: none; border-color: var(--texte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--texte) 12%, transparent); }
   select:disabled { opacity: 0.45; cursor: not-allowed; }
-  option { background: var(--s2); color: var(--texte); }
+  option { background: var(--s1); color: var(--texte); }
   .boite :global(.fleche) { position: absolute; right: 14px; color: var(--doux); pointer-events: none; }
   p { font-size: 14px; color: var(--discret); }
 </style>

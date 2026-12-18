@@ -19,17 +19,17 @@
   section { display: grid; gap: var(--e-4); scroll-margin-top: var(--e-6); }
   h2 {
     display: grid; gap: var(--e-2); counter-increment: rubrique;
-    font: 400 clamp(1.6rem, 4vw, 2rem) / 1.1 var(--titre); letter-spacing: -0.005em; color: var(--texte);
+    font: 650 clamp(1.25rem, 3vw, 1.5rem) / 1.25 var(--titre); letter-spacing: -0.02em; color: var(--texte);
   }
   h2::before {
-    content: counter(rubrique, decimal-leading-zero); color: var(--lampe);
-    font: 650 0.75rem / 1 var(--texte-police); letter-spacing: 0.14em;
+    content: counter(rubrique, decimal-leading-zero); color: var(--discret);
+    font: 500 0.75rem / 1 var(--mono); font-variant-numeric: tabular-nums;
   }
-  .contenu { display: grid; gap: var(--e-3); line-height: 1.6; max-width: 65ch; }
+  .contenu { display: grid; gap: var(--e-3); line-height: 1.6; max-width: 75ch; }
   .contenu :global(p), .contenu :global(ul), .contenu :global(ol), .contenu :global(dl) { margin: 0; }
   .contenu :global(ul), .contenu :global(ol) { padding-left: 1.25em; display: grid; gap: var(--e-2); }
-  .contenu :global(li::marker) { color: var(--lampe); }
-  .contenu :global(h3) { margin: var(--e-3) 0 0; font: 650 1.0625rem / 1.3 var(--texte-police); }
+  .contenu :global(li::marker) { color: var(--discret); }
+  .contenu :global(h3) { margin: var(--e-3) 0 0; font: 600 1.0625rem / 1.3 var(--titre); letter-spacing: -0.01em; }
   .contenu :global(a) { overflow-wrap: anywhere; }
   .contenu :global(.doux) { color: var(--doux); }
   .contenu :global(.fiche) {

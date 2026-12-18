@@ -43,12 +43,12 @@
 
 <style>
   main {
-    min-height: 100%; display: grid; align-content: start; justify-items: center; gap: var(--e-5); padding: var(--e-7) var(--e-4);
-    background: var(--fond); border-top: 6px solid var(--lampe);
+    min-height: 100%; display: grid; align-content: start; justify-items: start; gap: var(--e-5); padding: var(--e-7) var(--e-4);
+    background: var(--fond);
   }
   .marque { text-decoration: none; }
-  main :global(.carte) { width: min(640px, calc(100vw - 2 * var(--e-4))); border: 1px solid var(--texte); border-radius: var(--r-l); padding: var(--e-7); }
-  main :global(.carte h1) { font: 400 clamp(1.9rem, 5vw, 2.4rem) / 1.08 var(--titre); letter-spacing: -0.01em; }
+  main :global(.carte) { width: min(640px, calc(100vw - 2 * var(--e-4))); border: 1px solid var(--bord); border-radius: var(--r-l); padding: var(--e-7); }
+  main :global(.carte h1) { font: 650 clamp(1.625rem, 4vw, 2rem) / 1.2 var(--titre); letter-spacing: -0.02em; }
   h1 { margin: 0 0 var(--e-4); }
   .intro { color: var(--doux); margin: 0 0 var(--e-4); }
   ol { margin: 0; padding-left: 1.3em; display: grid; gap: var(--e-3); line-height: 1.5; }

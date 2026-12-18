@@ -48,7 +48,7 @@
   <Rubrique id="propriete" titre="Propriété intellectuelle">
     <p>Le nom et le logo « Canapé », les textes et l'interface du service appartiennent à Charles Gamligo. Toute reproduction substantielle sans autorisation écrite préalable est interdite.</p>
     <p>Les films, sous-titres et images ajoutés par les personnes inscrites restent la propriété de leurs titulaires de droits. Les affiches et fiches descriptives des films proviennent de The Movie Database (TMDB) ; Canapé utilise l'API de TMDB sans être approuvé ni certifié par TMDB.</p>
-    <p>Les polices Instrument Serif et Figtree sont distribuées sous licence SIL Open Font License ; les icônes Lucide, sous licence ISC.</p>
+    <p>Les polices Inter et JetBrains Mono sont distribuées sous licence SIL Open Font License ; les icônes Lucide, sous licence ISC.</p>
   </Rubrique>
 
   <Rubrique id="logiciel" titre="Logiciel libre">

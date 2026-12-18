@@ -80,17 +80,17 @@
   .retour:focus-visible { outline: 2px solid var(--lampe-vive); outline-offset: 2px; border-radius: var(--r-s); }
   .tete { display: grid; grid-template-columns: auto 1fr; gap: var(--e-5); align-items: start; }
   .infos { display: grid; gap: var(--e-3); min-width: 0; justify-items: start; }
-  .sur { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--discret); }
-  h1 { margin: 0; font: 400 clamp(30px, 5vw, 48px)/1.1 var(--titre); overflow-wrap: anywhere; }
+  .sur { margin: 0; font-size: 13px; font-weight: 550; color: var(--doux); }
+  h1 { margin: 0; font: 650 clamp(26px, 4vw, 36px)/1.15 var(--titre); letter-spacing: -0.02em; overflow-wrap: anywhere; }
   .annee { color: var(--doux); margin-left: 0.25em; }
   .meta { margin: 0; color: var(--doux); font-size: 14px; }
   .puces { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
-  .reco { display: grid; gap: 6px; justify-items: start; padding: var(--e-4); border: 1px solid var(--bord-vif); border-radius: var(--r-l); background: var(--s1); max-width: 640px; width: 100%; box-sizing: border-box; }
-  .reco-titre { margin: 0; font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); }
+  .reco { display: grid; gap: 6px; justify-items: start; padding: var(--e-4); border: 1px solid var(--bord-vif); border-radius: var(--r-l); background: var(--s1); max-width: 75ch; width: 100%; box-sizing: border-box; }
+  .reco-titre { margin: 0; font-size: 13px; font-weight: 550; color: var(--doux); }
   .reco-nom { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   .reco :global(.bouton) { margin-top: var(--e-2); }
   .section { display: grid; gap: var(--e-3); }
-  h2 { margin: 0; font: 650 18px/1.2 var(--texte-police); display: flex; align-items: center; gap: var(--e-2); }
+  h2 { margin: 0; font: 600 18px/1.3 var(--titre); letter-spacing: -0.015em; display: flex; align-items: center; gap: var(--e-2); }
   .nb { font-size: 13px; color: var(--discret); font-weight: 500; }
   .attente { display: grid; gap: var(--e-3); }
   @media (max-width: 640px) { .tete { grid-template-columns: 1fr; } }

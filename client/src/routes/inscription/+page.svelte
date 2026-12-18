@@ -160,11 +160,11 @@
 <style>
   main {
     min-height: 100%; display: grid; place-content: center; justify-items: center; gap: var(--e-5); padding: var(--e-7) var(--e-4);
-    background: var(--fond); border-top: 6px solid var(--lampe);
+    background: var(--fond);
   }
   .marque { text-decoration: none; }
-  main :global(.carte) { width: min(460px, calc(100vw - 2 * var(--e-4))); border: 1px solid var(--texte); border-radius: var(--r-l); padding: var(--e-7); }
-  main :global(.carte h2) { font: 400 clamp(1.9rem, 5vw, 2.4rem) / 1.08 var(--titre); letter-spacing: -0.01em; }
+  main :global(.carte) { width: min(460px, calc(100vw - 2 * var(--e-4))); border-radius: var(--r-xl); padding: var(--e-7); box-shadow: var(--ombre-3); }
+  main :global(.carte h2) { font: 650 clamp(1.5rem, 4vw, 1.875rem) / 1.15 var(--titre); letter-spacing: -0.025em; }
   form { display: grid; gap: var(--e-4); }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--e-2); }
   legend { color: var(--doux); font-size: 14px; font-weight: 600; padding: 0; margin-bottom: var(--e-2); }
@@ -173,9 +173,9 @@
   .couleur.choisie { border-color: var(--texte); }
   .piege { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
   .case { display: flex; gap: var(--e-3); align-items: center; min-height: 44px; cursor: pointer; }
-  .case input { width: 20px; height: 20px; accent-color: var(--lampe); }
-  .case a, .aide a { color: var(--lampe); font-weight: 600; }
-  .erreur { margin: 0; color: var(--mal, #b42318); font-size: 0.9rem; }
+  .case input { width: 20px; height: 20px; accent-color: var(--texte); }
+  .case a, .aide a { color: var(--texte); font-weight: 600; text-underline-offset: 3px; }
+  .erreur { margin: 0; color: var(--mal); font-size: 0.9rem; }
   .aide { margin: var(--e-4) 0 0; color: var(--doux); font-size: 0.9rem; }
   .consentement { margin: 0; color: var(--doux); font-size: 0.875rem; line-height: 1.5; }
   .consentement a { color: var(--texte); font-weight: 600; }

@@ -50,37 +50,37 @@
 <style>
   .envie {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r-m);
-    background: transparent; border: 1px solid var(--texte); color: var(--texte); font: 650 15px/20px var(--texte-police); cursor: pointer;
+    background: var(--s1); border: 1px solid var(--bord-vif); box-shadow: var(--ombre-2); color: var(--texte); font: 550 14.5px/20px var(--texte-police); cursor: pointer;
     transition: background var(--d-1) var(--ease), border-color var(--d-1) var(--ease), color var(--d-1) var(--ease), transform var(--d-1) var(--ease);
   }
   .envie:active:not(:disabled) { transform: scale(0.97); }
   .envie:disabled { opacity: 0.6; cursor: progress; }
-  .envie:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+  .envie:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
   .coeur { display: inline-flex; }
   /* Marqué : fond teinté, bordure et cœur plein ; le texte reste lisible (jamais la couleur seule : texte + cœur plein) */
-  .envie.actif { background: var(--lampe-fond); border-color: var(--lampe); }
+  .envie.actif { background: var(--s2); border-color: var(--texte); }
   .envie.actif .coeur :global(svg) { fill: currentColor; color: var(--lampe); }
   .nombre {
     display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
-    background: var(--s3); color: var(--doux); font-size: 13px; font-weight: 700;
+    background: var(--s3); color: var(--doux); font: 600 12px/1 var(--mono);
   }
-  .compact { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+  .compact { min-height: 32px; padding: 0 12px; font-size: 13.5px; border-radius: var(--r-m); }
   @media (hover: hover) { .envie:hover:not(:disabled):not(.actif) { background: var(--s3); } }
 
   /* Rond, sur une affiche : zone de toucher de 44 px (5 px autour de la pastille sombre de 34 px, lisible sur toute image, en clair comme en sombre) */
   .rond { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 5px; border: 0; background: none; color: #fff; cursor: pointer; border-radius: var(--r-pill); }
   .pastille {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: var(--r-pill);
-    background: rgba(20, 18, 16, 0.72); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); font: 700 13px/1 var(--texte-police);
+    background: rgba(14, 14, 16, 0.72); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); font: 600 12.5px/1 var(--mono);
     transition: transform var(--d-1) var(--ease), background var(--d-1) var(--ease);
   }
-  /* Marqué : cœur plein, au bleu d'action comme sur la fiche (la forme pleine le dit aussi, jamais la couleur seule) */
-  .rond.actif .pastille { color: var(--lampe, #60a5fa); }
+  /* Marqué : cœur plein, à l'encre claire (la forme pleine le dit aussi, jamais la couleur seule) */
+  .rond.actif .pastille { color: #fff; }
   .rond.actif .pastille :global(svg) { fill: currentColor; }
   .rond:active:not(:disabled) .pastille { transform: scale(0.9); }
   .rond:disabled { cursor: progress; opacity: 0.7; }
   .rond:focus-visible { outline: none; }
-  .rond:focus-visible .pastille { outline: 3px solid var(--lampe); outline-offset: 2px; }
-  @media (hover: hover) { .rond:hover:not(:disabled) .pastille { background: rgba(20, 18, 16, 0.92); } }
+  .rond:focus-visible .pastille { outline: 2px solid var(--texte); outline-offset: 2px; }
+  @media (hover: hover) { .rond:hover:not(:disabled) .pastille { background: rgba(14, 14, 16, 0.92); } }
   @media (prefers-reduced-motion: reduce) { .pastille { transition: none; } }
 </style>

@@ -127,7 +127,7 @@
 <style>
   .page { display: grid; gap: var(--e-7); }
   .mois { display: grid; gap: var(--e-3); }
-  .sous-titre { color: var(--doux); font-weight: 600; font-size: 15px; }
+  .sous-titre { color: var(--doux); font-weight: 600; font-size: 0.875rem; letter-spacing: -0.005em; }
   .avance { display: flex; align-items: center; gap: var(--e-3); margin-top: 6px; max-width: 420px; }
   .avance :global(.barre) { flex: 1; min-width: 80px; }
   .regarde { color: var(--discret); font-size: 13px; white-space: nowrap; }

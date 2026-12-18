@@ -47,9 +47,8 @@
   li { position: relative; }
   .cache { position: absolute; inset: 0; z-index: 5; border: 0; background: transparent; cursor: pointer; border-radius: var(--r-affiche); padding: 0; }
   .case { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: rgba(20, 18, 16, 0.55); color: #fff; font-weight: 700; }
-  li.coche .case { background: var(--lampe); border-color: var(--lampe); }
-  li.coche { outline: 3px solid var(--lampe); outline-offset: 4px; border-radius: var(--r-affiche); }
-  .cache:focus-visible { outline: 3px solid var(--lampe); outline-offset: 3px; }
-  .grille { list-style: none; margin: 0; padding: 0; display: grid; gap: 36px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (min-width: 640px) { .grille { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+  li.coche .case { background: #fff; border-color: #fff; color: #18181b; }
+  li.coche { outline: 2px solid var(--texte); outline-offset: 4px; border-radius: var(--r-affiche); }
+  .cache:focus-visible { outline: 2px solid var(--texte); outline-offset: 3px; }
+  .grille { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-6) var(--gap-affiches); grid-template-columns: repeat(auto-fill, minmax(var(--w-affiche), 1fr)); }
 </style>

@@ -127,8 +127,9 @@
 {/if}
 
 <style>
-  .bloc { display: grid; gap: var(--espace-4, 1rem); }
-  form { display: grid; gap: var(--espace-3); }
-  .bascule { display: flex; gap: var(--espace-3); align-items: flex-start; }
+  .bloc { display: grid; gap: var(--e-4); }
+  form { display: grid; gap: var(--e-3); }
+  .bascule { display: flex; gap: var(--e-3); align-items: flex-start; line-height: 1.5; min-height: 44px; }
+  .bascule input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--lampe); }
   .aide { color: var(--doux); max-width: 75ch; }
 </style>

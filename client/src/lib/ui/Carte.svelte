@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * <Carte titre="…" doree>contenu{#snippet pied()}boutons{/snippet}</Carte>
-   * Surface `--s1`, contour `--bord`, rayon 22. `titre` : Figtree 700. `doree` : contour lampe (carte mise
+   * Surface `--s1`, contour `--bord`, rayon 22. `titre` : Inter 600. `doree` : contour lampe (carte mise
    * en avant). `pied` : rangée d'actions alignée à droite. Reste : attributs d'une `<section>`.
    */
   import type { Snippet } from 'svelte';
@@ -26,9 +26,9 @@
 <style>
   .carte {
     background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l);
-    padding: var(--e-6); display: grid; gap: var(--e-4); min-width: 0;
+    padding: var(--e-5); display: grid; gap: var(--e-4); min-width: 0;
   }
-  .doree { border-color: var(--texte); border-top: 3px solid var(--lampe); }
-  h2 { font: 400 1.625rem / 1.1 var(--titre); letter-spacing: -0.005em; }
+  .doree { border-color: var(--bord-vif); box-shadow: var(--ombre-3); }
+  h2 { font: 600 1.0625rem / 1.4 var(--titre); letter-spacing: -0.012em; }
   footer { display: flex; gap: var(--e-3); justify-content: flex-end; flex-wrap: wrap; }
 </style>

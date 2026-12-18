@@ -70,10 +70,10 @@
 
 <style>
   .voile { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 24px; background: rgba(20, 18, 16, 0.55); color: #fff; }
-  .voile.carte { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--r-xl, 28px); padding: 28px 32px; z-index: 7; box-shadow: var(--ombre-4); max-width: min(440px, 90vw); }
+  .voile.carte { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre); border: 1px solid var(--bord-vif); border-radius: var(--r-xl); padding: 28px 32px; z-index: 7; box-shadow: var(--ombre-4); max-width: min(440px, 90vw); }
   .voile.compte { background: rgba(10, 9, 8, 0.4); backdrop-filter: blur(2px); z-index: 7; }
-  h2, .grand { font: 700 1.5rem / 1.25 var(--texte-police); letter-spacing: -0.02em; margin: 0; }
-  .chiffre { font: 400 104px/1 var(--titre); margin: 0; animation: fondu 200ms; }
+  h2, .grand { font: 650 1.375rem / 1.25 var(--titre); letter-spacing: -0.025em; margin: 0; }
+  .chiffre { font: 500 104px/1 var(--mono); letter-spacing: -0.05em; margin: 0; animation: fondu 200ms; }
   .auteur, .petit { margin: 0; color: var(--doux, #c0bacb); }
   p { margin: 0; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }

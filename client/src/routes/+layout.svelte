@@ -26,17 +26,28 @@
   let erreurChargement = $state(false);
   let moiOuvert = $state(false);
 
-  const ONGLETS: Array<{ id: NonNullable<typeof section>; libelle: string; court: string; href: string; icone: NomIcone }> = [
-    { id: 'accueil', libelle: 'Ce soir', court: 'Ce soir', href: '/', icone: 'maison' },
-    { id: 'films', libelle: 'Films', court: 'Films', href: '/galerie', icone: 'film' },
-    { id: 'series', libelle: 'Séries', court: 'Séries', href: '/series', icone: 'film' },
-    { id: 'musique', libelle: 'Musique', court: 'Musique', href: '/musique', icone: 'musique' },
-    { id: 'playlists', libelle: 'Playlists', court: 'Playlists', href: '/playlists', icone: 'playlist' },
-    { id: 'recherche', libelle: 'Recherche', court: 'Chercher', href: '/recherche', icone: 'recherche' },
-    { id: 'seances', libelle: 'Séances', court: 'Séances', href: '/seances', icone: 'calendrier' },
-    { id: 'telechargements', libelle: 'Téléchargements', court: 'Transferts', href: '/telechargements', icone: 'telecharger' },
-    { id: 'historique', libelle: 'Historique', court: 'Historique', href: '/historique', icone: 'historique' },
+  type Onglet = { id: NonNullable<typeof section>; libelle: string; href: string; icone: NomIcone };
+  const GROUPES: Array<{ titre: string; onglets: Onglet[] }> = [
+    { titre: 'Regarder', onglets: [
+      { id: 'accueil', libelle: 'Ce soir', href: '/', icone: 'maison' },
+      { id: 'films', libelle: 'Films', href: '/galerie', icone: 'film' },
+      { id: 'series', libelle: 'Séries', href: '/series', icone: 'tele' },
+      { id: 'musique', libelle: 'Musique', href: '/musique', icone: 'musique' },
+    ] },
+    { titre: 'Ensemble', onglets: [
+      { id: 'seances', libelle: 'Séances', href: '/seances', icone: 'calendrier' },
+      { id: 'playlists', libelle: 'Playlists', href: '/playlists', icone: 'playlist' },
+    ] },
+    { titre: 'Outils', onglets: [
+      { id: 'recherche', libelle: 'Rechercher', href: '/recherche', icone: 'recherche' },
+      { id: 'telechargements', libelle: 'Téléchargements', href: '/telechargements', icone: 'telecharger' },
+      { id: 'historique', libelle: 'Historique', href: '/historique', icone: 'historique' },
+    ] },
   ];
+  /** Bibliothèque du téléphone : films, séries, musique et playlists, avec une barre de rubriques en haut de page. */
+  const BIBLIOTHEQUE: Onglet[] = [GROUPES[0].onglets[1], GROUPES[0].onglets[2], GROUPES[0].onglets[3], GROUPES[1].onglets[1]];
+  const dansBibliotheque = $derived(BIBLIOTHEQUE.some((o) => o.id === section));
+  const dansMoi = $derived(section === 'historique' || section === 'telechargements' || chemin.startsWith('/compte') || chemin.startsWith('/admin'));
 
   const elementsCompte = $derived.by<ElementMenu[]>(() => {
     const liste: ElementMenu[] = [{ libelle: 'Mon compte', icone: 'utilisateur', href: '/compte' }];
@@ -141,33 +152,54 @@
 {:else if !connecte}
   <div class="plein" role="status" aria-label="Chargement"><span class="logo-attente"><Logo taille={56} /></span></div>
 {:else}
-  <header class="haut">
-    <a class="marque" href="/" aria-label="Canapé, accueil"><Logo taille={30} mot /></a>
+  <aside class="laterale">
+    <a class="marque" href="/" aria-label="Canapé, accueil"><Logo taille={28} mot /></a>
+    <div class="ajouter"><Bouton icone="plus" href="/galerie?ajouter=1">Ajouter un film</Bouton></div>
     <nav class="nav" aria-label="Navigation principale">
-      {#each ONGLETS as o (o.id)}
-        <a href={o.href} aria-current={section === o.id ? 'page' : undefined}>{o.libelle}</a>
+      {#each GROUPES as g (g.titre)}
+        <div class="groupe">
+          <span class="titre-groupe">{g.titre}</span>
+          {#each g.onglets as o (o.id)}
+            <a href={o.href} aria-current={section === o.id ? 'page' : undefined}><Icone nom={o.icone} taille={18} />{o.libelle}</a>
+          {/each}
+        </div>
       {/each}
     </nav>
-    <div class="actions-haut">
-      <Bouton variante="secondaire" icone="plus" href="/galerie?ajouter=1">Ajouter un film</Bouton>
-      <Menu libelle="Menu du compte" variante="libre" elements={elementsCompte}>
-        {#snippet declencheur()}<Avatar prenom={session.utilisateur?.prenom ?? '?'} couleur={session.utilisateur?.couleur ?? null} taille={40} />{/snippet}
+    <div class="compte">
+      <Menu libelle="Menu du compte" variante="libre" alignement="debut" haut elements={elementsCompte}>
+        {#snippet declencheur()}
+          <span class="moi-lateral">
+            <Avatar prenom={session.utilisateur?.prenom ?? '?'} couleur={session.utilisateur?.couleur ?? null} taille={32} />
+            <span class="nom">{session.utilisateur?.prenom ?? 'Moi'}<small>{session.estAdmin ? 'Administrateur' : 'Mon compte'}</small></span>
+            <Icone nom="menu-points" taille={18} />
+          </span>
+        {/snippet}
       </Menu>
     </div>
-  </header>
+  </aside>
 
   <header class="haut-mobile">
-    <a class="marque" href="/" aria-label="Canapé, accueil"><Logo taille={28} mot /></a>
+    <a class="marque" href="/" aria-label="Canapé, accueil"><Logo taille={26} mot /></a>
     <Bouton variante="secondaire" taille="s" icone="plus" href="/galerie?ajouter=1">Ajouter</Bouton>
   </header>
 
-  <main id="contenu" bind:this={principal} tabindex="-1">{@render children()}</main>
+  <main id="contenu" bind:this={principal} tabindex="-1">
+    {#if dansBibliotheque}
+      <nav class="rubriques-bib" aria-label="Bibliothèque">
+        {#each BIBLIOTHEQUE as o (o.id)}
+          <a href={o.href} aria-current={section === o.id ? 'page' : undefined}>{o.libelle}</a>
+        {/each}
+      </nav>
+    {/if}
+    {@render children()}
+  </main>
 
   <nav class="onglets-bas" aria-label="Navigation principale">
-    {#each ONGLETS.slice(0, 5) as o (o.id)}
-      <a href={o.href} aria-current={section === o.id ? 'page' : undefined}><Icone nom={o.icone} />{o.court}</a>
-    {/each}
-    <button type="button" aria-haspopup="dialog" aria-current={section === 'historique' || section === 'telechargements' || chemin.startsWith('/compte') || chemin.startsWith('/admin') ? 'page' : undefined} onclick={ouvrirMoi}>
+    <a href="/" aria-current={section === 'accueil' ? 'page' : undefined}><Icone nom="maison" />Accueil</a>
+    <a href="/galerie" aria-current={dansBibliotheque ? 'page' : undefined}><Icone nom="bibliotheque" />Bibliothèque</a>
+    <a href="/seances" aria-current={section === 'seances' ? 'page' : undefined}><Icone nom="calendrier" />Séances</a>
+    <a href="/recherche" aria-current={section === 'recherche' ? 'page' : undefined}><Icone nom="recherche" />Chercher</a>
+    <button type="button" aria-haspopup="dialog" aria-current={dansMoi ? 'page' : undefined} onclick={ouvrirMoi}>
       <Icone nom="utilisateur" />Moi
     </button>
   </nav>
@@ -198,63 +230,86 @@
   .logo-attente { display: block; animation: respire 1.8s ease-in-out infinite; }
   @keyframes respire { 50% { opacity: 0.45; } }
 
-  /* Bandeau de journal : papier, logo, rubriques en capitales espacées, filet d'encre dessous. */
-  .haut {
-    position: sticky; top: 0; z-index: 40; display: flex; align-items: stretch; gap: 40px; height: var(--barre-haute);
-    padding: 0 var(--gouttiere); padding-top: env(safe-area-inset-top);
-    background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre);
-    border-bottom: 1px solid var(--filet);
+  /* Ordinateur : menu latéral fixe à gauche, contenu sur toute la largeur restante. */
+  .laterale {
+    position: fixed; z-index: 40; inset: 0 auto 0 0; width: var(--barre-laterale); display: flex; flex-direction: column; gap: var(--e-5);
+    padding: calc(20px + env(safe-area-inset-top)) 14px 14px; background: var(--s1); border-right: 1px solid var(--bord);
+    overflow-y: auto; scrollbar-width: thin;
   }
-  @supports not (backdrop-filter: blur(1px)) { .haut { background: var(--fond); } }
-  .marque { display: inline-flex; align-items: center; border-radius: var(--r-s); text-decoration: none; }
-  /* Rubriques : la page courante est soulignée de rouge, au ras du filet. */
-  .nav { display: flex; gap: clamp(16px, 1.7vw, 32px); margin-right: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+  .marque { display: inline-flex; align-items: center; align-self: flex-start; padding: 2px 8px; border-radius: var(--r-s); text-decoration: none; color: var(--texte); }
+  .nav { display: grid; gap: var(--e-5); }
+  .groupe { display: grid; gap: 2px; }
+  .titre-groupe { padding: 0 10px 6px; color: var(--discret); font: 550 12px/1 var(--texte-police); }
   .nav a {
-    display: inline-flex; align-items: center; white-space: nowrap; flex: none; border-bottom: 2px solid transparent; padding-top: 2px;
-    color: var(--doux); text-decoration: none; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase;
-    transition: color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
+    display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 10px; border-radius: var(--r-m);
+    color: var(--doux); text-decoration: none; font: 500 14px/1 var(--texte-police);
+    transition: background var(--d-1) var(--ease), color var(--d-1) var(--ease);
   }
-  .nav a[aria-current='page'] { color: var(--texte); border-bottom-color: var(--lampe); }
-  @media (hover: hover) { .nav a:not([aria-current='page']):hover { color: var(--texte); } }
-  .actions-haut { display: flex; align-items: center; gap: var(--e-4); }
+  .nav a :global(svg) { flex: none; color: var(--discret); transition: color var(--d-1) var(--ease); }
+  @media (hover: hover) { .nav a:hover { background: var(--s2); color: var(--texte); } }
+  .nav a[aria-current='page'] { background: var(--s2); color: var(--texte); font-weight: 600; box-shadow: inset 0 0 0 1px var(--bord); }
+  .nav a[aria-current='page'] :global(svg) { color: var(--texte); }
+  .compte { margin-top: auto; padding-top: var(--e-3); border-top: 1px solid var(--bord); }
+  .ajouter :global(a) { width: 100%; }
+  .compte :global(.declencheur) { display: flex; width: 100%; border-radius: var(--r-m); }
+  .compte :global(.menu) { display: flex; width: 100%; }
+  .compte :global(.pop) { width: 100%; }
+  .moi-lateral {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: var(--r-m); color: var(--discret); text-align: left;
+    transition: background var(--d-1) var(--ease);
+  }
+  .moi-lateral:hover { background: var(--s2); }
+  .moi-lateral .nom { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--texte); font: 600 14px/1.2 var(--texte-police); }
+  .moi-lateral small { color: var(--discret); font: 400 12px/1.2 var(--texte-police); }
 
-  main { padding: 48px var(--gouttiere) 96px; outline: none; }
+  main { margin-left: var(--barre-laterale); min-width: 0; padding: 40px var(--gouttiere) 120px; outline: none; }
 
-  .haut-mobile, .onglets-bas { display: none; }
+  .haut-mobile, .onglets-bas, .rubriques-bib { display: none; }
 
-  @media (max-width: 640px) {
-    .haut, .nav { display: none; }
+  /* Téléphone et tablette : barre haute, rubriques de la bibliothèque, cinq onglets en bas. */
+  @media (max-width: 999px) {
+    .laterale { display: none; }
     .haut-mobile {
-      display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) var(--gouttiere) 10px;
-      border-bottom: 1px solid var(--filet); margin: 0 var(--gouttiere); padding-left: 0; padding-right: 0;
+      position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between;
+      min-height: var(--barre-haute); padding: env(safe-area-inset-top) var(--gouttiere) 0;
+      background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre); border-bottom: 1px solid var(--bord);
     }
-    main { padding: 20px var(--gouttiere) calc(var(--barre-onglets) + env(safe-area-inset-bottom) + 32px); }
-    /* Onglets du bas : un pied de page imprimé, filet d'encre dessus, onglet courant marqué de rouge. */
+    .haut-mobile .marque { padding: 2px 0; }
+    main { margin-left: 0; padding: 20px var(--gouttiere) calc(var(--barre-onglets) + env(safe-area-inset-bottom) + 40px); }
+    .rubriques-bib {
+      display: flex; gap: 6px; margin: -4px calc(-1 * var(--gouttiere)) 20px; padding: 0 var(--gouttiere); overflow-x: auto; scrollbar-width: none;
+    }
+    .rubriques-bib a {
+      flex: none; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: var(--r-pill);
+      border: 1px solid var(--bord-vif); background: var(--s1); color: var(--doux); font: 550 14px/1 var(--texte-police); text-decoration: none;
+    }
+    .rubriques-bib a[aria-current='page'] { background: var(--lampe); border-color: var(--lampe); color: var(--lampe-sur); }
     .onglets-bas {
       position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom);
-      display: grid; grid-template-columns: repeat(6, 1fr); min-height: var(--barre-onglets);
-      background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre);
-      border-top: 1px solid var(--filet);
+      display: grid; grid-template-columns: repeat(5, 1fr); min-height: var(--barre-onglets);
+      background: var(--fond-verre); backdrop-filter: var(--flou-verre); -webkit-backdrop-filter: var(--flou-verre); border-top: 1px solid var(--bord);
     }
-    @supports not (backdrop-filter: blur(1px)) { .onglets-bas { background: var(--fond); } }
     .onglets-bas a, .onglets-bas button {
-      display: grid; justify-items: center; align-content: center; gap: 3px; min-height: var(--barre-onglets); border: 0; border-top: 2px solid transparent; margin-top: -1px; background: transparent;
-      color: var(--discret); font: 650 10.5px/1.2 var(--texte-police); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; position: relative;
-      transition: color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
+      display: grid; justify-items: center; align-content: center; gap: 4px; min-height: var(--barre-onglets); border: 0; background: transparent;
+      color: var(--discret); font: 500 11px/1.2 var(--texte-police); text-decoration: none; position: relative;
+      transition: color var(--d-1) var(--ease);
     }
-    .onglets-bas [aria-current='page'] { color: var(--lampe); border-top-color: var(--lampe); }
+    .onglets-bas [aria-current='page'] { color: var(--texte); font-weight: 650; }
+    .onglets-bas [aria-current='page']::before {
+      content: ''; position: absolute; top: 6px; left: 50%; width: 52px; height: 30px; translate: -50% 0; border-radius: var(--r-pill);
+      background: var(--s3); z-index: -1;
+    }
+    .onglets-bas a, .onglets-bas button { isolation: isolate; }
+    .onglets-bas :global(svg) { position: relative; top: 1px; }
   }
-  @media (min-width: 641px) and (max-width: 900px) {
-    .haut { gap: 20px; }
-    .nav { gap: 18px; }
-  }
+  @supports not (backdrop-filter: blur(1px)) { .haut-mobile, .onglets-bas { background: var(--fond); } }
 
   .moi { display: grid; gap: 2px; margin: 0 -8px; }
   .moi a, .moi button {
     display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--r-m);
-    background: transparent; color: var(--texte); font: 400 16px/1 var(--texte-police); text-decoration: none; text-align: left;
+    background: transparent; color: var(--texte); font: 500 15px/1 var(--texte-police); text-decoration: none; text-align: left;
   }
   .moi a:hover, .moi button:hover { background: var(--s2); }
   .moi .sortie { color: var(--mal); }
-  .theme-moi { display: grid; gap: 8px; padding: 8px 12px 12px; color: var(--doux); font-size: 14px; font-weight: 600; }
+  .theme-moi { display: grid; gap: 8px; padding: 8px 12px 12px; color: var(--doux); font-size: 13px; font-weight: 550; }
 </style>

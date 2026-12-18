@@ -78,7 +78,7 @@
   .defile { overflow-x: auto; border: 1px solid var(--bord); border-radius: var(--r-l); background: var(--s1); }
   table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
   th:nth-child(1) { width: 32%; } th:nth-child(2) { width: auto; } th.d:nth-child(3) { width: 78px; } th.d:nth-child(4) { width: 92px; } th.d:nth-child(5) { width: 96px; } th:last-child { width: 176px; }
-  th { text-align: left; font: 650 12px/1 var(--texte-police); letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); padding: 10px var(--e-3); border-bottom: 1px solid var(--bord); background: var(--s2); }
+  th { text-align: left; font: 550 13px/1 var(--texte-police); color: var(--doux); padding: 10px var(--e-3); border-bottom: 1px solid var(--bord); background: var(--s2); }
   td { padding: 10px var(--e-3); border-bottom: 1px solid var(--bord); vertical-align: middle; }
   tbody tr:last-child td { border-bottom: 0; }
   tr.reco td { background: var(--lampe-fond); }

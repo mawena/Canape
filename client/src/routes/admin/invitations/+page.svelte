@@ -98,12 +98,13 @@
 {/if}
 
 <style>
-  form { display: grid; gap: var(--espace-3); }
-  .role { display: grid; gap: 6px; font-size: 0.85rem; color: var(--doux); }
-  select { height: 48px; border-radius: 14px; padding: 0 var(--espace-3); background: var(--fond-3); color: inherit; border: 1px solid var(--bordure); font: inherit; }
-  .dernier { display: grid; gap: var(--espace-2); }
-  code { word-break: break-all; }
-  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-3); }
-  .ligne { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-3); }
-  .doux { color: var(--doux); font-size: 0.9rem; }
+  form { display: grid; gap: var(--e-3); }
+  .role { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 550; color: var(--doux); }
+  select { height: 48px; border-radius: var(--r-m); padding: 0 var(--e-3); background: var(--s1); color: var(--texte); border: 1px solid var(--bord-champ); font: inherit; }
+  select:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
+  .dernier { display: grid; gap: var(--e-2); justify-items: start; margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--bord); }
+  code { word-break: break-all; font-family: var(--mono); font-size: 0.8125rem; padding: var(--e-3); background: var(--s2); border-radius: var(--r-m); }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--e-3); }
+  .ligne { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); flex-wrap: wrap; }
+  .doux { color: var(--doux); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 </style>

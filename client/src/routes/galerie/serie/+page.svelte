@@ -163,28 +163,28 @@
   .tete { display: flex; gap: var(--e-6, 32px); align-items: flex-start; }
   .tete img { width: clamp(120px, 22vw, 240px); flex: none; border-radius: var(--r-affiche, 4px); aspect-ratio: 2/3; object-fit: cover; box-shadow: var(--ombre-3); }
   .tete > div { min-width: 0; flex: 1; }
-  h1 { margin: 0; font: 400 clamp(2rem, 5vw, 3.5rem)/1.02 var(--titre); letter-spacing: -0.01em; }
+  h1 { margin: 0; font: 650 clamp(1.75rem, 3.5vw, 2.5rem)/1.08 var(--titre); letter-spacing: -0.03em; }
   .meta { margin: 8px 0; color: var(--doux); }
   .resume { max-width: 75ch; margin: 12px 0 0; line-height: 1.55; }
   .aide-renommer { margin: 0 0 14px; color: var(--doux); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
   .avance { margin: 12px 0 0; color: var(--doux); font-size: 0.875rem; }
   section { display: grid; gap: 10px; }
-  .saison-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--filet); }
-  h2 { margin: 0; font: 400 1.6rem/1.1 var(--titre); }
+  .saison-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--bord); }
+  h2 { margin: 0; font: 600 1.2rem/1.2 var(--titre); letter-spacing: -0.015em; }
   .episodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .episodes li { display: flex; align-items: stretch; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m, 6px); overflow: hidden; transition: border-color var(--d-1) var(--ease), background var(--d-1) var(--ease); }
-  .episodes li:hover, .episodes li:focus-within { border-color: var(--lampe); }
+  .episodes li:hover, .episodes li:focus-within { border-color: var(--bord-champ); background: var(--s2); }
   .episodes a { flex: 1; min-width: 0; display: flex; gap: var(--e-4, 16px); align-items: center; padding: 8px var(--e-4, 16px); text-decoration: none; color: inherit; min-height: 56px; }
-  .episodes a:focus-visible, .outil:focus-visible { outline: 3px solid var(--lampe); outline-offset: -3px; }
+  .episodes a:focus-visible, .outil:focus-visible { outline: 2px solid var(--texte); outline-offset: -2px; }
   .vu .code, .vu .nom { color: var(--doux); }
-  .code { font-variant-numeric: tabular-nums; font-weight: 650; flex: none; min-width: 5.5ch; letter-spacing: 0.02em; }
+  .code { font-variant-numeric: tabular-nums; font-weight: 650; flex: none; min-width: 5.5ch; font-family: var(--mono); font-size: 0.9em; }
   .infos { flex: 1; min-width: 0; display: grid; gap: 6px; }
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .duree { color: var(--doux); font-size: 0.875rem; flex: none; text-align: right; min-width: 4.5ch; font-variant-numeric: tabular-nums; }
   .vu .duree { color: var(--ok, #2f8f5b); font-weight: 600; }
   .outil { width: 52px; flex: none; border: 0; border-left: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--doux); cursor: pointer; display: grid; place-items: center; }
-  .outil:hover { background: var(--lampe-fond); color: var(--texte); }
+  .outil:hover { background: var(--s2); color: var(--texte); }
   .outil[aria-pressed='true'] { color: var(--ok, #2f8f5b); }
   @media (max-width: 640px) {
     .tete { gap: 16px; }

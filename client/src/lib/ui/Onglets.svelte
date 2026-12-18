@@ -62,17 +62,17 @@
 
 <style>
   .onglets {
-    display: flex; gap: var(--e-6); max-width: 100%; overflow-x: auto; scrollbar-width: none;
+    display: flex; gap: var(--e-5); max-width: 100%; overflow-x: auto; scrollbar-width: none;
     border-bottom: 1px solid var(--bord);
   }
   .onglets::-webkit-scrollbar { display: none; }
   a, button {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
-    background: transparent; color: var(--doux); font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+    background: transparent; color: var(--doux); font: 550 14px/1 var(--texte-police); letter-spacing: -0.005em; text-decoration: none; white-space: nowrap;
     transition: border-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
   }
-  .actif { color: var(--texte); border-bottom-color: var(--lampe); }
+  .actif { color: var(--texte); border-bottom-color: var(--texte); }
   @media (hover: hover) { a:not(.actif):hover, button:not(.actif):hover { color: var(--texte); } }
-  .nombre { color: var(--discret); font-size: 12px; letter-spacing: 0; }
+  .nombre { color: var(--discret); font: 500 11.5px/1 var(--mono); padding: 3px 6px; border-radius: var(--r-pill); background: var(--s2); }
   .actif .nombre { color: var(--doux); }
 </style>

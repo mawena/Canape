@@ -162,7 +162,7 @@
           <div class="entete">
             <p class="t-surtitre a-l-affiche">À l’affiche</p>
             <p class="puces">
-              <Badge ton="lampe" icone="calendrier">
+              <Badge ton="neutre" icone="calendrier">
                 {enCours ? 'Séance en cours' : ceSoir.termineeLe === null && !ceSoir.prevueLe ? 'Séance prête' : `${maintenant.getHours() >= 18 ? 'Séance de ce soir' : 'Séance du jour'}${heureSeance ? ` · ${heureSeance}` : ''}`}
               </Badge>
               {#if ceSoir.prevueLe && !ouverte}<span class="compte tn">{formaterDans(ceSoir.prevueLe, maintenant)}</span>{/if}
@@ -231,7 +231,7 @@
       <section class="bloc" aria-labelledby="titre-recents">
         <div class="tete-bloc rubrique">
           <h2 id="titre-recents" class="t-titre2">Ajoutés récemment</h2>
-          <a class="voir-tout" href={liens.galerie}>Voir tous les films</a>
+          <a class="voir-tout" href={liens.galerie}>Voir tous les films <Icone nom="fleche-droite" taille={16} /></a>
         </div>
         <div class="rangee defile">
           {#each recents as f (f.id)}
@@ -255,72 +255,71 @@
 </div>
 
 <style>
-  .accueil { display: grid; gap: var(--e-9); }
-  .accueil > :global(header) { margin-bottom: calc(var(--e-6) * -1); }
+  .accueil { display: grid; gap: var(--e-8); }
+  .accueil > :global(header) { margin-bottom: calc(var(--e-4) * -1); }
 
-  /* « À l'affiche » : une page de programme imprimé. Pas de boîte : un filet d'encre au-dessus, un filet fin dessous,
-     une grande affiche et un grand titre à empattements sur le papier. */
+  /* À l'affiche : une carte nette, affiche à gauche, titre fort, actions groupées. */
   .hero {
-    position: relative; display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 48px; align-items: center;
-    padding: var(--e-7) 0; border-top: 2px solid var(--filet); border-bottom: 1px solid var(--bord);
+    position: relative; display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: var(--e-7); align-items: center;
+    padding: var(--e-6); background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-xl); box-shadow: var(--ombre-2);
   }
-  .a-l-affiche { color: var(--lampe); }
-  .hero .compte { color: var(--lampe); }
   .hero.chargement { align-items: start; }
   .lignes { display: grid; gap: 14px; }
-  
-  .affiche-hero :global(.affiche) { box-shadow: var(--lueur-hero); }
-  .entete { gap: var(--e-3); }
-  .contenu { display: grid; gap: var(--e-3); min-width: 0; justify-items: start; }
-  .puces { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .compte { font-weight: 600; color: var(--lampe); font-size: 16px; }
-  .hero h2 { font: 400 clamp(2.75rem, 6.5vw, 5.5rem) / 0.95 var(--titre); letter-spacing: -0.015em; text-wrap: balance; }
-  .programme-soiree { margin: 0; font-weight: 600; opacity: 0.9; max-width: 52ch; }
-  .resume { color: var(--doux); font-size: 17px; line-height: 1.55; max-width: 58ch; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .qui { display: flex; align-items: center; gap: 14px; color: var(--doux); margin: 6px 0 4px; }
-  .boutons { display: flex; gap: var(--e-3); flex-wrap: wrap; align-items: center; }
-  .aide-hero { color: var(--discret); font-size: 14px; }
-
-  .bloc { display: grid; gap: var(--e-5); }
-  .tete-bloc { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); }
-  .voir-tout { color: var(--lampe); text-decoration: none; font: 650 12.5px/1.3 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase; border-radius: var(--r-s); }
-  @media (hover: hover) { .voir-tout:hover { color: var(--lampe-vive); text-decoration: underline; text-underline-offset: 4px; } }
-  .rangee { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 36px 24px; }
-  .rangee > :global(:nth-child(n + 7)) { display: none; }
-
+  .affiche-hero :global(.affiche) { box-shadow: var(--ombre-3); }
+  .contenu { display: grid; gap: var(--e-4); min-width: 0; justify-items: start; }
   .entete { display: grid; gap: var(--e-2); min-width: 0; justify-items: start; }
-  .reprises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-  .reprise {
-    display: flex; align-items: center; gap: 14px; padding: var(--e-4); min-height: 44px; border-radius: var(--r-l); text-decoration: none; color: var(--texte);
-    background: var(--s1); border: 1px solid var(--bord);
-    transition: border-color var(--d-1) var(--ease);
-  }
-  .reprise:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
-  @media (hover: hover) { .reprise:hover { border-color: var(--texte); } }
-  .reprise .texte { display: grid; gap: 6px; min-width: 0; flex: 1; }
-  .reprise .nom { font: 400 20px/1.15 var(--titre); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .reprise .sous { color: var(--doux); font-size: 14px; }
-  .reprise .jouer { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--lampe); color: var(--lampe-sur); }
-  .alerte { display: flex; align-items: center; gap: 8px; color: var(--alerte); font-size: 14px; }
-  .lien-bouton { background: none; border: 0; padding: 0 4px; color: var(--lampe); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
+  .a-l-affiche { color: var(--doux); }
+  .puces { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .compte { font: 550 14px/1 var(--mono); color: var(--doux); font-variant-numeric: tabular-nums; }
+  .hero h2 { font: 650 clamp(2rem, 4vw, 3rem) / 1.05 var(--titre); letter-spacing: -0.03em; text-wrap: balance; }
+  .programme-soiree { margin: 0; font-weight: 550; color: var(--doux); max-width: 60ch; }
+  .resume { color: var(--doux); font-size: 15.5px; line-height: 1.6; max-width: 64ch; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .qui { display: flex; align-items: center; gap: 12px; color: var(--doux); font-size: 14.5px; }
+  .boutons { display: flex; gap: var(--e-3); flex-wrap: wrap; align-items: center; padding-top: var(--e-1); }
+  .aide-hero { color: var(--discret); font-size: 13.5px; }
 
+  .bloc { display: grid; gap: var(--e-4); }
+  .tete-bloc { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); }
+  .voir-tout {
+    display: inline-flex; align-items: center; gap: 4px; color: var(--doux); text-decoration: none; font: 550 13.5px/1.3 var(--texte-police); border-radius: var(--r-s);
+  }
+  @media (hover: hover) { .voir-tout:hover { color: var(--texte); text-decoration: underline; text-underline-offset: 4px; } }
+  .rangee { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-affiche), 1fr)); gap: var(--e-6) var(--gap-affiches); }
+  .rangee > :global(:nth-child(n + 9)) { display: none; }
+
+  .reprises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .reprise {
+    display: flex; align-items: center; gap: 14px; padding: var(--e-3) var(--e-4) var(--e-3) var(--e-3); min-height: 44px; border-radius: var(--r-l); text-decoration: none; color: var(--texte);
+    background: var(--s1); border: 1px solid var(--bord); box-shadow: var(--ombre-1);
+    transition: border-color var(--d-1) var(--ease), box-shadow var(--d-1) var(--ease);
+  }
+  @media (hover: hover) { .reprise:hover { border-color: var(--bord-vif); box-shadow: var(--ombre-3); } }
+  .reprise .texte { display: grid; gap: 6px; min-width: 0; flex: 1; }
+  .reprise .nom { font: 600 15.5px/1.25 var(--titre); letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .reprise .sous { color: var(--doux); font-size: 13px; }
+  .reprise .jouer { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--lampe); color: var(--lampe-sur); }
+  .alerte { display: flex; align-items: center; gap: 8px; color: var(--alerte); font-size: 14px; }
+  .lien-bouton { background: none; border: 0; padding: 0 4px; color: var(--texte); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
+
+  @media (min-width: 1400px) {
+    .hero { grid-template-columns: 240px 1fr; padding: var(--e-7); gap: var(--e-8); }
+  }
   @media (max-width: 640px) {
-    .accueil { gap: var(--e-8); }
-    .hero { grid-template-columns: 96px 1fr; align-items: start; gap: var(--e-3) var(--e-4); padding: var(--e-5) 0; }
+    .accueil { gap: var(--e-7); }
+    .hero { grid-template-columns: 92px 1fr; align-items: start; gap: var(--e-3) var(--e-4); padding: var(--e-4); border-radius: var(--r-l); }
     .hero.chargement { grid-template-columns: 1fr; }
     .hero .contenu { display: contents; }
     .hero .entete { align-self: center; }
     .hero .resume, .hero .qui, .hero .boutons, .hero .aide-hero { grid-column: 1 / -1; }
     .hero .resume { display: none; }
-    .hero h2 { font-size: 2.25rem; }
-    .accueil > :global(header) :global(h1) { font-size: clamp(2rem, 9vw, 2.5rem); }
-    .reprise { padding: var(--e-3); }
+    .hero h2 { font-size: 1.625rem; }
+    .accueil > :global(header) :global(h1) { font-size: clamp(1.75rem, 8vw, 2.25rem); }
     .rangee.defile {
       display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(var(--gouttiere) * -1); padding: 4px var(--gouttiere) 8px;
       scrollbar-width: none;
     }
     .rangee.defile::-webkit-scrollbar { display: none; }
-    .rangee.defile > :global(*) { flex: none; width: 112px; scroll-snap-align: start; display: block !important; }
+    .rangee.defile > :global(*) { flex: none; width: 124px; scroll-snap-align: start; display: block !important; }
     .boutons :global(.bouton) { flex: 1 1 auto; }
   }
 </style>
