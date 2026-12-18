@@ -2,7 +2,7 @@
   /** Hôte unique du menu au clic droit (à placer une fois dans la mise en page). */
   import { tick } from 'svelte';
   import { ErreurApi } from '$lib/api/client.ts';
-  import { Bouton, Modale, toast } from '$lib/ui/index.ts';
+  import { Bouton, Champ, Modale, toast } from '$lib/ui/index.ts';
   import { supprimerFilm } from './api.ts';
   import DeplacerFilms from './DeplacerFilms.svelte';
   import AjouterPlaylist from './AjouterPlaylist.svelte';
@@ -31,6 +31,16 @@
     });
   });
 
+  let nouveauNom = $state('');
+  let occupe = $state(false);
+  async function renommer(): Promise<void> {
+    const n = nouveauNom.trim(); const r = M.cible?.renommer;
+    if (!r || !n || n === r.nom) return;
+    occupe = true;
+    try { await r.appliquer(n); M.renommage = false; toast.ok(`Renommé en « ${n} ».`); actualiser(); }
+    catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible de renommer.'); }
+    finally { occupe = false; }
+  }
   function actualiser(): void { window.dispatchEvent(new Event(EVENEMENT_CATALOGUE)); }
 
   async function supprimer(): Promise<void> {
@@ -63,12 +73,20 @@
     <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.playlist = true))}>Ajouter à une playlist</button>
     {#if modifiables.length}
       <hr />
+      {#if M.cible.renommer}<button type="button" role="menuitem" tabindex="-1" data-test="menu-renommer" onclick={() => agir(() => { nouveauNom = M.cible!.renommer!.nom; M.renommage = true; })}>Renommer {M.cible.renommer.libelle}…</button>{/if}
       <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.deplacement = true))}>Déplacer vers…</button>
       <button type="button" role="menuitem" tabindex="-1" class="danger" onclick={() => agir(() => (M.suppression = true))}>Supprimer</button>
     {/if}
   </div>
 {/if}
 
+<Modale bind:ouverte={M.renommage} titre={`Renommer ${M.cible?.renommer?.libelle ?? ''}`}>
+  <Champ libelle="Nouveau nom" bind:value={nouveauNom} data-test="menu-nouveau-nom" />
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => { M.renommage = false; }}>Annuler</Bouton>
+    <Bouton onclick={() => void renommer()} disabled={occupe || !nouveauNom.trim() || nouveauNom.trim() === M.cible?.renommer?.nom} data-test="menu-valider-nom">{occupe ? 'Enregistrement…' : 'Enregistrer'}</Bouton>
+  {/snippet}
+</Modale>
 <DeplacerFilms bind:ouverte={M.deplacement} {films} surFait={actualiser} />
 <AjouterPlaylist bind:ouverte={M.playlist} filmIds={ids} libelle={M.cible?.titre ?? ''} />
 <Modale bind:ouverte={M.suppression} titre={`Supprimer « ${M.cible?.titre ?? ''} » ?`}>

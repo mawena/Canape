@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.35.1] - 2026-12-18
+
+### Corrigé
+- Une carte de saga porte le nom de la saga (« Dune »), plus le titre d'un de ses films (« Dune Part Two »).
+
+### Ajouté
+- **Renommer** au clic droit sur une saga ou une série.
+
 ## [1.35.0] - 2026-12-18
 
 ### Ajouté

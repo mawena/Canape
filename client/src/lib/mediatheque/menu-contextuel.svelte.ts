@@ -10,6 +10,8 @@ export interface CibleMenu {
   href?: string;
   /** Lecture directe (titres de musique). */
   lire?: () => void;
+  /** Renommage d'un groupe (saga ou série) : nom actuel et action. */
+  renommer?: { libelle: string; nom: string; appliquer: (nouveau: string) => Promise<void> };
 }
 
 class MenuContextuel {
@@ -20,6 +22,7 @@ class MenuContextuel {
   playlist = $state(false);
   suppression = $state(false);
   deplacement = $state(false);
+  renommage = $state(false);
 
   /** À brancher sur `oncontextmenu` : remplace le menu du navigateur. */
   ouvrir(e: MouseEvent, cible: CibleMenu): void {

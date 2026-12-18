@@ -4,7 +4,7 @@
   import { urlImage } from './api.ts';
   import BoutonEnvie from './BoutonEnvie.svelte';
   import { formaterDuree, teinteTitre } from './formats.ts';
-  import { menuContextuel } from './menu-contextuel.svelte.ts';
+  import { menuContextuel, type CibleMenu } from './menu-contextuel.svelte.ts';
 
   interface Props {
     film: Film;
@@ -18,23 +18,27 @@
     nbFilms?: number;
     /** Série ou saga : tous les films du groupe (pour le menu au clic droit). */
     groupe?: Film[];
+    /** Titre affiché (défaut : celui du film : une saga porte son propre nom). */
+    nom?: string;
+    renommer?: CibleMenu['renommer'];
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe, nom, renommer }: Props = $props();
 
-  const teinte = $derived(teinteTitre(film.titre));
+  const titre = $derived(nom ?? film.titre);
+  const teinte = $derived(teinteTitre(titre));
   const details = $derived((nbFilms ? [`${nbFilms} films`] : nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
   const etat = $derived(film.etat === 'pret' ? 'prêt' : film.etat === 'erreur' ? 'illisible' : 'analyse en cours');
-  const libelle = $derived(`${film.titre}${film.annee ? `, ${film.annee}` : ''}${film.duree ? `, ${formaterDuree(film.duree)}` : ''}, ${etat}`);
+  const libelle = $derived(`${titre}${film.annee ? `, ${film.annee}` : ''}${film.duree ? `, ${formaterDuree(film.duree)}` : ''}, ${etat}`);
   const lueur = $derived(film.couleur ?? '#b3201b');
 </script>
 
 <div class="boite">
-<a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre: film.titre, href })} style:--lueur={lueur}>
+<a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre, href, renommer })} style:--lueur={lueur}>
   <div class="affiche" class:sans={!film.aAffiche} style:--teinte={teinte}>
     {#if film.aAffiche}
       <img src={urlImage(film, 'affiche')} alt="" loading="lazy" />
     {:else}
-      <span class="titre-genere">{film.titre}</span>
+      <span class="titre-genere">{titre}</span>
       {#if film.annee}<span class="annee-generee">{film.annee}</span>{/if}
     {/if}
     <span class="pied"></span>
@@ -46,7 +50,7 @@
       {#if !nbEpisodes && film.etat === 'pret' && film.visibilite !== 'prive'}<span class="puce rose"><Icone nom="utilisateurs" taille={14} />Partagé</span>{/if}
     </span>
   </div>
-  <p class="titre">{film.titre}</p>
+  <p class="titre">{titre}</p>
   <p class="details">{details}{#if !film.modifiable} · {film.proprietairePrenom}{/if}</p>
 </a>
 {#if surEnvie && film.etat === 'pret'}

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { EtatEnvie, Film } from '@canape/partage';
   import CarteAffiche from './CarteAffiche.svelte';
-  import { regrouperSeries, urlSaga, urlSerie, type Saga, type Serie } from './series.ts';
+  import { renommerSaga, renommerSerie } from './renommer.ts';
+  import { nomSaga, regrouperSeries, urlSaga, urlSerie, type Saga, type Serie } from './series.ts';
 
   /** `surEnvie` : avec ce rappel, chaque film prêt porte le cœur « J'ai envie de le voir ». */
   interface Props {
@@ -32,9 +33,9 @@
         </button>
       {/if}
       {#if estSerie(e)}
-        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} groupe={e.episodes} />
+        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} groupe={e.episodes} renommer={{ libelle: 'la série', nom: e.titre, appliquer: (n) => renommerSerie(e.episodes, n) }} />
       {:else if estSaga(e)}
-        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} groupe={e.films} />
+        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} groupe={e.films} nom={nomSaga(e.films)} renommer={{ libelle: 'la saga', nom: nomSaga(e.films), appliquer: (n) => renommerSaga(e.films, nomSaga(e.films), n) }} />
       {:else}
         <CarteAffiche film={e} {surEnvie} />
       {/if}

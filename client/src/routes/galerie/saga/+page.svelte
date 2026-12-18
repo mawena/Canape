@@ -3,9 +3,10 @@
   import { goto } from '$app/navigation';
   import type { Film } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, modifierFilm } from '$lib/mediatheque/api.ts';
+  import { listerFilms } from '$lib/mediatheque/api.ts';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
-  import { baseSaga, urlSaga } from '$lib/mediatheque/series.ts';
+  import { renommerSaga } from '$lib/mediatheque/renommer.ts';
+  import { baseSaga, nomSaga, urlSaga } from '$lib/mediatheque/series.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
   import { Bouton, Champ, Chargement, EtatVide, Modale, toast } from '$lib/ui/index.ts';
 
@@ -14,8 +15,7 @@
   let films = $state<Film[] | null>(null);
   let erreur: string | null = $state(null);
 
-  const prefixe = (t: string): string => t.split(/\s*[:–—-]\s/)[0] ?? t;
-  const nom = $derived(films?.map((f) => prefixe(f.titre)).sort((a, b) => a.length - b.length)[0] ?? '');
+  const nom = $derived(films ? nomSaga(films) : '');
   const peutModifier = $derived(session.utilisateur?.id === proprio);
   let renommage = $state(false);
   let nouveauNom = $state('');
@@ -26,10 +26,7 @@
     if (!n || n === nom || !films) return;
     occupe = true;
     try {
-      const ancien = nom.toLowerCase();
-      for (const f of films) {
-        if (f.titre.toLowerCase().startsWith(ancien)) await modifierFilm(f.id, { titre: n + f.titre.slice(nom.length) });
-      }
+      await renommerSaga(films, nom, n);
       toast.ok(`Saga renommée en « ${n} ».`);
       renommage = false;
       await goto(urlSaga({ base: n, proprietaireId: proprio } as Parameters<typeof urlSaga>[0]), { replaceState: true });
