@@ -1,9 +1,9 @@
 import { QUALITES, type ChoixQualite } from '@canape/partage';
 import { choixValide, tailleValide, type ChoixSousTitres, type TailleSousTitres } from './sous-titres.ts';
 
-/** Qualité mémorisée : `auto`, une qualité connue, ou `null` tant que rien n'a été choisi. */
+/** Qualité mémorisée : `auto`, `originale`, une qualité connue, ou `null` tant que rien n'a été choisi. */
 export function qualiteValide(v: unknown): ChoixQualite | null {
-  if (v === 'auto' || QUALITES.find((q) => q === v)) return v as ChoixQualite;
+  if (v === 'auto' || v === 'originale' || QUALITES.find((q) => q === v)) return v as ChoixQualite;
   return null;
 }
 

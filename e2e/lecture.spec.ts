@@ -1,7 +1,7 @@
 import { test, expect, televerser, FILM_MKV, FILM_WEBM } from './support/fixtures.ts';
 
 test.describe('Lecture sur la fiche', () => {
-  test('« Regarder seul » lit le film (mode direct) ; la préparation est visible pour le propriétaire', async ({ ouvrir, monde }) => {
+  test('le lecteur est sur la fiche dès le chargement et lit le film (mode direct) ; la préparation est visible pour le propriétaire', async ({ ouvrir, monde }) => {
     const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const plan = await (await monde.requeteAdmin.get(`${monde.serveur.url}/api/films/${filmId}/lecture`)).json() as { mode: string; duree: number };
     expect(plan.mode).toBe('direct');
@@ -10,28 +10,27 @@ test.describe('Lecture sur la fiche', () => {
     const { page } = await ouvrir(monde.admin);
     await page.goto(`/galerie/${filmId}`);
     await expect(page.getByRole('heading', { name: 'Préparation' })).toBeVisible();
-    await page.getByRole('button', { name: 'Regarder seul' }).click();
     const video = page.getByTestId('lecteur-seul').locator('video');
     await expect(video).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Regarder seul' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Fermer le lecteur' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Lancer une séance' })).toBeVisible();
     await video.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play(); });
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(1);
-    await page.getByRole('button', { name: 'Fermer le lecteur' }).click();
-    await expect(page.getByTestId('lecteur-seul')).toHaveCount(0);
   });
 
   test('commandes du lecteur : clavier, vitesse, volume, reprise, aide', async ({ ouvrir, monde }) => {
     const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const { page } = await ouvrir(monde.admin);
     await page.goto(`/galerie/${filmId}`);
-    await page.getByRole('button', { name: 'Regarder seul' }).click();
     const lecteur = page.getByTestId('lecteur');
     const video = lecteur.locator('video');
     await expect(video).toBeVisible();
-    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(20);
     await video.evaluate((v: HTMLVideoElement) => { v.muted = true; });
 
-    // Lecture / pause au bouton, avance de 10 s, raccourcis clavier.
-    await lecteur.getByTestId('lecture').click();
+    // Premier lancement par le gros bouton, puis pause au clavier, avance de 10 s, raccourcis clavier.
+    await page.getByTestId('grand-lecture').click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(20);
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
     await lecteur.getByTestId('lecture').press('k');
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
@@ -61,8 +60,9 @@ test.describe('Lecture sur la fiche', () => {
     await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 20; });
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(20);
     await lecteur.getByTestId('lecture').press('k');
-    await page.getByRole('button', { name: 'Fermer le lecteur' }).click();
-    await page.getByRole('button', { name: 'Regarder seul' }).click();
+    await page.reload();
+    await expect(page.getByTestId('lecteur')).toBeVisible();
+    await page.getByTestId('grand-lecture').click();
     await expect.poll(() => page.getByTestId('lecteur').locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThanOrEqual(19);
   });
 
@@ -74,8 +74,29 @@ test.describe('Lecture sur la fiche', () => {
     expect(r.status()).toBeLessThan(300);
     const { page } = await ouvrir(monde.viewer);
     await page.goto(`/galerie/${filmId}`);
-    await expect(page.getByRole('button', { name: 'Regarder seul' })).toBeVisible();
+    await expect(page.getByTestId('lecteur-seul')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Préparation' })).toHaveCount(0);
+  });
+
+  test('rien n\'est téléchargé avant la lecture', async ({ ouvrir, monde }) => {
+    const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
+    const { page } = await ouvrir(monde.admin);
+    const urls: string[] = [];
+    page.on('request', (r) => urls.push(r.url()));
+    const planArrive = page.waitForResponse((r) => r.url().includes(`/api/films/${filmId}/lecture`));
+    await page.goto(`/galerie/${filmId}`);
+    await planArrive;
+    await expect(page.getByTestId('grand-lecture')).toBeVisible();
+    await page.waitForTimeout(1500);
+    const media = () => urls.filter((u) => u.includes(`/media/${filmId}/`));
+    expect(media()).toEqual([]);
+    const video = page.getByTestId('lecteur-seul').locator('video');
+    await expect(video).toHaveAttribute('preload', 'none');
+
+    await video.evaluate((v: HTMLVideoElement) => { v.muted = true; });
+    await page.getByTestId('grand-lecture').click();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(0);
+    expect(media().length).toBeGreaterThan(0);
   });
 });
 
@@ -104,7 +125,6 @@ test.describe('Lecture convertie (HLS)', () => {
       return v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') !== '';
     });
     test.skip(!peut, `${info.project.name} (${browserName}) ne décode pas le H.264 : lecture convertie non testable ici.`);
-    await page.getByRole('button', { name: 'Regarder seul' }).click();
     const video = page.getByTestId('lecteur-seul').locator('video');
     await expect(video).toBeVisible();
     await video.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play(); });

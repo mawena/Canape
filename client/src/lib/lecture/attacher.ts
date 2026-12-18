@@ -4,7 +4,9 @@
 //   chargerPlan(filmId, pisteAudio)  → Promise<PlanDeLecture>
 //       `pisteAudio` négatif = piste par défaut (aucun `?audio=` envoyé).
 //   attacherLecture(video, plan)     → () => void   (détache tout : hls.js, source, pistes de sous-titres)
-// Ajouts : `moteurPour` (choix du moteur, pur), `EVENEMENT_ERREUR_LECTURE`, `reglagesHls`.
+// Ajouts : `moteurPour` (choix du moteur, pur), `EVENEMENT_ERREUR_LECTURE`, `reglagesHls`, et un troisième argument
+// facultatif `{ differe: true }` : avec hls.js, le manifeste (et donc la conversion côté serveur) n'est demandé qu'à
+// la première lecture. En lecture directe ou HLS natif, c'est `preload="none"` posé par l'appelant qui fait attendre.
 //
 // Chaque `<track>` ajouté porte `id = cle` (`p<index>` / `e<id>`), `label = libelle`, `srclang` si la langue est connue,
 // et démarre désactivé (`mode = 'disabled'`) : l'appelant active celui qu'il veut.
@@ -71,13 +73,21 @@ function ajouterPistes(video: HTMLVideoElement, plan: PlanDeLecture): HTMLTrackE
 }
 
 /** Branche `video` sur `plan` et rend la fonction qui détache tout proprement. */
-export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture): () => void {
+export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, options: { differe?: boolean } = {}): () => void {
   let detache = false;
   let hls: { destroy(): void } | null = null;
   const pistes = ajouterPistes(video, plan);
   const moteur = moteurPour(plan, typeof MediaSource !== 'undefined');
+  // Lecture différée : la source hls.js n'est chargée qu'au premier `play` (demandé, ou noté s'il arrive trop tôt).
+  let lancer: (() => void) | null = null;
+  let lectureDemandee = false;
+  const surPremiereLecture = (): void => {
+    lectureDemandee = true;
+    lancer?.();
+  };
 
   if (moteur === 'hlsjs') {
+    if (options.differe) video.addEventListener('play', surPremiereLecture, { once: true });
     void import('hls.js')
       .then(({ default: Hls }) => {
         if (detache) return;
@@ -107,8 +117,21 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture): (
             signaler(video, 'La lecture a rencontré une erreur. Recharge la page pour réessayer.');
           }
         });
-        h.loadSource(plan.url);
+        if (!options.differe) {
+          h.loadSource(plan.url);
+          h.attachMedia(video);
+          return;
+        }
         h.attachMedia(video);
+        lancer = () => {
+          lancer = null;
+          h.loadSource(plan.url);
+        };
+        // `play` arrivé avant hls.js : brancher la source a interrompu cette lecture, on la relance.
+        if (lectureDemandee) {
+          lancer();
+          if (video.paused) void video.play().catch(() => undefined);
+        }
       })
       .catch(() => signaler(video, "Le lecteur n'a pas pu démarrer."));
   } else {
@@ -117,6 +140,8 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture): (
 
   return () => {
     detache = true;
+    lancer = null;
+    video.removeEventListener('play', surPremiereLecture);
     hls?.destroy();
     hls = null;
     for (const p of pistes) p.remove();

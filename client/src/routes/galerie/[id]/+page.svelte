@@ -15,6 +15,7 @@
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import { urlSerie } from '$lib/mediatheque/series.ts';
   import Lecteur from '$lib/lecture/Lecteur.svelte';
+  import { lecteurMusique } from '$lib/musique/lecteur.svelte.ts';
   import Preparation from '$lib/lecture/Preparation.svelte';
 
   const id = $derived(page.params['id'] ?? '');
@@ -25,7 +26,6 @@
   const ce = $derived(clip ? 'ce morceau' : (film as Film | null)?.saison != null ? 'cet épisode' : 'ce film');
   let sectionChoisie: 'film' | 'musique' = $state('film');
   $effect(() => { sectionImposee.valeur = clip ? 'musique' : null; return () => { sectionImposee.valeur = null; }; });
-  let regarderSeul = $state(false);
   let choixPlaylist = $state(false);
   /** Où j'en suis sur ce film (suivi côté serveur) : le lecteur y reprend, sur n'importe quel appareil. */
   let positionServeur = $state(0);
@@ -35,8 +35,8 @@
     positionServeur = 0;
     listerSuivi([cible]).then((l) => { const s = l[0]; if (cible === id && s && !s.termine) positionServeur = s.position; }, () => undefined);
   });
-  function progres(filmId: string, position: number, duree: number, fini: boolean): void {
-    if (!fini && Date.now() - dernierEnvoi < 4000) return;
+  function progres(filmId: string, position: number, duree: number, fini: boolean, immediat = false): void {
+    if (!fini && !immediat && Date.now() - dernierEnvoi < 4000) return;
     dernierEnvoi = Date.now();
     void noterSuivi(filmId, fini ? { position: duree, duree, termine: true } : { position, duree }).catch(() => undefined);
   }
@@ -197,7 +197,19 @@
     <Chargement />
   {:else}
     {@const f = film}
-    <article class="fiche" style:--lueur={f.couleur ?? '#b3201b'}>
+    <!-- Un titre sans image (musique) s'écoute dans la barre de musique ; tout le reste se regarde ici, lecteur en tête. -->
+    {@const sonSeul = f.analyse != null && f.analyse.video == null}
+    {@const ecran = f.etat === 'pret' && !sonSeul}
+    {#if ecran}
+      <section class="ecran" data-test="lecteur-seul" aria-label={`Regarder ${f.titre}`}>
+        <Lecteur
+          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} aLaDemande
+          couverture={f.aFond ? urlImage(f, 'fond') : f.aAffiche ? urlImage(f, 'affiche') : undefined}
+          dureePrevue={f.duree ?? 0} surLecture={() => lecteurMusique.audio?.pause()}
+        />
+      </section>
+    {/if}
+    <article class="fiche" class:avec-ecran={ecran} style:--lueur={f.couleur ?? '#b3201b'}>
       <div class="affiche-bloc">
         <div class="affiche">
           {#if f.aAffiche}<img src={urlImage(f, 'affiche')} alt={`Affiche de ${f.titre}`} />{:else}<span>{f.titre}</span>{/if}
@@ -231,7 +243,12 @@
           {#if f.etat === 'pret'}
             <div class="principales">
               <Bouton href={`/seances/nouvelle?film=${f.id}`} icone="lecture" taille="l">Lancer une séance</Bouton>
-              <Bouton variante="secondaire" taille="l" onclick={() => { regarderSeul = !regarderSeul; }}>{regarderSeul ? 'Fermer le lecteur' : 'Regarder seul'}</Bouton>
+              {#if sonSeul}
+                {@const joue = lecteurMusique.courant?.id === f.id && lecteurMusique.enLecture}
+                <Bouton variante="secondaire" taille="l" icone={joue ? 'pause' : 'lecture'} data-test="ecouter"
+                  onclick={() => { if (lecteurMusique.courant?.id === f.id) lecteurMusique.basculer(); else lecteurMusique.jouer([f], 0); }}
+                >{joue ? 'Pause' : 'Écouter'}</Bouton>
+              {/if}
               <BoutonEnvie filmId={f.id} actif={f.envie} nombre={f.nbEnvies} surChangement={(e) => { if (film) film = { ...film, envie: e.moi, nbEnvies: e.nombre }; }} />
             </div>
           {/if}
@@ -246,10 +263,6 @@
             {/if}
           </div>
         </div>
-
-        {#if regarderSeul && f.etat === 'pret'}
-          <div class="section" data-test="lecteur-seul"><Lecteur filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} /></div>
-        {/if}
 
         <div class="panneaux">
         {#if f.etat === 'pret' && f.modifiable}
@@ -386,6 +399,13 @@
   .affiche { width: min(320px, 70vw); aspect-ratio: 2 / 3; border-radius: var(--r-affiche); overflow: hidden; background: var(--s2); box-shadow: var(--lueur-hero); display: grid; place-items: end start; }
   .affiche img { width: 100%; height: 100%; object-fit: cover; }
   .affiche span { padding: 16px; font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: 1.6rem; }
+  /* Lecteur en tête, sur toute la largeur ; sa hauteur laisse voir le titre du film sous lui. */
+  .ecran { margin: 4px 0 32px; --lecteur-hauteur-max: max(calc(100svh - 190px), 240px); }
+  .fiche.avec-ecran { margin-top: 0; padding-top: 0; border-top: 0; }
+  .fiche.avec-ecran .affiche { width: 240px; }
+  @media (min-width: 760px) { .fiche.avec-ecran { grid-template-columns: 240px minmax(0, 1fr); gap: 48px; } }
+  /* Sur téléphone, l'image du film est déjà dans le lecteur. */
+  @media (max-width: 759px) { .fiche.avec-ecran .affiche-bloc { display: none; } }
   h1 { font-family: var(--titre, 'Instrument Serif', Georgia, serif); font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.02; letter-spacing: -0.015em; margin: 0; font-weight: 400; }
   .sous-titre { color: var(--doux, #c0bacb); margin: 6px 0 14px; }
   .resume { max-width: 62ch; color: var(--texte, #f7f3ee); font-size: 17px; line-height: 1.6; }

@@ -844,17 +844,26 @@ avec les nombres), champ de recherche (titre, année, nom de la personne), puce 
 
 ### 5.4 Fiche d'un film
 
-Page à deux colonnes (ordinateur) : à gauche l'affiche 280 px (lueur dessous) ; à droite : titre (Titre 1), « année ·
-durée · réalisateur » (`--doux`), résumé (≤ 65 caractères par ligne), puces (« Lisible partout », « 2 pistes audio »,
-« Sous-titres : français, anglais »), boutons : **« Lancer une séance »** (primaire), « Regarder seul » (secondaire,
-ouvre la salle sans invité), « Partager » (menu : Pas de partage · Certaines personnes · Tout le monde).
+**Lecteur en tête** (depuis 1.38.0) : dès qu'un film est prêt, le lecteur occupe toute la largeur en haut de la page,
+cadre 16:9, assez haut pour laisser voir le titre dessous (`--lecteur-hauteur-max`). Avant la lecture, il montre le
+fond du film (sinon l'affiche) sur un fond flou tiré de l'image, le gros bouton Lecture, la durée et « Reprise à … » ;
+rien n'est téléchargé ni converti avant le premier appui sur Lecture (`aLaDemande`), et lancer la vidéo met la
+musique en pause. Un titre de musique sans image n'a pas de lecteur : « Écouter » le joue dans la barre de musique.
+**Qualité** (réglages du lecteur, depuis 1.38.0) : toujours visible, en boutons « Auto · <version lue> »,
+« Originale · <hauteur>p », puis les versions allégées de la plus lourde à la plus légère ; une version pas prête
+est grisée et une ligne d'aide dit où elle en est. Auto lit l'originale, sauf réseau faible (la plus légère prête).
+Sous le lecteur, page à deux colonnes (ordinateur) : à gauche l'affiche 240 px (lueur dessous) ; à droite : titre
+(Titre 1), « année · durée · réalisateur » (`--doux`), résumé (≤ 65 caractères par ligne), puces (« Lisible partout »,
+« 2 pistes audio », « Sous-titres : français, anglais »), boutons : **« Lancer une séance »** (primaire), « J'ai envie
+de le voir » (cœur), puis en discret « Ajouter à une playlist », « Voir la série », « Modifier la fiche », « Supprimer ».
 Sections repliables dessous : **Pistes et sous-titres** (liste, langue par défaut), **Détails techniques** (codec,
 conteneur, taille, mode de lecture : direct / son converti / image convertie) avec le vocabulaire expliqué en une
 phrase, **Préparation** (« Préparer ce film pour qu'il se lance plus vite » + progression, file d'attente), **Historique de
 ce film** (dates, avec qui, jusqu'où). Propriétaire et admin : « Modifier la fiche » (titre, année, affiche : choisir
 une image du film ou TMDB), « Supprimer » (modale danger : « Supprimer Les Heures bleues ? Les séances prévues avec ce
 film seront annulées. »).
-Téléphone : affiche 140 px en tête centrée, boutons pleine largeur, sections en accordéon.
+Téléphone : lecteur en tête sur toute la largeur (l'affiche n'est pas répétée dessous), boutons pleine largeur,
+sections en accordéon.
 
 ### 5.5 Séances
 
