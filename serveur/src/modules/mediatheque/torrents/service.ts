@@ -533,6 +533,7 @@ export class Torrents {
     const videos = fichiers.filter((f) => f.choisi && f.video);
     const sousTitres = associerSousTitres(videos, fichiers.filter((f) => f.choisi && f.sousTitres));
     const filmIds = jsonOu<string[]>(l.films, []);
+    let doublons = 0;
     for (const v of videos) {
       const source = dedans(v.chemin);
       const existe = await stat(source).then((s) => s.isFile(), () => false);
@@ -541,9 +542,15 @@ export class Torrents {
         if (filmIds.length) continue;
         throw new Error(`le fichier ${path.posix.basename(v.chemin)} est introuvable`);
       }
-      const filmId = await this.med.creerFilm({
-        proprietaireId: l.proprietaire_id, nomOrigine: path.posix.basename(v.chemin), source, copier, lier: tm, taille: v.taille,
-      });
+      let filmId: string;
+      try {
+        filmId = await this.med.creerFilm({
+          proprietaireId: l.proprietaire_id, nomOrigine: path.posix.basename(v.chemin), source, copier, lier: tm, taille: v.taille,
+        });
+      } catch (err) {
+        if (err instanceof ErreurHttp && err.code === 'doublon') { doublons++; continue; } // déjà dans la galerie : ignoré
+        throw err;
+      }
       filmIds.push(filmId);
       this.db.prepare('UPDATE telechargements SET films = ? WHERE id = ?').run(JSON.stringify(filmIds), id);
       for (const s of sousTitres.get(v.index) ?? []) {
@@ -556,7 +563,7 @@ export class Torrents {
         }
       }
     }
-    if (!filmIds.length) throw new Error('aucune vidéo à ajouter');
+    if (!filmIds.length) throw new Error(doublons ? 'déjà dans ta galerie' : 'aucune vidéo à ajouter');
     this.db.prepare("UPDATE telechargements SET etat = 'termine', films = ?, termine_le = ?, erreur = NULL, en_partage = ? WHERE id = ?")
       .run(JSON.stringify(filmIds), maintenantIso(), tm && partage ? 1 : 0, id);
     if (tm) {

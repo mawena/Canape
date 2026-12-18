@@ -48,6 +48,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     if (estHls(lien)) {
       const { url: liste } = await playlistMedias(lien);
       const nomHls = (decodeURIComponent(new URL(lien).pathname.split('/').filter(Boolean).slice(-2, -1)[0] ?? '') || 'flux') + '.mp4';
+      med.verifierPasDoublon(u.id, nomHls);
       const sortie = path.join(app.config.televersements, `lien-${idBase32(12)}.mp4`);
       void (async () => {
         try {
@@ -68,6 +69,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
       throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce lien ne pointe pas vers un fichier vidéo (extension non reconnue).");
     }
     const taille = Number(rep.headers.get('content-length') ?? 0);
+    try { med.verifierPasDoublon(u.id, nom, taille || undefined); } catch (e) { await rep.body?.cancel(); throw e; }
     if (taille > app.config.televersementMax) { await rep.body?.cancel(); throw new ErreurHttp(413, 'trop_volumineux', 'Ce fichier dépasse la taille maximale autorisée.'); }
     if (u.role !== 'admin' && u.quotaOctets !== null && octetsUtilises(app, u.id) + taille > u.quotaOctets) {
       await rep.body?.cancel(); throw new ErreurHttp(507, 'quota_depasse', 'Ton espace est plein : ce fichier dépasse ton quota.');
