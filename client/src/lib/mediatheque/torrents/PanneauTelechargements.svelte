@@ -12,6 +12,8 @@
   import { AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
   import { raccourcirNom } from '../formats.ts';
 
+  /** `flottant` : feuille de la galerie (tout) ; `encours` / `partages` : une vue de la page Téléchargements. */
+  let { vue = 'flottant' }: { vue?: 'flottant' | 'encours' | 'partages' } = $props();
   const liste = $derived(telechargements.liste);
   let replie = $state(true);
   let aChoisir: Telechargement | null = $state(null);
@@ -45,8 +47,17 @@
   const indetermine = (t: Telechargement) => t.octetsTotal === null || t.etat === 'metadonnees';
 </script>
 
-{#if liste.length}
-  <section class="panneau" class:replie aria-label="Téléchargements" data-test="telechargements">
+{#if vue !== 'flottant'}
+  {@const lignes = vue === 'partages' ? groupes.enPartage : groupes.enCours}
+  {#if lignes.length}
+    <section class="panneau" aria-label={vue === 'partages' ? 'Partagés' : 'Téléchargements'} data-test="telechargements">
+      <ul data-test={vue === 'partages' ? 'telechargements-en-partage' : 'telechargements-en-cours'}>
+        {#each lignes as t (t.id)}{@render ligneTorrent(t)}{/each}
+      </ul>
+    </section>
+  {/if}
+{:else if groupes.enCours.length}
+  <section class="panneau flottant" class:replie aria-label="Téléchargements" data-test="telechargements">
     <button class="entete" type="button" aria-expanded={!replie} aria-controls="liste-telechargements" onclick={() => (replie = !replie)}>
       <span class="poignee" aria-hidden="true"></span>
       <Icone nom="telecharger" taille={18} />
@@ -58,15 +69,13 @@
         {#each groupes.enCours as t (t.id)}{@render ligneTorrent(t)}{/each}
       </ul>
       {#if groupes.enPartage.length}
-        <h3 class="sous-titre" data-test="section-partage">Partagés</h3>
-        <ul data-test="telechargements-en-partage">
-          {#each groupes.enPartage as t (t.id)}{@render ligneTorrent(t)}{/each}
-        </ul>
+        <a class="vers-page" href="/telechargements?vue=partages" data-test="lien-partages">{groupes.enPartage.length} en partage · voir dans Téléchargements</a>
       {/if}
     </div>
     <p class="vh" role="status" aria-live="polite">{telechargements.annonce}</p>
   </section>
 {/if}
+
 
 {#snippet ligneTorrent(t: Telechargement)}
   {@const attente = telechargements.attentePlace(t)}
@@ -165,7 +174,8 @@
   .panneau { background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m); padding: 4px var(--e-4); }
   .entete { display: none; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; }
-  .sous-titre { margin: var(--e-2) 0 0; padding-top: var(--e-3); border-top: 1px solid var(--bord-champ); font: 600 0.875rem/1.2 var(--texte-police); color: var(--doux); }
+  .vers-page { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--bord); color: var(--doux); font-size: 0.875rem; }
+  .vers-page:hover { color: var(--texte); }
   .partage .icone { color: var(--lampe); }
   .prive { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: var(--s2); color: var(--doux);
     font: 600 0.75rem/1 var(--texte-police); cursor: pointer; }
@@ -195,13 +205,13 @@
 
   /* Téléphone : feuille du bas, repliée par défaut (au-dessus de la barre d'onglets). */
   @media (max-width: 640px) {
-    .panneau { position: fixed; left: 8px; right: 8px; bottom: calc(var(--barre-onglets) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+    .panneau.flottant { position: fixed; left: 8px; right: 8px; bottom: calc(var(--barre-onglets) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 30;
       max-height: 62vh; overflow-y: auto; padding-top: 0; box-shadow: var(--ombre-3); background: var(--fond-verre); backdrop-filter: var(--flou-verre); border-radius: var(--r-l); }
-    .entete { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; width: 100%; min-height: 52px; padding: 0; background: none; border: 0; color: var(--texte); text-align: left; cursor: pointer; }
+    .flottant .entete { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; width: 100%; min-height: 52px; padding: 0; background: none; border: 0; color: var(--texte); text-align: left; cursor: pointer; }
     .poignee { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--bord-champ); }
     .titre { flex: 1; }
     .chevron { display: grid; transform: rotate(180deg); transition: transform var(--d-2) var(--ease); }
     .replie .chevron { transform: none; }
-    .replie #liste-telechargements { display: none; }
+    .flottant.replie #liste-telechargements { display: none; }
   }
 </style>

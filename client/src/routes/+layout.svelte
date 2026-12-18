@@ -34,6 +34,7 @@
     { id: 'playlists', libelle: 'Playlists', court: 'Playlists', href: '/playlists', icone: 'playlist' },
     { id: 'recherche', libelle: 'Recherche', court: 'Chercher', href: '/recherche', icone: 'recherche' },
     { id: 'seances', libelle: 'Séances', court: 'Séances', href: '/seances', icone: 'calendrier' },
+    { id: 'telechargements', libelle: 'Téléchargements', court: 'Transferts', href: '/telechargements', icone: 'telecharger' },
     { id: 'historique', libelle: 'Historique', court: 'Historique', href: '/historique', icone: 'historique' },
   ];
 
@@ -125,6 +126,9 @@
 
 <a class="evitement" href="#contenu">Aller au contenu</a>
 
+<!-- Toujours monté : la musique continue quand on change de page, même si le cadre ci-dessous change. -->
+<LecteurMusique visible={connecte && !salle && !libre} />
+
 {#if libre || salle || (enErreur && !connecte && (session.charge || erreurChargement))}
   <!-- Connexion, invitation, lien de séance, pages légales et erreur hors session gèrent leur page ; la salle est plein cadre. -->
   {@render children()}
@@ -163,16 +167,16 @@
     {#each ONGLETS.slice(0, 5) as o (o.id)}
       <a href={o.href} aria-current={section === o.id ? 'page' : undefined}><Icone nom={o.icone} />{o.court}</a>
     {/each}
-    <button type="button" aria-haspopup="dialog" aria-current={section === 'historique' || chemin.startsWith('/compte') || chemin.startsWith('/admin') ? 'page' : undefined} onclick={ouvrirMoi}>
+    <button type="button" aria-haspopup="dialog" aria-current={section === 'historique' || section === 'telechargements' || chemin.startsWith('/compte') || chemin.startsWith('/admin') ? 'page' : undefined} onclick={ouvrirMoi}>
       <Icone nom="utilisateur" />Moi
     </button>
   </nav>
 
-  <LecteurMusique />
   <MenuContextuel />
 
   <Modale bind:ouverte={moiOuvert} titre={session.utilisateur?.prenom ?? 'Moi'}>
     <nav class="moi" aria-label="Mon espace" onclick={() => (moiOuvert = false)} role="presentation">
+      <a href="/telechargements"><Icone nom="telecharger" />Téléchargements</a>
       <a href="/historique"><Icone nom="historique" />Historique</a>
       <a href="/compte"><Icone nom="utilisateur" />Mon compte</a>
       <div class="theme-moi" role="presentation" onclick={(e) => e.stopPropagation()}><span>Apparence</span><SelecteurTheme /></div>
@@ -204,9 +208,9 @@
   @supports not (backdrop-filter: blur(1px)) { .haut { background: var(--fond); } }
   .marque { display: inline-flex; align-items: center; border-radius: var(--r-s); text-decoration: none; }
   /* Rubriques : la page courante est soulignée de rouge, au ras du filet. */
-  .nav { display: flex; gap: 32px; margin-right: auto; }
+  .nav { display: flex; gap: clamp(16px, 1.7vw, 32px); margin-right: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
   .nav a {
-    display: inline-flex; align-items: center; border-bottom: 2px solid transparent; margin-bottom: -1px; padding-top: 2px;
+    display: inline-flex; align-items: center; white-space: nowrap; flex: none; border-bottom: 2px solid transparent; padding-top: 2px;
     color: var(--doux); text-decoration: none; font: 650 12.5px/1 var(--texte-police); letter-spacing: 0.12em; text-transform: uppercase;
     transition: color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
   }

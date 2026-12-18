@@ -4,7 +4,6 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { test as base, expect, creerCompte, requeteConnectee, unique, type Monde } from './support/fixtures.ts';
 import { demarrerServeur } from './support/serveur.ts';
-import { aller } from './support/navigation.ts';
 import { fabriquerSources, semer, type PairLocal, type SourcesTorrents } from './support/torrents.ts';
 
 interface Options { debitMax: string }
@@ -229,16 +228,12 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
   base('pastille Privé, partage avec ratio, arrêt du partage et réponse du tracker', async ({ ouvrir, monde }) => {
     const { page } = await ouvrir(monde.admin);
     const supprimes = await simuler(page, LIGNES());
-    await page.goto('/galerie');
-    await expect(ligne(page)).toHaveCount(3);
-
-    // Pastille Privé (deux lignes privées, aucune sur la publique) avec son aide.
-    await expect(page.getByTestId('pastille-prive')).toHaveCount(2);
+    // En cours : les deux lignes qui arrivent (onglet par défaut de la page Téléchargements).
+    await page.goto('/telechargements');
+    await expect(page.getByTestId('telechargements-en-cours').getByTestId('telechargement')).toHaveCount(2);
+    await expect(page.getByTestId('pastille-prive')).toHaveCount(1);
     const publique = ligne(page).filter({ hasText: 'Pique-nique' });
     await expect(publique.getByTestId('pastille-prive')).toHaveCount(0);
-    const partagee = ligne(page).filter({ hasText: 'Le.Phare' });
-    await partagee.getByTestId('pastille-prive').click();
-    await expect(partagee.getByTestId('aide-prive')).toHaveText(/seuls ses trackers donnent des pairs.*comme le demande ton tracker/);
 
     // Réponse du tracker, et attente des pairs plutôt que « Récupération » quand le tracker a répondu.
     const attente = ligne(page).filter({ hasText: 'Les.Nuits' });
@@ -246,10 +241,13 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     await expect(attente).toContainText('En attente des pairs…');
     await expect(publique.getByTestId('message-tracker')).toHaveCount(0);
 
-    // En partage : section à part, sous les téléchargements en cours.
-    await expect(partagee.getByTestId('detail-partage')).toHaveText('En partage · ratio 1,24 · 480 Ko/s envoyés');
+    // Partagés : onglet à part.
+    await page.getByRole('tab', { name: /Partagés/ }).click();
     await expect(page.getByTestId('telechargements-en-partage').getByTestId('telechargement')).toHaveCount(1);
-    await expect(page.getByTestId('telechargements-en-cours').getByTestId('telechargement')).toHaveCount(2);
+    const partagee = ligne(page).filter({ hasText: 'Le.Phare' });
+    await partagee.getByTestId('pastille-prive').click();
+    await expect(partagee.getByTestId('aide-prive')).toHaveText(/seuls ses trackers donnent des pairs.*comme le demande ton tracker/);
+    await expect(partagee.getByTestId('detail-partage')).toHaveText('En partage · ratio 1,24 · 480 Ko/s envoyés');
 
     // Arrêter de partager : confirmation courte, DELETE, la ligne disparaît, le film reste (bouton « Voir le film » avant l'arrêt).
     await expect(partagee.getByTestId('voir-film')).toBeVisible();
@@ -260,17 +258,7 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     expect(supprimes).toEqual([]);
     await partagee.getByTestId('arreter-partage').click();
     await page.getByTestId('confirmer-arret-partage').click();
-    // Sous WebKit, la galerie peut être rechargée au mauvais moment (mise à jour du service worker) et rester vide une
-    // fois, ou sa navigation échouer : dans ce cas on rouvre la page, où les réponses simulées sont de nouveau en place.
-    await expect.poll(async () => {
-      const n = await ligne(page).count();
-      if (n !== 0) return n;
-      await aller(page, '/galerie');
-      await expect(page).toHaveTitle(/Films/);
-      await expect(page.getByTestId('telechargements-en-cours')).toBeVisible({ timeout: 20_000 });
-      return ligne(page).count();
-    }, { timeout: 60_000 }).toBe(2);
-    await expect(page.getByTestId('section-partage')).toHaveCount(0);
+    await expect(page.getByText('Rien en partage')).toBeVisible({ timeout: 20_000 });
     expect(supprimes).toEqual(['prive-partage']);
   });
 
@@ -279,9 +267,12 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
     const ancienne = ligneSimulee({ id: 'ancien', nom: 'Ancien.Format', etat: 'termine', progression: 1, filmIds: ['f'] }) as Record<string, unknown>;
     for (const k of ['prive', 'enPartage', 'ratio', 'messageTracker', 'moteur']) delete ancienne[k];
     await simuler(page, [ligneSimulee({ id: 'sans-ratio', nom: 'Sans.Ratio', etat: 'termine', progression: 1, enPartage: true, ratio: null, filmIds: ['g'] }), ancienne]);
-    await page.goto('/galerie');
-    await expect(ligne(page)).toHaveCount(2);
+    await page.goto('/telechargements?vue=partages');
+    await expect(ligne(page)).toHaveCount(1);
     await expect(page.getByTestId('detail-partage')).toHaveText('En partage · ratio —');
+    await expect(page.getByTestId('pastille-prive')).toHaveCount(0);
+    await page.goto('/telechargements');
+    await expect(ligne(page)).toHaveCount(1);
     await expect(page.getByTestId('pastille-prive')).toHaveCount(0);
     await expect(page.getByTestId('message-tracker')).toHaveCount(0);
     // Sans `enPartage`, le film fini n'est pas partagé : « Dans ta galerie » et bouton Retirer comme avant.
@@ -299,9 +290,8 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
       await contexte.addInitScript((t) => { try { localStorage.setItem('canape.theme', t); } catch { /* sans stockage */ } }, theme);
       for (const [nom, taille] of [['ordinateur', { width: 1440, height: 900 }], ['telephone', { width: 390, height: 844 }]] as const) {
         await page.setViewportSize(taille);
-        await page.goto('/galerie');
-        await expect(ligne(page)).toHaveCount(3);
-        if (nom === 'telephone') await page.getByRole('button', { name: /téléchargement/ }).click();
+        await page.goto('/telechargements');
+        await expect(ligne(page)).toHaveCount(2);
         await page.getByTestId('pastille-prive').last().click();
         await page.waitForTimeout(400);
         await page.screenshot({ path: path.join(dossier ?? '', `panneau-${nom}-${theme}.png`) });

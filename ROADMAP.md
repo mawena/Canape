@@ -129,4 +129,5 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Musique : onglets Artistes et Albums, classement, renommer artiste/album (1.35.0)
 - [x] Plus de doublons et page de détail redessinée (1.36.0)
 - [x] Page de détail : cartes toujours ouvertes (1.36.1)
+- [x] Page Téléchargements à onglets, musique en continu (1.37.0)
 - [ ] Musique : trouver les étiquettes manquantes en ligne (MusicBrainz) et ranger les fichiers par Artiste/Album

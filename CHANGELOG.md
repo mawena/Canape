@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.37.0] - 2026-12-18
+
+### Ajouté
+- **Page Téléchargements** (menu, et « Moi » sur téléphone) avec trois onglets : En cours, Partagés (torrents en seed, arrêt du partage) et Envois (fichiers envoyés depuis l'appareil).
+
+### Modifié
+- La galerie ne montre plus que les téléchargements en cours, avec un lien vers les partagés ; l'accueil renvoie vers la nouvelle page.
+- Menu du haut : libellés sur une ligne, espacement adapté à la largeur.
+
+### Corrigé
+- La musique continue quand on change de page, même si le cadre de l'application change (elle se met en pause pendant une séance).
+
 ## [1.36.1] - 2026-12-18
 
 ### Modifié
