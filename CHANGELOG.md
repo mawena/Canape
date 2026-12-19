@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.44.2] - 2026-12-19
+
+### Corrigé
+- **Plein écran sans coupure** : Suivant et Précédent restent en plein écran, sans sortir ni rentrer (le plein écran porte sur la page entière, le lecteur le remplit).
+- **Un épisode se regarde sous « Séries »** dans le menu (il restait sous « Films »), sur la page de lecture et sur la fiche de l'épisode.
+
 ## [1.44.1] - 2026-12-19
 
 ### Corrigé

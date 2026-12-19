@@ -3,6 +3,7 @@
   // L'épisode suivant se propose en fin de film et démarre seul ; la position est retenue côté serveur.
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
+  import { sectionImposee } from '$lib/interface/section.svelte.ts';
   import type { Film, Suivi } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
   import Lecteur from '$lib/lecture/Lecteur.svelte';
@@ -37,6 +38,8 @@
   });
 
   const film = $derived(films?.[courant] ?? null);
+  // Un épisode se regarde sous « Séries », pas sous « Films ».
+  $effect(() => { sectionImposee.valeur = film?.saison != null ? 'series' : null; return () => { sectionImposee.valeur = null; }; });
   const prochain = $derived(films?.[courant + 1] ?? null);
   const nommer = (f: Film): string => (f.saison != null ? `${codeEpisode(f)} · ${f.titre}` : f.titre);
 
