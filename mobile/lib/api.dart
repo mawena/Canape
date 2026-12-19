@@ -204,4 +204,13 @@ class Api {
   /// URL absolue d'un média (le plan donne une URL relative).
   String urlMedia(String relative) =>
       relative.startsWith('http') ? relative : url(relative.startsWith('/') ? relative : '/$relative').toString();
+
+  /// Planche d'aperçus de la barre de temps, ou null si elle n'est pas encore prête.
+  Future<Vignettes?> vignettes(String id) async {
+    try {
+      final j = await obtenir('/api/films/$id/vignettes');
+      if (j is Map<String, dynamic> && j['prete'] == true) return Vignettes.depuisJson(j);
+    } catch (_) {}
+    return null;
+  }
 }

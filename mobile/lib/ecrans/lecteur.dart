@@ -28,6 +28,8 @@ class _LecteurEcranState extends State<LecteurEcran> {
   bool _commandes = true;
   List<Segment> _segments = const [];
   Film? _suivant;
+  Film? _precedent;
+  Vignettes? _vignettes;
   int _gen = 0;
   Timer? _minuteur;
   int? _compte; // secondes restantes avant la lecture automatique du suivant
@@ -63,8 +65,16 @@ class _LecteurEcranState extends State<LecteurEcran> {
     widget.api.segments(film.id).then((s) {
       if (mounted && gen == _gen) setState(() => _segments = s);
     });
+    widget.api.vignettes(film.id).then((v) {
+      if (mounted && gen == _gen) setState(() => _vignettes = v);
+    });
     widget.api.films().then((tous) {
-      if (mounted && gen == _gen) setState(() => _suivant = episodeSuivant(film, tous));
+      if (mounted && gen == _gen) {
+        setState(() {
+          _suivant = episodeSuivant(film, tous);
+          _precedent = episodePrecedent(film, tous);
+        });
+      }
     }, onError: (_) {});
     try {
       final plan = await widget.api.lecture(film.id);
@@ -121,8 +131,11 @@ class _LecteurEcranState extends State<LecteurEcran> {
     });
   }
 
-  Future<void> _lireSuivant() async {
-    final n = _suivant;
+  Future<void> _lireSuivant() => _aller(_suivant);
+
+  Future<void> _lirePrecedent() => _aller(_precedent);
+
+  Future<void> _aller(Film? n) async {
     if (n == null || !mounted) return;
     _minuteur?.cancel();
     _minuteur = null;
@@ -134,6 +147,8 @@ class _LecteurEcranState extends State<LecteurEcran> {
       _erreur = null;
       _segments = const [];
       _suivant = null;
+      _precedent = null;
+      _vignettes = null;
       _compte = null;
       _annule = false;
     });
@@ -247,6 +262,13 @@ class _LecteurEcranState extends State<LecteurEcran> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(children: [
+                      if (_precedent != null)
+                        IconButton(
+                          color: Colors.white,
+                          tooltip: 'Épisode précédent',
+                          icon: const Icon(Icons.skip_previous),
+                          onPressed: _lirePrecedent,
+                        ),
                       IconButton(
                         color: Colors.white,
                         iconSize: 32,
@@ -267,12 +289,24 @@ class _LecteurEcranState extends State<LecteurEcran> {
                       ),
                       Text(_fmt(c.value.position), style: const TextStyle(color: Colors.white)),
                       Expanded(
-                        child: VideoProgressIndicator(c, allowScrubbing: true,
+                        child: _BarreApercu(
+                          api: widget.api,
+                          vignettes: _vignettes,
+                          duree: duree,
+                          child: VideoProgressIndicator(c, allowScrubbing: true,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             colors: const VideoProgressColors(
                                 playedColor: Colors.white, bufferedColor: Colors.white38, backgroundColor: Colors.white12)),
+                        ),
                       ),
                       Text(_fmt(c.value.duration), style: const TextStyle(color: Colors.white)),
+                      if (_suivant != null)
+                        IconButton(
+                          color: Colors.white,
+                          tooltip: 'Épisode suivant',
+                          icon: const Icon(Icons.skip_next),
+                          onPressed: _lireSuivant,
+                        ),
                     ]),
                   ),
                 const SizedBox(height: 8),
@@ -304,4 +338,91 @@ class _BoutonLecteur extends StatelessWidget {
         icon: Icon(icone),
         label: Text(libelle, style: const TextStyle(fontWeight: FontWeight.w700)),
       );
+}
+
+/// Affiche l'aperçu de l'image visée pendant un glissement sur la barre de temps.
+class _BarreApercu extends StatefulWidget {
+  const _BarreApercu({required this.api, required this.vignettes, required this.duree, required this.child});
+  final Api api;
+  final Vignettes? vignettes;
+  final double duree;
+  final Widget child;
+
+  @override
+  State<_BarreApercu> createState() => _BarreApercuState();
+}
+
+class _BarreApercuState extends State<_BarreApercu> {
+  double? _fraction;
+
+  void _viser(Offset local, double largeur) {
+    final f = (local.dx / largeur).clamp(0.0, 1.0);
+    setState(() => _fraction = f);
+  }
+
+  void _lacher() {
+    setState(() => _fraction = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.vignettes;
+    return LayoutBuilder(builder: (context, box) {
+      final f = _fraction;
+      return Listener(
+        onPointerDown: (e) => _viser(e.localPosition, box.maxWidth),
+        onPointerMove: (e) => _viser(e.localPosition, box.maxWidth),
+        onPointerUp: (_) => _lacher(),
+        onPointerCancel: (_) => _lacher(),
+        child: Stack(clipBehavior: Clip.none, children: [
+          widget.child,
+          if (v != null && f != null)
+            Positioned(
+              left: (f * box.maxWidth - v.largeur / 2).clamp(0.0, (box.maxWidth - v.largeur).clamp(0.0, double.infinity)),
+              bottom: 40,
+              child: _Apercu(api: widget.api, v: v, t: f * widget.duree),
+            ),
+        ]),
+      );
+    });
+  }
+}
+
+class _Apercu extends StatelessWidget {
+  const _Apercu({required this.api, required this.v, required this.t});
+  final Api api;
+  final Vignettes v;
+  final double t;
+
+  @override
+  Widget build(BuildContext context) {
+    final (col, lig) = v.case_(t);
+    final m = Duration(seconds: t.round());
+    String z(int n) => n.toString().padLeft(2, '0');
+    final texte = m.inHours > 0 ? '${m.inHours}:${z(m.inMinutes % 60)}:${z(m.inSeconds % 60)}' : '${z(m.inMinutes)}:${z(m.inSeconds % 60)}';
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: v.largeur.toDouble(),
+        height: v.hauteur.toDouble(),
+        decoration: BoxDecoration(border: Border.all(color: Colors.white54), color: Colors.black),
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: 0, minHeight: 0,
+            maxWidth: (v.largeur * v.colonnes).toDouble(),
+            maxHeight: (v.hauteur * v.lignes).toDouble(),
+            child: Transform.translate(
+              offset: Offset(-col * v.largeur.toDouble(), -lig * v.hauteur.toDouble()),
+              child: Image.network(api.urlMedia(v.url),
+                  width: (v.largeur * v.colonnes).toDouble(),
+                  height: (v.hauteur * v.lignes).toDouble(),
+                  fit: BoxFit.fill,
+                  headers: api.enTetes),
+            ),
+          ),
+        ),
+      ),
+      Text(texte, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+    ]);
+  }
 }

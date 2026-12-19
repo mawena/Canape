@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.49.0] (2026-12-19)
+
+### Ajouté
+- Appli iPhone : rangée « Pour toi », boutons épisode précédent et suivant dans le lecteur, aperçus de l'image sur la barre de temps.
+
 ## [1.48.0] - 2026-12-19
 
 ### Ajouté
