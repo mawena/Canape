@@ -107,6 +107,10 @@ describe('torrents : de bout en bout avec un pair local', () => {
     });
   });
 
+  async function viderGalerie(u: UtilisateurTest): Promise<void> {
+    for (const f of await films(u)) await supprimer(t.app, `/api/films/${f.id}`, u);
+  }
+
   describe('lien magnet, pause, plantage et annulation', () => {
     before(creerApplication.bind(null, {}));
     after(async () => { await t.fermer(); });
@@ -130,6 +134,7 @@ describe('torrents : de bout en bout avec un pair local', () => {
     });
 
     test('changer le choix des fichiers : au moins une vidéo, indices valides, refusé une fois fini', async () => {
+      await viderGalerie(alice); // le même fichier ne peut pas être ajouté deux fois à la galerie
       const r = await post(t.app, '/api/torrents', { magnet: pair.magnet }, alice);
       assert.equal(r.statusCode, 201, r.body);
       const id = (r.json() as { id: string }).id;
@@ -150,6 +155,7 @@ describe('torrents : de bout en bout avec un pair local', () => {
     });
 
     test('le moteur meurt en plein téléchargement : il est relancé et le téléchargement reprend', async () => {
+      await viderGalerie(alice); // le même fichier ne peut pas être ajouté deux fois à la galerie
       const r = await post(t.app, '/api/torrents', { magnet: pair.magnet }, alice);
       const id = (r.json() as { id: string }).id;
       await attendre(async () => ((await telechargement(t, alice, id))?.octetsRecus ?? 0) > 0 || undefined, 30_000, 50, 'rien reçu');
@@ -162,6 +168,7 @@ describe('torrents : de bout en bout avec un pair local', () => {
     });
 
     test('annulation : données effacées, ligne « annule », puis retirée', async () => {
+      await viderGalerie(alice); // le même fichier ne peut pas être ajouté deux fois à la galerie
       const r = await post(t.app, '/api/torrents', { magnet: pair.magnet }, alice);
       const id = (r.json() as { id: string }).id;
       await attendre(async () => ((await telechargement(t, alice, id))?.octetsRecus ?? 0) > 0 || undefined, 30_000, 50, 'rien reçu');
@@ -171,7 +178,7 @@ describe('torrents : de bout en bout avec un pair local', () => {
       assert.equal(existsSync(dossierTorrent(id)), false);
       assert.equal((await supprimer(t.app, `/api/torrents/${id}`, alice)).statusCode, 204);
       assert.equal(await telechargement(t, alice, id), undefined);
-      assert.equal((await films(alice)).length, 3, 'les films déjà créés restent');
+      assert.equal((await films(alice)).length, 0, 'rien n’a été ajouté à la galerie');
     });
   });
 
