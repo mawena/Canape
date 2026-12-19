@@ -1,1 +1,1 @@
-export const sectionImposee: { valeur: 'musique' | null } = $state({ valeur: null });
+export const sectionImposee: { valeur: 'musique' | 'series' | null } = $state({ valeur: null });

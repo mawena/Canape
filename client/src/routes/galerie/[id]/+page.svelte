@@ -26,7 +26,7 @@
   /** Comment nommer l'élément affiché : un film, un épisode de série ou un morceau. */
   const ce = $derived(clip ? 'ce morceau' : (film as Film | null)?.saison != null ? 'cet épisode' : 'ce film');
   let sectionChoisie: 'film' | 'musique' = $state('film');
-  $effect(() => { sectionImposee.valeur = clip ? 'musique' : null; return () => { sectionImposee.valeur = null; }; });
+  $effect(() => { sectionImposee.valeur = clip ? 'musique' : (film as Film | null)?.saison != null ? 'series' : null; return () => { sectionImposee.valeur = null; }; });
   let choixPlaylist = $state(false);
   /** Où j'en suis sur ce film (suivi côté serveur) : le lecteur y reprend, sur n'importe quel appareil. */
   let positionServeur = $state(0);
