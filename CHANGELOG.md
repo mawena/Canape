@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.48.0] - 2026-12-19
+
+### Ajouté
+- **Sauvegarde** : après la relecture de la copie, le nombre de lignes des tables clés (utilisateurs, films, séances) est comparé à la base en service ; une copie vide ou tronquée fait échouer la sauvegarde.
+- **Surveillance** : la sauvegarde réussie écrit une marque (`/var/lib/canape-sauvegarde/ok`) que Vigie contrôle (alerte au-delà de 30 h).
+
 ## [1.47.0] - 2026-12-19
 
 ### Ajouté

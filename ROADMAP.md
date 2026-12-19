@@ -61,7 +61,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 3 Aperçus sur la barre de temps · 7 Salle : même barre (aperçus compris) · 8 « Pour toi » · 9 Doublons (administration) · 10 Épisodes manquants + « Chercher » · 19 CI · 21 Purge du cache à la demande (1.47.0)
 - [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
 - [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
-- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 18 Vigie/Sonde · 20 Parité iPhone · 22 Test de restauration mensuel
+- [x] 18 Vigie surveille la sauvegarde de Canapé · 22 La sauvegarde compare les lignes des tables clés avec la base en service (1.48.0)
+- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone
 
 ## Phase 32 — Restes à traiter
 

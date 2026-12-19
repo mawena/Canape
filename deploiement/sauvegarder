@@ -33,5 +33,15 @@ zstd -q -d --rm "$tmp/essai/$nom.zst"
 controler "$tmp/essai/$nom"
 tables="$(sqlite3 "$tmp/essai/$nom" "SELECT count(*) FROM sqlite_master WHERE type='table';")"
 
+# Les tables qui comptent doivent avoir à peu près le même nombre de lignes que la base en service (une copie vide ou tronquée = alerte).
+for t in utilisateurs films seances; do
+  vivant="$(sqlite3 "$BASE" "SELECT count(*) FROM $t;" 2>/dev/null || echo 0)"
+  copie="$(sqlite3 "$tmp/essai/$nom" "SELECT count(*) FROM $t;" 2>/dev/null || echo 0)"
+  [ "$copie" -ge $(( vivant - 5 )) ] || { echo "copie incomplète : $t a $copie lignes, la base en service $vivant" >&2; exit 1; }
+done
+
 rc delete --min-age "${JOURS}d" "$DEST"
+# Marque lue par Vigie : date de la dernière sauvegarde réussie.
+MARQUE="${CANAPE_SAUVEGARDE_MARQUE:-/var/lib/canape-sauvegarde/ok}"
+mkdir -p "$(dirname "$MARQUE")" && chmod 755 "$(dirname "$MARQUE")" && date -u +%FT%TZ > "$MARQUE" && chmod 644 "$MARQUE"
 echo "Sauvegarde envoyée et relue : $DEST/$nom.zst ($tables tables, intégrité ok, $JOURS jours gardés)."
