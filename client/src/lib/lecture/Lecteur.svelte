@@ -24,6 +24,8 @@
    */
   import { onDestroy, untrack } from 'svelte';
   import Play from '@lucide/svelte/icons/play';
+  import Shuffle from '@lucide/svelte/icons/shuffle';
+  import Repeat from '@lucide/svelte/icons/repeat';
   import ListVideo from '@lucide/svelte/icons/list-video';
   import SkipBack from '@lucide/svelte/icons/skip-back';
   import SkipForward from '@lucide/svelte/icons/skip-forward';
@@ -50,7 +52,7 @@
   import { aideQualites, appliquerQualite, connexionFaible, connexionReseau, qualiteRetenue, versionsAffichees } from './qualite.ts';
   import { ErreurApi } from '../api/client.ts';
   import { Chargement, EtatVide } from '../ui/index.ts';
-  import { attacherLecture, chargerPlan, chargerSegments, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
+  import { attacherLecture, chargerPlan, prechargerFilm, chargerSegments, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
   import { ecrirePrefs, lirePrefs } from '../seance/prefs.ts';
   import { choisirSousTitres, decrireChoix } from '../seance/sous-titres.ts';
   import { bornerDecalage, decalerPiste, lireDecalage, PAS_DECALAGE, retenirDecalage, texteDecalage } from './decalage.ts';
@@ -65,9 +67,13 @@
     /** `immediat` : à envoyer sans attendre (pause, sortie), sinon l'envoi peut être espacé. */
     surProgres?: (filmId: string, position: number, duree: number, fini: boolean, immediat?: boolean) => void;
     /** Épisode ou film suivant : proposé dans les dernières secondes, lancé 8 s après la fin sauf si on annule. */
-    suivant?: { libelle: string; action: () => void } | null;
+    suivant?: { libelle: string; action: () => void; filmId?: string } | null;
     /** Épisode ou film précédent : bouton dans la barre de commandes. */
     /** File de lecture (épisodes, playlist) : un bouton l'affiche dans le lecteur, même en plein écran, pour choisir. */
+    /** Série du film : le décalage des sous-titres et la fin de l'intro y sont retenus pour tous les épisodes. */
+    serie?: string;
+    /** Modes de la file (aléatoire, boucle) : boutons dans le panneau de la liste. */
+    modes?: { aleatoire: boolean; boucle: boolean; basculerAleatoire: () => void; basculerBoucle: () => void };
     file?: Array<{ id: string; libelle: string; detail?: string; vu?: boolean; action: () => void }>;
     precedent?: { libelle: string; action: () => void } | null;
     aLaDemande?: boolean;
@@ -76,7 +82,7 @@
     surLecture?: () => void;
   }
   let {
-    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, precedent = null, file = [], aLaDemande = false, couverture, dureePrevue = 0, surLecture,
+    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, precedent = null, file = [], serie, modes, aLaDemande = false, couverture, dureePrevue = 0, surLecture,
   }: Props = $props();
 
   const DELAI_SUIVANT = 8;
@@ -103,6 +109,7 @@
   let audioChoisi = $state(-1);
   let sousTitresChoisis = $state('');
   let decalage = $state(0);
+  const cleDecalage = $derived(serie ? `serie:${serie}` : filmId);
   let reprise = $state(0);
   let qualite = $state<ChoixQualite>(lirePrefs().qualite);
   // Plan relu à l'ouverture des réglages, pour l'état des versions allégées (le plan lu reste tel quel : la vidéo ne bouge pas).
@@ -174,7 +181,7 @@
     const v = video;
     if (!v || !plan) return;
     for (const piste of Array.from(v.querySelectorAll('track'))) piste.track.mode = piste.id === sousTitresChoisis ? 'showing' : 'disabled';
-    decalage = lireDecalage(filmId, sousTitresChoisis);
+    decalage = lireDecalage(cleDecalage, sousTitresChoisis);
   });
 
   $effect(() => {
@@ -186,7 +193,7 @@
   function decaler(pas: number | null): void {
     if (!sousTitresChoisis) return;
     decalage = pas === null ? 0 : bornerDecalage(decalage + pas);
-    retenirDecalage(filmId, sousTitresChoisis, decalage);
+    retenirDecalage(cleDecalage, sousTitresChoisis, decalage);
   }
 
   /** Même choix que dans les séances : l'appareil le retient pour les films suivants. */
@@ -233,6 +240,7 @@
   let duree = $state(0);
   // Génériques repérés par les chapitres du fichier : « Passer l'intro » pendant l'opening, « Épisode suivant » pendant l'ending.
   let segments = $state<Segment[]>([]);
+  let finIntro = $state(0);
   $effect(() => {
     const id = filmId;
     segments = [];
@@ -240,10 +248,26 @@
   });
   const segmentCourant = $derived(segments.find((s) => temps >= s.debut && temps < s.fin - 0.5) ?? null);
   const enGenerique = $derived(segmentCourant?.type === 'ending');
-  const passable = $derived(segmentCourant && segmentCourant.type !== 'ending' ? segmentCourant : null);
+  const introRetenue = $derived<Segment | null>(finIntro > 5 && !segments.some((x) => x.type !== 'ending') && temps < finIntro - 0.5 ? { type: 'opening', debut: 0, fin: finIntro } as Segment : null);
+  const passable = $derived(segmentCourant && segmentCourant.type !== 'ending' ? segmentCourant : introRetenue);
   const libellePasser = (s: Segment): string => (s.type === 'resume' ? 'Passer le résumé' : "Passer l'intro");
   function passer(s: Segment): void { if (video) { video.currentTime = s.fin; temps = s.fin; } }
   const proposerSuivant = $derived(!!suivant && duree > 0 && (termine || enGenerique || (temps > 0 && duree - temps <= FENETRE_SUIVANT)));
+  // Épisode suivant : préparé dès les 40 dernières secondes, pour que « Suivant » démarre tout de suite.
+  let prechauffe = '';
+  $effect(() => {
+    const id = suivant?.filmId;
+    if (id && id !== prechauffe && duree > 0 && duree - temps <= 40 && temps > 0) { prechauffe = id; void prechargerFilm(id); }
+  });
+  // Fin de l'intro retenue par série (bouton des réglages) : « Passer l'intro » dès le début des épisodes suivants.
+  const cleIntro = $derived(serie ? `canape.intro.${serie}` : '');
+  $effect(() => { finIntro = cleIntro ? Number(localStorage.getItem(cleIntro) ?? 0) || 0 : 0; });
+  function marquerIntro(): void {
+    if (!cleIntro || !video) return;
+    finIntro = Math.round(video.currentTime);
+    if (finIntro > 0) localStorage.setItem(cleIntro, String(finIntro)); else localStorage.removeItem(cleIntro);
+    retour = { cle: Date.now(), texte: finIntro > 0 ? `Fin de l'intro retenue : ${formaterTemps(finIntro)}` : 'Intro oubliée' };
+  }
   let tampon = $state(0);
   let enLecture = $state(false);
   let attente = $state(false);
@@ -619,11 +643,20 @@
           {#if plan.sousTitresImage?.length}
             <p class="doux">Certains sous-titres sont des images : ils ne peuvent pas s’afficher ici.</p>
           {/if}
+          {#if serie}
+            <button type="button" class="lien" onclick={marquerIntro} data-test="marquer-intro">{finIntro > 0 ? `Intro retenue jusqu'à ${formaterTemps(finIntro)} · la remplacer ici` : "Marquer la fin de l'intro ici (toute la série)"}</button>
+          {/if}
           <button type="button" class="lien" onclick={() => { menu = 'aide'; racine?.focus(); }} data-test="aide"><Keyboard size={16} aria-hidden="true" /> Raccourcis clavier</button>
         </div>
       {:else if menu === 'file'}
         <div class="panneau file" role="dialog" aria-label="Liste de lecture" data-test="panneau-file">
           <h3>À suivre</h3>
+          {#if modes}
+            <div class="modes">
+              <button type="button" class:actif={modes.aleatoire} aria-pressed={modes.aleatoire} onclick={modes.basculerAleatoire} data-test="mode-aleatoire"><Shuffle size={16} /> Aléatoire</button>
+              <button type="button" class:actif={modes.boucle} aria-pressed={modes.boucle} onclick={modes.basculerBoucle} data-test="mode-boucle"><Repeat size={16} /> Boucle</button>
+            </div>
+          {/if}
           <ol>
             {#each file as e (e.id)}
               <li>
@@ -724,6 +757,9 @@
   dd { margin: 0; color: rgba(255, 255, 255, 0.8); }
   .panneau p { margin: 0; }
   .panneau.file { width: min(420px, calc(100% - 2 * var(--espace-3))); gap: var(--espace-2); }
+  .modes { display: flex; gap: var(--espace-2); }
+  .modes button { display: inline-flex; align-items: center; gap: var(--espace-1); min-height: 36px; padding: var(--espace-1) var(--espace-3); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .modes button.actif { background: #fff; color: #111; border-color: #fff; }
   .panneau.file h3 { margin: 0; font-size: 0.95rem; }
   .panneau.file ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .panneau.file li button { display: flex; justify-content: space-between; gap: var(--espace-3); align-items: center; width: 100%; min-height: 44px; padding: var(--espace-2) var(--espace-3); border: 0; border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }

@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.46.0] - 2026-12-19
+
+### Ajouté
+- **Épisode suivant préparé d'avance** : dans les 40 dernières secondes, le plan, la liste HLS et les premiers segments du suivant sont chargés ; « Suivant » démarre tout de suite.
+- **Intro retenue par série** : « Marquer la fin de l'intro ici » dans les réglages ; « Passer l'intro » apparaît ensuite au début de chaque épisode (sans chapitres dans le fichier).
+- **Décalage des sous-titres retenu par série**, plus par épisode.
+- **Aléatoire et boucle** dans la liste de lecture.
+
 ## [1.45.0] - 2026-12-19
 
 ### Ajouté

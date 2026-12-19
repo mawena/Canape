@@ -155,3 +155,29 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, op
     video.load();
   };
 }
+
+/**
+ * Prépare la lecture d'un film à venir (l'épisode suivant) : charge son plan, puis, en HLS, la liste de lecture et les
+ * premiers segments. Le serveur lance ainsi la conversion avant que l'on appuie sur Suivant, et le navigateur garde
+ * les segments en cache. Silencieux : une erreur ne gêne jamais la lecture en cours.
+ */
+export async function prechargerFilm(filmId: string): Promise<void> {
+  try {
+    const plan = await chargerPlan(filmId, -1);
+    if (plan.mode === 'direct') {
+      await fetch(plan.url, { headers: { Range: 'bytes=0-1048575' }, credentials: 'include' }).then((r) => r.arrayBuffer());
+      return;
+    }
+    let url = new URL(plan.url, location.href);
+    for (let i = 0; i < 2; i++) {
+      const texte = await fetch(url, { credentials: 'include' }).then((r) => r.text());
+      const lignes = texte.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+      if (!lignes.length) return;
+      if (texte.includes('#EXT-X-STREAM-INF')) { url = new URL(lignes[0]!, url); continue; }
+      for (const l of lignes.slice(0, 2)) await fetch(new URL(l, url), { credentials: 'include' }).then((r) => r.arrayBuffer());
+      return;
+    }
+  } catch {
+    /* sans importance */
+  }
+}
