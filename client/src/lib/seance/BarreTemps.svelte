@@ -1,14 +1,34 @@
 <script lang="ts">
   // Barre de temps partagée : curseur accessible (role="slider"), couches tampon et lu, glisser au pointeur.
   import { formaterDuree, formaterTemps } from './synchro.ts';
+  import { api } from '$lib/api/client.ts';
+
+  interface Planche { prete: boolean; url?: string; intervalle: number; colonnes: number; largeur: number; hauteur: number }
 
   interface Props {
     temps: number;
     duree: number;
     tampon: number;
     surAller: (s: number) => void;
+    /** Film dont on montre des aperçus au survol (absent = juste le temps). */
+    filmId?: string;
   }
-  let { temps, duree, tampon, surAller }: Props = $props();
+  let { temps, duree, tampon, surAller, filmId }: Props = $props();
+  let planche = $state<Planche | null>(null);
+  let essais = 0;
+  /** Charge la planche au premier survol ; le serveur la fabrique à la demande (202), on réessaie au survol suivant. */
+  function chargerPlanche(): void {
+    if (!filmId || planche?.prete || essais > 12) return;
+    essais++;
+    const id = filmId;
+    api.get<Planche>(`/api/films/${id}/vignettes`).then((p) => { if (id === filmId && p.prete) planche = p; }, () => { essais = 99; });
+  }
+  $effect(() => { filmId; planche = null; essais = 0; });
+  const vignette = $derived.by(() => {
+    if (!planche?.prete || survol === null) return null;
+    const i = Math.floor(survol / planche.intervalle);
+    return { x: -(i % planche.colonnes) * planche.largeur, y: -Math.floor(i / planche.colonnes) * planche.hauteur };
+  });
   let piste: HTMLDivElement | undefined = $state();
   let glisse: number | null = $state(null);
   /** Position survolée (souris), pour l'infobulle du temps. */
@@ -28,7 +48,7 @@
   }
   function deplace(e: PointerEvent): void {
     if (glisse !== null) glisse = depuis(e);
-    if (e.pointerType === 'mouse' && duree > 0) survol = depuis(e);
+    if (e.pointerType === 'mouse' && duree > 0) { survol = depuis(e); chargerPlanche(); }
   }
   function haut(e: PointerEvent): void {
     if (glisse === null) return;
@@ -55,7 +75,12 @@
       <div class="tampon" style:width="{pct(tampon)}%"></div>
       <div class="lu" style:width="{pct(affiche)}%"></div>
       <div class="poignee" style:left="{pct(affiche)}%"></div>
-      {#if survol !== null && glisse === null}<span class="bulle" style:left="{pct(survol)}%" data-test="barre-survol">{formaterTemps(survol)}</span>{/if}
+      {#if survol !== null && glisse === null}
+        <span class="bulle" style:left="clamp(88px, {pct(survol)}%, calc(100% - 88px))" data-test="barre-survol">
+          {#if vignette && planche}<span class="vignette" style:width="{planche.largeur}px" style:height="{planche.hauteur}px" style:background-image="url({planche.url})" style:background-position="{vignette.x}px {vignette.y}px"></span>{/if}
+          {formaterTemps(survol)}
+        </span>
+      {/if}
     </div>
   </div>
   <span class="t">{formaterTemps(duree)}</span>
@@ -70,6 +95,7 @@
   .tampon, .lu { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
   .tampon { background: rgba(255, 255, 255, 0.28); }
   .lu { background: var(--lampe); }
-  .bulle { position: absolute; bottom: 18px; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.8); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .vignette { display: block; margin-bottom: 4px; border-radius: 3px; background-repeat: no-repeat; }
+  .bulle { position: absolute; bottom: 18px; text-align: center; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.8); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
   .poignee { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
 </style>

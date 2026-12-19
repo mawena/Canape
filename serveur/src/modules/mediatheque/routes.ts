@@ -24,6 +24,9 @@ const VUES = new Set<VueFilms>(['miens', 'partages', 'tous']);
 export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
   const pre = { preHandler: app.exigerConnexion };
 
+  app.get('/api/admin/doublons', { preHandler: app.exigerAdmin }, async () => med.listerDoublons());
+  app.post('/api/admin/doublons/retirer', { preHandler: app.exigerAdmin }, async () => ({ retires: await med.retirerDoublons() }));
+
   /** Film visible par l'utilisateur, sinon 404 (pas d'indice d'existence). */
   function visible(req: FastifyRequest, id: string): LigneFilm {
     const l = med.ligne(id);

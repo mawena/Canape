@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Film } from '@canape/partage';
-import { baseSaga, regrouperSeries } from './series.ts';
+import { baseSaga, episodesManquants, regrouperSeries } from './series.ts';
 
 const film = (id: string, titre: string, annee: number | null = null): Film =>
   ({ id, titre, annee, proprietaireId: 1, saison: null, episode: null, categorie: 'film', aAffiche: false }) as Film;
@@ -26,4 +26,10 @@ test('nom d’une saga', async () => {
   assert.equal(racineTitre('Dune Part Two'), 'Dune');
   assert.equal(racineTitre('Dune : Deuxième partie'), 'Dune');
   assert.equal(nomSaga([film('1', 'Dune Part Two'), film('2', 'Dune')]), 'Dune');
+});
+
+test('épisodes manquants : les trous avant le dernier épisode possédé', () => {
+  const ep = (saison: number, episode: number) => ({ saison, episode }) as Film;
+  const m = episodesManquants([ep(1, 1), ep(1, 4), ep(2, 1), ep(2, 2), { saison: null, episode: null } as Film]);
+  assert.deepEqual([...m], [[1, [2, 3]]]);
 });

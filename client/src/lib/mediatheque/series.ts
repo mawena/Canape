@@ -73,3 +73,23 @@ export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie
 
 export const urlSerie = (s: { titre: string; proprietaireId: number }): string =>
   `/galerie/serie?t=${encodeURIComponent(s.titre)}&p=${s.proprietaireId}`;
+
+/** Numéros d'épisodes absents d'une saison (de 1 au plus grand numéro possédé) : `{ 1: [3, 5] }`. */
+export function episodesManquants(episodes: Film[]): Map<number, number[]> {
+  const parSaison = new Map<number, Set<number>>();
+  for (const f of episodes) {
+    if (f.saison == null || f.episode == null) continue;
+    (parSaison.get(f.saison) ?? parSaison.set(f.saison, new Set()).get(f.saison)!).add(f.episode);
+  }
+  const r = new Map<number, number[]>();
+  for (const [saison, ens] of parSaison) {
+    const max = Math.max(...ens);
+    const trous: number[] = [];
+    for (let n = 1; n < max; n++) if (!ens.has(n)) trous.push(n);
+    if (trous.length) r.set(saison, trous);
+  }
+  return r;
+}
+
+export const codeSaisonEpisode = (saison: number, episode: number): string =>
+  `S${String(saison).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;

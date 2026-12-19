@@ -345,7 +345,11 @@ describe('médiathèque : pas de doublons', () => {
     const ligne = t.app.db.prepare("SELECT * FROM films WHERE nom_origine = 'Serie - S01E02 - Deux.mkv'").get() as Record<string, never>;
     t.app.db.prepare("INSERT INTO films (id, proprietaire_id, titre, fichier, nom_origine, taille, etat, ajoute_le, saison, episode, categorie) VALUES ('doublonxxxxx', ?, ?, 'x/original.mkv', ?, ?, 'pret', '2999-01-01', ?, ?, 'film')")
       .run(ligne['proprietaire_id'], ligne['titre'], ligne['nom_origine'], ligne['taille'], ligne['saison'], ligne['episode']);
+    const dbl = m.listerDoublons();
+    assert.equal(dbl.length, 1);
+    assert.equal(dbl[0]!.films.length, 2);
     assert.equal(await m.retirerDoublons(), 1);
+    assert.equal(m.listerDoublons().length, 0);
     assert.equal((t.app.db.prepare("SELECT COUNT(*) n FROM films WHERE nom_origine = 'Serie - S01E02 - Deux.mkv'").get() as { n: number }).n, 1);
   });
 });

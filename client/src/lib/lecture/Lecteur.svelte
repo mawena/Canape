@@ -551,7 +551,7 @@
       {/if}
 
       <div class="commandes" data-test="commandes">
-        <BarreTemps {temps} {duree} {tampon} surAller={(s) => aller(s, false)} />
+        <BarreTemps {temps} {duree} {tampon} {filmId} surAller={(s) => aller(s, false)} />
         <div class="rangee">
           {#if precedent}<button type="button" class="rond" onclick={() => precedent?.action()} aria-label="Précédent : {precedent.libelle}" title="Précédent : {precedent.libelle}" data-test="precedent-lecteur"><SkipBack size={22} /></button>{/if}
           <button type="button" class="rond principal" onclick={lireOuPause} aria-label={enLecture ? 'Pause' : 'Lecture'} title={enLecture ? 'Pause (espace)' : 'Lecture (espace)'} data-test="lecture">
