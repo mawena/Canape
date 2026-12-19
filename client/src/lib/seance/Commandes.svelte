@@ -56,7 +56,7 @@
 </script>
 
 <div class="commandes" data-test="commandes">
-  <BarreTemps temps={salle.temps} duree={salle.duree} tampon={salle.tamponFin} surAller={(s) => salle.aller(s)} />
+  <BarreTemps temps={salle.temps} duree={salle.duree} tampon={salle.tamponFin} filmId={salle.etat?.filmId ?? undefined} surAller={(s) => salle.aller(s)} />
 
   <div class="rangee">
     <div class="groupe">

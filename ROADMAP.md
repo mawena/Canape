@@ -52,6 +52,16 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.41.0 — génériques reconnus (passer l'intro, ending) et bouton « Épisode suivant » (web et iPhone)
 - [x] 1.42.0 — appli iPhone complète : séries, soirées et salle synchronisée, musique en arrière-plan, historique, téléchargements, compte, notifications, administration
 - [x] 1.43.0 — charte Graphite complète (web et iPhone), icône de l'appli iPhone
+- [x] 1.44.0 à 1.46.0 — précédent/suivant, plein écran continu, liste de lecture, épisode suivant préchargé, intro et décalage retenus par série, aléatoire et boucle
+- [x] 1.47.0 — aperçus sur la barre de temps (lecteur et salle), « Pour toi », épisodes manquants, doublons et purge du cache en administration, CI réparée
+
+## Phase 44 — Les 22 idées du 19/12 (en cours)
+
+- [x] 1 Épisode suivant préchargé · 2 Intro retenue par série · 4 Aléatoire et boucle · 6 Décalage des sous-titres par série (1.46.0)
+- [x] 3 Aperçus sur la barre de temps · 7 Salle : même barre (aperçus compris) · 8 « Pour toi » · 9 Doublons (administration) · 10 Épisodes manquants + « Chercher » · 19 CI · 21 Purge du cache à la demande (1.47.0)
+- [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
+- [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
+- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 18 Vigie/Sonde · 20 Parité iPhone · 22 Test de restauration mensuel
 
 ## Phase 32 — Restes à traiter
 
@@ -70,5 +80,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 ## Plus tard (éventuel)
 
-- [ ] Salle : même barre de commandes que le lecteur seul (sans la vitesse : la lecture y est synchronisée)
 - [ ] Appli iPhone : notifications système (APNs), liens universels, sous-titres en salle, discussion audio et vidéo, ajout de fichiers, administration avancée (voir `mobile/README.md`)

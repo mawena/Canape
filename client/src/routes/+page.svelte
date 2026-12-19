@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { phraseProgramme, programmeTrie, type EtatEnvie, type Film, type FilmAVoir, type ListeSeances, type ProgressionFilm, type ReponseLienSeance, type Seance } from '@canape/partage';
+  import { phraseProgramme, programmeTrie, type EtatEnvie, type Film, type FilmAVoir, type ListeSeances, type ProgressionFilm, type Suivi, type ReponseLienSeance, type Seance } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
   import {
     AfficheFilm, BarreProgression, Bouton, Badge, EnTetePage, EtatVide, Icone, MiniAffiche, PileAvatars, Squelette, toast,
@@ -11,6 +11,8 @@
   import AVoirEnsemble from '$lib/interface/AVoirEnsemble.svelte';
   import { appliquerEtat } from '$lib/interface/envies.ts';
   import { listerEnvies, marquerEnvie } from '$lib/mediatheque/api.ts';
+  import { pourToi } from '$lib/interface/recommandations.ts';
+  import { listerSuivi } from '$lib/mediatheque/api.ts';
   import LancementRapide from '$lib/interface/LancementRapide.svelte';
   import Telechargements from '$lib/interface/Telechargements.svelte';
   import Installer from '$lib/interface/Installer.svelte';
@@ -22,6 +24,7 @@
   let reprises: ProgressionFilm[] = $state([]);
   let films: Film[] = $state([]);
   let envies: FilmAVoir[] = $state([]);
+  let suivis: Suivi[] = $state([]);
   let erreurs = $state({ seances: false, reprises: false, films: false });
   let charge = $state(false);
   let maintenant = $state(new Date());
@@ -40,6 +43,7 @@
     // Les envies sont un plus : si elles ne se chargent pas, le reste de l'accueil reste là.
     envies = e.status === 'fulfilled' && Array.isArray(e.value) ? e.value : [];
     charge = true;
+    listerSuivi([]).then((l) => { suivis = Array.isArray(l) ? l : []; }, () => undefined);
   }
 
   function surEnvie(etat: EtatEnvie): void {
@@ -88,6 +92,7 @@
         ]
       : [],
   );
+  const recommandes = $derived(pourToi(films, suivis));
   const pretsALancer = $derived(filmsPourLancer(films, aReprendre));
   const enCours = $derived(ceSoir !== null && ceSoir.presents > 0);
 
@@ -225,6 +230,17 @@
 
     <!-- 4. Lancer une séance (quand une séance est déjà là, plus bas) -->
     {#if ceSoir}<LancementRapide films={pretsALancer} titre="Lancer une autre séance" />{/if}
+
+    {#if recommandes.length > 0}
+      <section class="bloc" aria-labelledby="titre-pour-toi" data-test="pour-toi">
+        <div class="tete-bloc rubrique"><h2 id="titre-pour-toi" class="t-titre2">Pour toi</h2></div>
+        <div class="rangee defile">
+          {#each recommandes as f (f.id)}
+            <AfficheFilm film={f} href={liens.film(f.id)} sousTitre={f.genres.slice(0, 2).join(' · ')} />
+          {/each}
+        </div>
+      </section>
+    {/if}
 
     <!-- 5. Ajoutés récemment -->
     {#if recents.length > 0}

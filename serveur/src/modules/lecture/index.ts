@@ -20,6 +20,7 @@ import { choisirPiste, decider } from './plan.ts';
 import { dimensionsCible } from './commandes.ts';
 import { extraireSousTitres } from './sous-titres.ts';
 import { lireSegments } from './segments.ts';
+import { geometrie, Vignettes } from './vignettes.ts';
 
 export interface ServiceLecture {
   conversions: GestionnaireConversions;
@@ -124,6 +125,21 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   const sessionMedia = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!app.utilisateurOptionnel(req, reply)) throw introuvable();
   };
+
+  // --- Aperçus de la barre de temps ---------------------------------------------------------------------------------
+  const vignettes = new Vignettes(config.cache);
+  app.get<{ Params: { id: string } }>('/api/films/:id/vignettes', { preHandler: app.exigerConnexion }, async (req, reply) => {
+    const film = filmVisible(app, req, req.params.id);
+    const duree = film.analyse?.duree ?? 0;
+    if (film.etat !== 'pret' || !film.analyse?.video || !(duree > 0)) throw introuvable();
+    if (!vignettes.prete(film.id)) { vignettes.demander(film.id, film.cheminAbsolu, duree); return reply.code(202).send({ prete: false }); }
+    return { prete: true, url: `/media/${film.id}/vignettes.jpg`, ...geometrie(duree) };
+  });
+  app.get<{ Params: { id: string } }>('/media/:id/vignettes.jpg', { preHandler: sessionMedia }, async (req, reply) => {
+    const film = filmVisible(app, req, req.params.id);
+    if (!vignettes.prete(film.id)) throw introuvable();
+    return servirFichier(req, reply, vignettes.fichier(film.id), { type: 'image/jpeg', cache: 'private, max-age=86400' });
+  });
 
   // --- Génériques (chapitres du fichier) : lus une fois par film, gardés en mémoire ---------------------------------
   const segmentsGardes = new Map<string, Promise<Segment[]>>();
@@ -340,6 +356,13 @@ const modulelecture: FastifyPluginAsync = async (app) => {
       charge: { cpu1min: Math.round(loadavg()[0]! * 100) / 100, coeurs: availableParallelism() },
       cache: { octets: cacheMesure.octets, max: config.cacheMax },
     };
+  });
+
+  app.post('/api/admin/lecture/purger', { preHandler: app.exigerAdmin }, async () => {
+    const avant = await tailleDossier(config.cache);
+    const apres = await purger(config.cache, Math.floor(config.cacheMax * 0.5), conversions.dossiersUtilises());
+    cacheMesure = { t: 0, octets: 0 };
+    return { liberes: Math.max(0, avant - apres), octets: apres };
   });
 
   // --- Cycle de vie ------------------------------------------------------------------------------------------------

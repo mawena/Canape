@@ -7,7 +7,7 @@
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import { formaterDuree } from '$lib/mediatheque/formats.ts';
   import { fractionVue, indexerSuivi, ouReprendre, urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
-  import { codeEpisode, parSaisonEpisode } from '$lib/mediatheque/series.ts';
+  import { codeEpisode, codeSaisonEpisode, episodesManquants, parSaisonEpisode } from '$lib/mediatheque/series.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
   import { BarreProgression, Bouton, Champ, Chargement, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
   import { urlSerie } from '$lib/mediatheque/series.ts';
@@ -62,6 +62,7 @@
     for (const f of episodes ?? []) m.set(f.saison ?? 0, [...(m.get(f.saison ?? 0) ?? []), f]);
     return [...m];
   });
+  const manquants = $derived(episodesManquants(episodes ?? []));
   const ids = $derived((episodes ?? []).map((f) => f.id));
   const reprise = $derived(episodes ? ouReprendre(episodes, suivi) : null);
   const episodeReprise = $derived(reprise && episodes ? episodes[reprise.index] ?? null : null);
@@ -139,6 +140,14 @@
             </li>
           {/each}
         </ul>
+        {#if manquants.get(n)?.length}
+          <ul class="manquants" aria-label="Épisodes manquants de la saison {n}">
+            {#each manquants.get(n)! as e (e)}
+              <li><span class="code">{codeSaisonEpisode(n, e)}</span><span class="nom">Manquant</span>
+                <a class="chercher" href="/recherche?q={encodeURIComponent(`${titre} ${codeSaisonEpisode(n, e)}`)}" data-test="chercher-manquant">Chercher</a></li>
+            {/each}
+          </ul>
+        {/if}
       </section>
     {/each}
   {/if}
@@ -177,6 +186,10 @@
   .episodes li:hover, .episodes li:focus-within { border-color: var(--bord-champ); background: var(--s2); }
   .episodes a { flex: 1; min-width: 0; display: flex; gap: var(--e-4, 16px); align-items: center; padding: 8px var(--e-4, 16px); text-decoration: none; color: inherit; min-height: 56px; }
   .episodes a:focus-visible, .outil:focus-visible { outline: 2px solid var(--texte); outline-offset: -2px; }
+  .manquants { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .manquants li { display: flex; align-items: center; gap: var(--e-4, 16px); padding: 6px var(--e-4, 16px); min-height: 44px; border: 1px dashed var(--bord); border-radius: var(--r-m, 6px); color: var(--doux); }
+  .manquants .nom { flex: 1; }
+  .chercher { color: var(--texte); font-size: 0.875rem; min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; }
   .vu .code, .vu .nom { color: var(--doux); }
   .code { font-variant-numeric: tabular-nums; font-weight: 650; flex: none; min-width: 5.5ch; font-family: var(--mono); font-size: 0.9em; }
   .infos { flex: 1; min-width: 0; display: grid; gap: 6px; }

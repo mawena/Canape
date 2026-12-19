@@ -152,6 +152,28 @@ export class Mediatheque implements ServiceMediatheque {
     }
   }
 
+  /** Groupes de fiches en double (même fichier, ou même épisode d'une série) pour l'administration. */
+  listerDoublons(): Array<{ proprietaireId: number; prenom: string; motif: string; films: Array<{ id: string; titre: string; taille: number; etat: string; ajouteLe: string; vus: number }> }> {
+    type L = { id: string; p: number; prenom: string; titre: string; nom: string; taille: number; etat: string; ajoute: string; saison: number | null; episode: number | null; vus: number };
+    const lignes = this.db.prepare(
+      `SELECT f.id, f.proprietaire_id AS p, u.prenom, f.titre, f.nom_origine AS nom, f.taille, f.etat, f.ajoute_le AS ajoute, f.saison, f.episode,
+              (SELECT COUNT(*) FROM progression WHERE film_id = f.id) AS vus
+       FROM films f JOIN utilisateurs u ON u.id = f.proprietaire_id WHERE f.categorie = 'film' ORDER BY f.ajoute_le`,
+    ).all() as L[];
+    const groupes = new Map<string, { l: L[]; motif: string }>();
+    for (const l of lignes) {
+      const cle = l.saison != null && l.episode != null
+        ? `${l.p}|ep|${l.titre.trim().toLowerCase()}|${l.saison}|${l.episode}`
+        : `${l.p}|fichier|${l.nom.toLowerCase()}|${l.taille}`;
+      const g = groupes.get(cle) ?? { l: [], motif: l.saison != null && l.episode != null ? 'Même épisode' : 'Même fichier' };
+      g.l.push(l); groupes.set(cle, g);
+    }
+    return [...groupes.values()].filter((g) => g.l.length > 1).map((g) => ({
+      proprietaireId: g.l[0]!.p, prenom: g.l[0]!.prenom, motif: g.motif,
+      films: g.l.map((l) => ({ id: l.id, titre: l.saison != null ? `${l.titre} S${String(l.saison).padStart(2, '0')}E${String(l.episode).padStart(2, '0')}` : l.titre, taille: l.taille, etat: l.etat, ajouteLe: l.ajoute, vus: l.vus })),
+    }));
+  }
+
   /** Supprime les fiches en double (même propriétaire, même nom et même taille) : garde celle qui a le plus d'historique de lecture, sinon la plus ancienne. */
   async retirerDoublons(): Promise<number> {
     const groupes = this.db.prepare(
