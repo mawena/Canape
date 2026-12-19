@@ -10,7 +10,7 @@
   import { listerFilms, listerSuivi, noterSuivi } from '$lib/mediatheque/api.ts';
   import { formaterDuree } from '$lib/mediatheque/formats.ts';
   import { fractionVue, indexerSuivi, lireFilmsRegarder, urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
-  import { codeEpisode } from '$lib/mediatheque/series.ts';
+  import { cleSerie, codeEpisode } from '$lib/mediatheque/series.ts';
   import { BarreProgression, Chargement, EtatVide, Icone, MiniAffiche } from '$lib/ui/index.ts';
 
   const demande = lireFilmsRegarder(page.url.searchParams);
@@ -40,7 +40,28 @@
   const film = $derived(films?.[courant] ?? null);
   // Un épisode se regarde sous « Séries », pas sous « Films ».
   $effect(() => { sectionImposee.valeur = film?.saison != null ? 'series' : null; return () => { sectionImposee.valeur = null; }; });
-  const prochain = $derived(films?.[courant + 1] ?? null);
+  let aleatoire = $state(false);
+  let boucle = $state(false);
+  /** Aléatoire : un film pas encore vu tiré au hasard (puis n'importe lequel) ; boucle : de la fin on revient au début. */
+  let tire = $state<number | null>(null);
+  $effect(() => { void courant; void aleatoire; tire = null; });
+  function indexSuivant(): number {
+    const n = films?.length ?? 0;
+    if (n < 2) return -1;
+    if (aleatoire) {
+      if (tire === null) {
+        const autres = (films ?? []).map((f, i) => i).filter((i) => i !== courant);
+        const neufs = autres.filter((i) => !suivi.get(films![i]!.id)?.termine);
+        const pool = neufs.length ? neufs : autres;
+        tire = pool[Math.floor(Math.random() * pool.length)] ?? -1;
+      }
+      return tire;
+    }
+    if (courant + 1 < n) return courant + 1;
+    return boucle ? 0 : -1;
+  }
+  const iSuivant = $derived(indexSuivant());
+  const prochain = $derived(iSuivant >= 0 ? (films?.[iSuivant] ?? null) : null);
   const nommer = (f: Film): string => (f.saison != null ? `${codeEpisode(f)} · ${f.titre}` : f.titre);
 
   function aller(i: number): void {
@@ -80,12 +101,14 @@
             filmId={film.id} titre={film.titre} position={depart} surProgres={progres}
             file={films.map((f, i) => ({ id: f.id, libelle: nommer(f), detail: formaterDuree(f.duree), vu: suivi.get(f.id)?.termine, action: () => aller(i) }))}
             precedent={courant > 0 ? { libelle: nommer(films[courant - 1]), action: () => aller(courant - 1) } : null}
-            suivant={prochain ? { libelle: nommer(prochain), action: () => aller(courant + 1) } : null}
+            suivant={prochain ? { libelle: nommer(prochain), action: () => aller(iSuivant), filmId: prochain.id } : null}
+            serie={film.saison != null ? cleSerie(film) : undefined}
+            modes={{ aleatoire, boucle, basculerAleatoire: () => { aleatoire = !aleatoire; }, basculerBoucle: () => { boucle = !boucle; } }}
           />
         {/key}
         <div class="navigation">
           <button type="button" onclick={() => aller(courant - 1)} disabled={courant === 0} data-test="precedent"><Icone nom="fleche-gauche" taille={18} /> Précédent</button>
-          <button type="button" onclick={() => aller(courant + 1)} disabled={!prochain} data-test="suivant-bouton">Suivant <Icone nom="fleche-droite" taille={18} /></button>
+          <button type="button" onclick={() => aller(iSuivant)} disabled={!prochain} data-test="suivant-bouton">Suivant <Icone nom="fleche-droite" taille={18} /></button>
         </div>
       </section>
       <aside class="file" aria-label="File de lecture">

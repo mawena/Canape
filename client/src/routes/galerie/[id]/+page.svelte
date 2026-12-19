@@ -42,7 +42,7 @@
     void noterSuivi(filmId, fini ? { position: duree, duree, termine: true } : { position, duree }).catch(() => undefined);
   }
   /** Épisode suivant de la série (même saison ou suivante), proposé à la fin comme sur Netflix. */
-  let suivant = $state<{ libelle: string; action: () => void } | null>(null);
+  let suivant = $state<{ libelle: string; action: () => void; filmId?: string } | null>(null);
   let file = $state<Array<{ id: string; libelle: string; action: () => void }>>([]);
   let precedent = $state<{ libelle: string; action: () => void } | null>(null);
   $effect(() => {
@@ -61,7 +61,7 @@
       file = eps.map((x, k) => ({ id: x.id, libelle: `Saison ${x.saison}, épisode ${x.episode}`, action: () => void goto(urlRegarder(eps.map((y) => y.id), k)) }));
       const p = i > 0 ? eps[i - 1] : undefined;
       if (p) precedent = { libelle: `Saison ${p.saison}, épisode ${p.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i - 1)) };
-      if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i + 1)) };
+      if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, filmId: n.id, action: () => void goto(urlRegarder(eps.map((x) => x.id), i + 1)) };
     }, () => undefined);
     return () => { annule = true; };
   });
@@ -228,7 +228,7 @@
     {#if ecran}
       <section class="ecran" data-test="lecteur-seul" aria-label={`Regarder ${f.titre}`}>
         <Lecteur
-          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} {suivant} {precedent} {file} aLaDemande
+          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} {suivant} {precedent} {file} serie={f.saison != null ? cleSerie(f) : undefined} aLaDemande
           couverture={f.aFond ? urlImage(f, 'fond') : f.aAffiche ? urlImage(f, 'affiche') : undefined}
           dureePrevue={f.duree ?? 0} surLecture={() => lecteurMusique.audio?.pause()}
         />
