@@ -78,6 +78,7 @@
         {#key film.id}
           <Lecteur
             filmId={film.id} titre={film.titre} position={depart} surProgres={progres}
+            file={films.map((f, i) => ({ id: f.id, libelle: nommer(f), detail: formaterDuree(f.duree), vu: suivi.get(f.id)?.termine, action: () => aller(i) }))}
             precedent={courant > 0 ? { libelle: nommer(films[courant - 1]), action: () => aller(courant - 1) } : null}
             suivant={prochain ? { libelle: nommer(prochain), action: () => aller(courant + 1) } : null}
           />

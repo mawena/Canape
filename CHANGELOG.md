@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.45.0] - 2026-12-19
+
+### Ajouté
+- **Liste de lecture dans le lecteur** : un bouton ouvre la liste des épisodes ou des films de la file, visible aussi en plein écran, pour en choisir un sans quitter le lecteur.
+
 ## [1.44.2] - 2026-12-19
 
 ### Corrigé

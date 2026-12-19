@@ -24,6 +24,7 @@
    */
   import { onDestroy, untrack } from 'svelte';
   import Play from '@lucide/svelte/icons/play';
+  import ListVideo from '@lucide/svelte/icons/list-video';
   import SkipBack from '@lucide/svelte/icons/skip-back';
   import SkipForward from '@lucide/svelte/icons/skip-forward';
   import Pause from '@lucide/svelte/icons/pause';
@@ -66,6 +67,8 @@
     /** Épisode ou film suivant : proposé dans les dernières secondes, lancé 8 s après la fin sauf si on annule. */
     suivant?: { libelle: string; action: () => void } | null;
     /** Épisode ou film précédent : bouton dans la barre de commandes. */
+    /** File de lecture (épisodes, playlist) : un bouton l'affiche dans le lecteur, même en plein écran, pour choisir. */
+    file?: Array<{ id: string; libelle: string; detail?: string; vu?: boolean; action: () => void }>;
     precedent?: { libelle: string; action: () => void } | null;
     aLaDemande?: boolean;
     couverture?: string;
@@ -73,7 +76,7 @@
     surLecture?: () => void;
   }
   let {
-    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, precedent = null, aLaDemande = false, couverture, dureePrevue = 0, surLecture,
+    filmId, pisteAudio = -1, position = 0, titre = '', surFin, surProgres, suivant = null, precedent = null, file = [], aLaDemande = false, couverture, dureePrevue = 0, surLecture,
   }: Props = $props();
 
   const DELAI_SUIVANT = 8;
@@ -247,7 +250,7 @@
   let volume = $state(reglages.volume);
   let coupe = $state(reglages.coupe);
   let vitesse = $state(reglages.vitesse);
-  let menu = $state<'reglages' | 'aide' | null>(null);
+  let menu = $state<'reglages' | 'aide' | 'file' | null>(null);
   let actif = $state(true);
   /** Le plein écran porte sur la page entière (pas sur le lecteur) : changer d'épisode recrée le lecteur sans jamais en sortir. */
   let pleinEcran = $state(typeof document !== 'undefined' && document.fullscreenElement === document.documentElement);
@@ -541,6 +544,9 @@
           </span>
           <span class="duree" aria-hidden="true">{formaterTemps(temps)} / {formaterTemps(duree > 0 ? duree : dureePrevue)}</span>
           <span class="espace"></span>
+          {#if file.length > 1}
+            <button type="button" class="rond" class:actif={menu === 'file'} onclick={() => { menu = menu === 'file' ? null : 'file'; }} aria-label="Liste de lecture" aria-expanded={menu === 'file'} title="Liste de lecture" data-test="file-lecteur"><ListVideo size={22} /></button>
+          {/if}
           {#if vitesse !== 1}<button type="button" class="texte" onclick={() => reglerVitesse(1)} title="Revenir à la vitesse normale" data-test="vitesse-active">{texteVitesse(vitesse)}</button>{/if}
           {#if plan.sousTitres.length > 0}
             <button type="button" class="rond" class:actif={!!sousTitresChoisis} onclick={suivantSousTitres} aria-label="Sous-titres" aria-pressed={!!sousTitresChoisis} title="Sous-titres (C)" data-test="sous-titres"><Captions size={22} /></button>
@@ -614,6 +620,20 @@
             <p class="doux">Certains sous-titres sont des images : ils ne peuvent pas s’afficher ici.</p>
           {/if}
           <button type="button" class="lien" onclick={() => { menu = 'aide'; racine?.focus(); }} data-test="aide"><Keyboard size={16} aria-hidden="true" /> Raccourcis clavier</button>
+        </div>
+      {:else if menu === 'file'}
+        <div class="panneau file" role="dialog" aria-label="Liste de lecture" data-test="panneau-file">
+          <h3>À suivre</h3>
+          <ol>
+            {#each file as e (e.id)}
+              <li>
+                <button type="button" class:courant={e.id === filmId} aria-current={e.id === filmId ? 'true' : undefined} onclick={() => { menu = null; if (e.id !== filmId) e.action(); }} data-test="file-lecteur-element">
+                  <span class="nom">{e.libelle}</span>
+                  <small>{e.id === filmId ? 'En cours' : e.vu ? 'Vu' : (e.detail ?? '')}</small>
+                </button>
+              </li>
+            {/each}
+          </ol>
         </div>
       {:else if menu === 'aide'}
         <div class="panneau aide" role="dialog" aria-label="Raccourcis clavier" data-test="panneau-aide">
@@ -703,6 +723,14 @@
   dt { font-variant-numeric: tabular-nums; font-weight: 600; }
   dd { margin: 0; color: rgba(255, 255, 255, 0.8); }
   .panneau p { margin: 0; }
+  .panneau.file { width: min(420px, calc(100% - 2 * var(--espace-3))); gap: var(--espace-2); }
+  .panneau.file h3 { margin: 0; font-size: 0.95rem; }
+  .panneau.file ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .panneau.file li button { display: flex; justify-content: space-between; gap: var(--espace-3); align-items: center; width: 100%; min-height: 44px; padding: var(--espace-2) var(--espace-3); border: 0; border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .panneau.file li button:hover { background: rgba(255, 255, 255, 0.1); }
+  .panneau.file li button.courant { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+  .panneau.file small { color: rgba(255, 255, 255, 0.65); white-space: nowrap; }
+
   .doux { color: rgba(255, 255, 255, 0.65); }
   .raison { margin: 0; color: var(--doux); font-size: 0.9rem; }
   .lecteur.pseudo .raison { display: none; }
