@@ -15,7 +15,12 @@ Segment? segmentCourant(List<Segment> segments, double t) {
 String libellePasser(Segment s) => s.type == 'resume' ? 'Passer le résumé' : "Passer l'intro";
 
 /// Épisode suivant de [film] : même titre, même propriétaire, saison/épisode suivants, prêt.
-Film? episodeSuivant(Film film, List<Film> tous) {
+Film? episodeSuivant(Film film, List<Film> tous) => _voisin(film, tous, 1);
+
+/// Épisode précédent de [film] (même règle), ou null pour le premier.
+Film? episodePrecedent(Film film, List<Film> tous) => _voisin(film, tous, -1);
+
+Film? _voisin(Film film, List<Film> tous, int sens) {
   if (film.saison == null) return null;
   String cle(Film f) => '${f.proprietaireId}|${f.titre.trim().toLowerCase()}';
   final k = cle(film);
@@ -24,7 +29,8 @@ Film? episodeSuivant(Film film, List<Film> tous) {
         ? (a.saison ?? 0) - (b.saison ?? 0)
         : (a.episode ?? 0) - (b.episode ?? 0));
   final i = eps.indexWhere((f) => f.id == film.id);
-  return i >= 0 && i + 1 < eps.length ? eps[i + 1] : null;
+  final j = i + sens;
+  return i >= 0 && j >= 0 && j < eps.length ? eps[j] : null;
 }
 
 /// Vrai s'il faut proposer l'épisode suivant.

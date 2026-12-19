@@ -277,3 +277,26 @@ class Playlist {
     );
   }
 }
+
+
+/// Planche d'aperçus (une image découpée en grille) pour la barre de temps.
+class Vignettes {
+  final String url;
+  final int intervalle, colonnes, lignes, largeur, hauteur;
+  const Vignettes({required this.url, required this.intervalle, required this.colonnes, required this.lignes, required this.largeur, required this.hauteur});
+
+  factory Vignettes.depuisJson(Map<String, dynamic> j) => Vignettes(
+        url: j['url'] as String,
+        intervalle: (j['intervalle'] as num).toInt(),
+        colonnes: (j['colonnes'] as num).toInt(),
+        lignes: (j['lignes'] as num).toInt(),
+        largeur: (j['largeur'] as num).toInt(),
+        hauteur: (j['hauteur'] as num).toInt(),
+      );
+
+  /// Position (colonne, ligne) de la case de l'instant [t] (secondes).
+  (int, int) case_(double t) {
+    final n = (t / intervalle).floor().clamp(0, colonnes * lignes - 1);
+    return (n % colonnes, n ~/ colonnes);
+  }
+}

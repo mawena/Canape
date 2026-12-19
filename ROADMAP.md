@@ -62,7 +62,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
 - [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
 - [x] 18 Vigie surveille la sauvegarde de Canapé · 22 La sauvegarde compare les lignes des tables clés avec la base en service (1.48.0)
-- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone
+- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone (« Pour toi », épisode précédent/suivant, aperçus de la barre : fait en 1.49.0 ; IPA à construire et installer)
 
 ## Phase 32 — Restes à traiter
 

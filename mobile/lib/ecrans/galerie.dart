@@ -6,6 +6,7 @@ import '../api.dart';
 import '../api_donnees.dart';
 import '../formats.dart';
 import '../modeles.dart';
+import '../pour_toi.dart';
 import '../session.dart';
 import '../ui.dart';
 import 'fiche.dart';
@@ -23,6 +24,7 @@ class GalerieEcran extends StatefulWidget {
 class _GalerieEcranState extends State<GalerieEcran> {
   List<Film>? _films;
   List<Progression> _reprise = const [];
+  List<Film> _pourToi = const [];
   String? _erreur;
   Timer? _delai;
   String _q = '';
@@ -52,7 +54,13 @@ class _GalerieEcranState extends State<GalerieEcran> {
           r = await api.reprendre();
         } catch (_) {}
       }
-      if (mounted) setState(() { _films = nonEpisodes; _reprise = r; _erreur = null; });
+      var pt = _pourToi;
+      if (_q.isEmpty && _vue == 'tous') {
+        try {
+          pt = pourToi(f, await api.historique());
+        } catch (_) {}
+      }
+      if (mounted) setState(() { _films = nonEpisodes; _reprise = r; _pourToi = pt; _erreur = null; });
     } on ErreurApi catch (e) {
       if (mounted) setState(() => _erreur = e.message);
     }
@@ -129,8 +137,27 @@ class _GalerieEcranState extends State<GalerieEcran> {
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: EnTete('Bibliothèque')),
         ],
+        if (_pourToi.isNotEmpty && _q.isEmpty && _vue == 'tous') ...[
+          const SliverToBoxAdapter(child: EnTete('Pour toi')),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 230,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: _pourToi.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => SizedBox(
+                  width: 120,
+                  child: CarteFilm(session: widget.session, film: _pourToi[i], apres: _charger),
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (_q.isEmpty && _vue == 'tous' && (_reprise.isNotEmpty || _pourToi.isNotEmpty))
+          const SliverToBoxAdapter(child: EnTete('Bibliothèque')),
         if (films.isEmpty)
           SliverToBoxAdapter(
             child: EtatVide(
