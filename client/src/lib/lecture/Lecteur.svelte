@@ -249,9 +249,8 @@
   let vitesse = $state(reglages.vitesse);
   let menu = $state<'reglages' | 'aide' | null>(null);
   let actif = $state(true);
-  let pleinEcran = $state(false);
-  // À la destruction du lecteur en plein écran, on s'en souvient pour le lecteur suivant.
-  $effect(() => () => { if (untrack(() => pleinEcran)) sessionStorage.setItem('canape-plein-ecran', String(Date.now())); });
+  /** Le plein écran porte sur la page entière (pas sur le lecteur) : changer d'épisode recrée le lecteur sans jamais en sortir. */
+  let pleinEcran = $state(typeof document !== 'undefined' && document.fullscreenElement === document.documentElement);
   let enImage = $state(false);
   let retour = $state<{ cle: number; texte: string } | null>(null);
   let tailleSt = $state(lirePrefs().tailleSousTitres);
@@ -315,7 +314,7 @@
     const v = video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else if (racine?.requestFullscreen) await racine.requestFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
       else v?.webkitEnterFullscreen?.(); // iPhone : seul le plein écran natif de la vidéo existe
     } catch {
       /* refusé par le navigateur */
@@ -431,13 +430,7 @@
     // Sans `untrack`, toucher au volume ou à la vitesse relançait cet effet et remettait la durée à zéro.
     untrack(() => { v.volume = volume; v.muted = coupe; v.playbackRate = vitesse; });
     temps = 0; duree = 0; tampon = 0;
-    // Changer d'épisode recrée le lecteur, ce qui fait sortir du plein écran : on le remet aussitôt (le clic sur Suivant vaut autorisation).
-    untrack(() => {
-      const t = Number(sessionStorage.getItem('canape-plein-ecran') ?? 0);
-      sessionStorage.removeItem('canape-plein-ecran');
-      if (t && Date.now() - t < 15000 && !document.fullscreenElement) void racine?.requestFullscreen?.().catch(() => undefined);
-    });
-    const surPleinEcran = (): void => { pleinEcran = document.fullscreenElement === racine; };
+    const surPleinEcran = (): void => { pleinEcran = document.fullscreenElement === document.documentElement; };
     const entree = (): void => { enImage = true; };
     const sortie = (): void => { enImage = false; };
     document.addEventListener('fullscreenchange', surPleinEcran);
@@ -485,7 +478,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="lecteur" data-theme="sombre" bind:this={racine} onkeydown={clavier} role="group" aria-label="Lecteur vidéo" tabindex="-1" data-test="lecteur">
+<div class="lecteur" class:pseudo={pleinEcran} data-theme="sombre" bind:this={racine} onkeydown={clavier} role="group" aria-label="Lecteur vidéo" tabindex="-1" data-test="lecteur">
   {#if erreur}
     <EtatVide titre="Ce film ne se lit pas" texte={erreur} icone="alerte" />
   {:else if !plan}
@@ -647,7 +640,7 @@
 
 <style>
   .lecteur { display: grid; gap: var(--espace-2); padding: var(--e-3); border-radius: var(--r-l); background: var(--fond); outline: none; }
-  .lecteur:fullscreen { padding: 0; border-radius: 0; background: #000; align-content: center; }
+  .lecteur.pseudo { position: fixed; inset: 0; z-index: 2000; width: auto; height: auto; padding: 0; border-radius: 0; background: #000; align-content: center; }
   .scene { position: relative; overflow: hidden; border-radius: var(--rayon); background: #000; color: #fff; line-height: 0; }
   .scene.plein { border-radius: 0; height: 100vh; }
   /* Cadre 16:9 fixé d'avance : rien ne saute quand la vidéo se charge. La page peut fixer la hauteur maximale. */
@@ -712,7 +705,7 @@
   .panneau p { margin: 0; }
   .doux { color: rgba(255, 255, 255, 0.65); }
   .raison { margin: 0; color: var(--doux); font-size: 0.9rem; }
-  .lecteur:fullscreen .raison { display: none; }
+  .lecteur.pseudo .raison { display: none; }
 
   @media (max-width: 640px) {
     .commandes { padding: var(--espace-1) var(--espace-2); }
