@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.47.0] - 2026-12-19
+
+### Ajouté
+- **Aperçus sur la barre de temps** : au survol, une vignette de l'image à cet instant (lecteur seul et salle). Les planches sont fabriquées à la demande, images clés seulement, à basse priorité, et gardées dans le cache.
+- **« Pour toi »** sur l'accueil : des films pas encore vus, choisis d'après les genres de ce que tu regardes.
+- **Épisodes manquants** dans la page d'une série, avec un lien « Chercher » vers la recherche.
+- **Administration → Espace disque** : liste des doublons (même fichier ou même épisode) avec « Retirer les doublons », et « Vider la moitié du cache » (les moins regardés d'abord).
+
+### Corrigé
+- Les pages `/musique`, `/series` et `/telechargements` répondaient 404 quand on les ouvrait directement.
+- Essais : liste des migrations et essais de torrents à jour (un même fichier ne se rajoute plus deux fois).
+
 ## [1.46.0] - 2026-12-19
 
 ### Ajouté
