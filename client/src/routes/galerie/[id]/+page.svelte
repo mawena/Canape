@@ -43,11 +43,13 @@
   }
   /** Épisode suivant de la série (même saison ou suivante), proposé à la fin comme sur Netflix. */
   let suivant = $state<{ libelle: string; action: () => void } | null>(null);
+  let file = $state<Array<{ id: string; libelle: string; action: () => void }>>([]);
   let precedent = $state<{ libelle: string; action: () => void } | null>(null);
   $effect(() => {
     const f = film as Film | null;
     suivant = null;
     precedent = null;
+    file = [];
     if (!f || f.saison == null) return;
     const cle = cleSerie(f);
     let annule = false;
@@ -56,6 +58,7 @@
       const eps = tous.filter((x) => x.saison != null && x.etat === 'pret' && cleSerie(x) === cle).sort(parSaisonEpisode);
       const i = eps.findIndex((x) => x.id === f.id);
       const n = i >= 0 ? eps[i + 1] : undefined;
+      file = eps.map((x, k) => ({ id: x.id, libelle: `Saison ${x.saison}, épisode ${x.episode}`, action: () => void goto(urlRegarder(eps.map((y) => y.id), k)) }));
       const p = i > 0 ? eps[i - 1] : undefined;
       if (p) precedent = { libelle: `Saison ${p.saison}, épisode ${p.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i - 1)) };
       if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i + 1)) };
@@ -225,7 +228,7 @@
     {#if ecran}
       <section class="ecran" data-test="lecteur-seul" aria-label={`Regarder ${f.titre}`}>
         <Lecteur
-          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} {suivant} {precedent} aLaDemande
+          filmId={f.id} titre={f.titre} position={positionServeur} surProgres={progres} {suivant} {precedent} {file} aLaDemande
           couverture={f.aFond ? urlImage(f, 'fond') : f.aAffiche ? urlImage(f, 'affiche') : undefined}
           dureePrevue={f.duree ?? 0} surLecture={() => lecteurMusique.audio?.pause()}
         />

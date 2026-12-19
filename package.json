@@ -1,6 +1,6 @@
 {
   "name": "canape",
-  "version": "1.44.2",
+  "version": "1.45.0",
   "description": "Regarder un film à deux, chacun chez soi : comptes, galeries, lecture synchronisée, caméras et voix en WebRTC.",
   "license": "MIT",
   "private": true,
