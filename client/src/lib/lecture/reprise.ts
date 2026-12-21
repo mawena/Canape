@@ -29,15 +29,17 @@ export interface ReglagesLecteur {
   volume: number;
   coupe: boolean;
   vitesse: number;
+  /** Enchaîner tout seul sur l'épisode suivant après le compte à rebours. */
+  autoplay: boolean;
 }
-export const REGLAGES_DEFAUT: ReglagesLecteur = { volume: 1, coupe: false, vitesse: 1 };
+export const REGLAGES_DEFAUT: ReglagesLecteur = { volume: 1, coupe: false, vitesse: 1, autoplay: true };
 
 export function lireReglages(stock: Stock = stockParDefaut()): ReglagesLecteur {
   try {
     const p = JSON.parse(stock?.getItem(CLE_REGLAGES) ?? 'null') as Partial<ReglagesLecteur> | null;
     const volume = typeof p?.volume === 'number' && Number.isFinite(p.volume) ? Math.max(0, Math.min(1, p.volume)) : REGLAGES_DEFAUT.volume;
     const vitesse = VITESSES.find((v) => v === p?.vitesse) ?? 1;
-    return { volume, coupe: p?.coupe === true, vitesse };
+    return { volume, coupe: p?.coupe === true, vitesse, autoplay: p?.autoplay !== false };
   } catch {
     return { ...REGLAGES_DEFAUT };
   }

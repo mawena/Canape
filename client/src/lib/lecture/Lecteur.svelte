@@ -94,7 +94,7 @@
   let demarre = $state(false);
   $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; demarre = false; });
   $effect(() => {
-    if (!termine || !suivant || decompteAnnule) return;
+    if (!termine || !suivant || decompteAnnule || !autoSuivant) return;
     decompte = DELAI_SUIVANT;
     const i = setInterval(() => {
       decompte -= 1;
@@ -274,6 +274,11 @@
   let volume = $state(reglages.volume);
   let coupe = $state(reglages.coupe);
   let vitesse = $state(reglages.vitesse);
+  let autoSuivant = $state(reglages.autoplay);
+  function basculerAutoSuivant(): void {
+    autoSuivant = !autoSuivant;
+    ecrireReglages({ volume, coupe, vitesse, autoplay: autoSuivant });
+  }
   let menu = $state<'reglages' | 'aide' | 'file' | null>(null);
   let actif = $state(true);
   /** Le plein écran porte sur la page entière (pas sur le lecteur) : changer d'épisode recrée le lecteur sans jamais en sortir. */
@@ -323,17 +328,17 @@
     volume = x;
     coupe = false;
     if (video) { video.volume = x; video.muted = false; }
-    ecrireReglages({ volume: x, coupe: false, vitesse });
+    ecrireReglages({ volume: x, coupe: false, vitesse, autoplay: autoSuivant });
   }
   function basculerSon(): void {
     coupe = !coupe;
     if (video) video.muted = coupe;
-    ecrireReglages({ volume, coupe, vitesse });
+    ecrireReglages({ volume, coupe, vitesse, autoplay: autoSuivant });
   }
   function reglerVitesse(v: number): void {
     vitesse = v;
     if (video) video.playbackRate = v;
-    ecrireReglages({ volume, coupe, vitesse: v });
+    ecrireReglages({ volume, coupe, vitesse: v, autoplay: autoSuivant });
     annoncer(texteVitesse(v));
   }
 
@@ -544,7 +549,7 @@
       {/if}
       {#if proposerSuivant && suivant}
         <div class="suivant" role="status" data-test="suivant">
-          <span class="suivant-texte"><small>{termine && !decompteAnnule ? `Dans ${decompte} s` : 'À suivre'}</small>{suivant.libelle}</span>
+          <span class="suivant-texte"><small>{termine && autoSuivant && !decompteAnnule ? `Dans ${decompte} s` : 'À suivre'}</small>{suivant.libelle}</span>
           <button type="button" class="plein-bouton" onclick={() => suivant?.action()} data-test="suivant-lire"><SkipForward size={18} /> Épisode suivant</button>
           {#if termine && !decompteAnnule}<button type="button" onclick={() => { decompteAnnule = true; }} data-test="suivant-annuler">Annuler</button>{/if}
         </div>
@@ -593,6 +598,12 @@
               {#each VITESSES as v (v)}<button type="button" class:choisi={vitesse === v} onclick={() => reglerVitesse(v)} data-test="vitesse-{v}">{v === 1 ? '1×' : texteVitesse(v)}</button>{/each}
             </div>
           </div>
+          {#if suivant}
+            <div class="champ">
+              <span>Lecture auto du suivant</span>
+              <button type="button" role="switch" class="interrupteur" class:choisi={autoSuivant} aria-checked={autoSuivant} aria-label="Lecture automatique de l'épisode suivant" onclick={basculerAutoSuivant} data-test="autoplay">{autoSuivant ? 'Activée' : 'Désactivée'}</button>
+            </div>
+          {/if}
           {#if plan.pistesAudio.length > 1}
             <label class="champ"><span>Langue</span>
               <select value={audioChoisi >= 0 ? audioChoisi : audioCourant} onchange={(e) => changerAudio(Number(e.currentTarget.value))}>
@@ -746,6 +757,8 @@
   .choix { display: flex; flex-wrap: wrap; gap: var(--espace-1); }
   .choix button, .decalage button { padding: var(--espace-1) var(--espace-2); min-height: 32px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
   .choix button.choisi { background: #fff; color: #000; border-color: #fff; }
+  .interrupteur { justify-self: start; padding: var(--espace-1) var(--espace-2); min-height: 32px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--rayon-s); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .interrupteur.choisi { background: #fff; color: #000; border-color: #fff; }
   .choix button:disabled { opacity: 0.4; cursor: not-allowed; }
   .champ small { font-size: 0.78rem; line-height: 1.3; }
   .decalage { display: inline-flex; flex-wrap: wrap; gap: var(--espace-2); align-items: center; }
