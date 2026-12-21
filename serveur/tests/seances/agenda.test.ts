@@ -47,7 +47,7 @@ describe('.ics : fonctions pures', () => {
 
   test('titre de la séance avant celui du film, caractères spéciaux échappés, durée inconnue = 2 h', () => {
     const ics = construireIcs({ ...base, titre: 'Soirée; avec, des "signes"', dureeSecondes: null });
-    assert.ok(ics.includes('SUMMARY:Canapé : Soirée\; avec\\, des "signes"\r\n'));
+    assert.ok(ics.includes('SUMMARY:Canapé : Soirée\\; avec\\, des "signes"\r\n'));
     assert.ok(ics.includes('DURATION:PT2H\r\n'));
   });
 
