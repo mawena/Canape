@@ -6,6 +6,7 @@
    */
   import type { Film } from '@canape/partage';
   import { supprimerFilm } from './api.ts';
+  import { urlRegarder } from './lecture-enfilee.ts';
   import AjouterPlaylist from './AjouterPlaylist.svelte';
   import AjouterSaga from './AjouterSaga.svelte';
   import ModalePartageFilms from './ModalePartageFilms.svelte';
@@ -17,6 +18,7 @@
 
   const modifiables = $derived(choisis.filter((f) => f.modifiable));
   const aucun = $derived(!choisis.length);
+  const lisibles = $derived(choisis.filter((f) => f.etat === 'pret'));
   const libelle = $derived(choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`);
   let playlistOuverte = $state(false);
   let sagaOuverte = $state(false);
@@ -46,6 +48,7 @@
     <Bouton variante="discret" taille="s" onclick={surToutBascule}>{choisis.length === total ? 'Tout décocher' : 'Tout cocher'}</Bouton>
   </div>
   <div class="actions">
+    <Bouton variante="primaire" taille="s" icone="lecture" disabled={!lisibles.length} href={lisibles.length ? urlRegarder(lisibles.map((f) => f.id)) : undefined} data-test="selection-lire">Lire{lisibles.length > 1 ? ` (${lisibles.length})` : ''}</Bouton>
     <Bouton variante="secondaire" taille="s" icone="playlist" disabled={aucun} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Playlist</Bouton>
     <Bouton variante="secondaire" taille="s" icone="partager" disabled={!modifiables.length} onclick={() => (partageOuvert = true)} data-test="selection-partager">Partager</Bouton>
     {#if saga}<Bouton variante="secondaire" taille="s" icone="bibliotheque" disabled={aucun || choisis.some((f) => f.saison != null)} onclick={() => (sagaOuverte = true)} data-test="selection-saga">Saga</Bouton>{/if}

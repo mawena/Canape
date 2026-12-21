@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.58.2] - 2026-12-21
+
+### Ajouté
+- Bouton « Lire » dans la barre de sélection (galerie et saga) : lit les films cochés à la suite, dans l'ordre affiché.
+
 ## [1.58.1] - 2026-12-21
 
 ### Corrigé
