@@ -97,6 +97,7 @@
       <span class="t"><strong>{f.titre}</strong><small>{[f.artiste, f.album].filter(Boolean).join(' · ') || 'Artiste inconnu'}</small></span>
       <span class="d">{mm(f.duree)}</span>
     </button>
+    <button type="button" class="plus" aria-label={`Actions pour ${f.titre}`} aria-haspopup="menu" data-test="piste-plus" onclick={(e) => menuContextuel.ouvrirSous(e, { films: [f], titre: f.titre, href: `/galerie/${f.id}`, lire: () => L.jouer(liste, i) })}>⋯</button>
   </li>
 {/snippet}
 
@@ -186,6 +187,8 @@
   h3 { margin: 16px 0 8px; font-size: 15px; color: var(--discret); }
   .aide { margin: 0 0 14px; color: var(--doux); }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px 16px; }
+  li button.plus { width: 44px; min-height: 44px; flex: none; justify-content: center; padding: 0 0 6px; font: 700 20px/1 var(--titre); color: var(--discret); }
+  li:has(.plus) { display: flex; align-items: center; }
   li button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: none; color: inherit; text-align: left; cursor: pointer; }
   li button:hover, li.courant button { background: var(--s2); }
   img, .vide { width: 44px; height: 44px; border-radius: var(--r-m); object-fit: cover; flex: none; background: var(--s2); display: grid; place-items: center; color: var(--discret); }

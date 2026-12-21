@@ -29,6 +29,12 @@ class MenuContextuel {
     e.preventDefault(); e.stopPropagation();
     this.cible = cible; this.x = e.clientX; this.y = e.clientY; this.ouvert = true;
   }
+  /** Bouton « ⋯ » (écran tactile, sans clic droit) : ouvre le menu sous le bouton. */
+  ouvrirSous(e: MouseEvent, cible: CibleMenu): void {
+    e.preventDefault(); e.stopPropagation();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    this.cible = cible; this.x = r.right - 200; this.y = r.bottom + 4; this.ouvert = true;
+  }
   fermer(): void { this.ouvert = false; }
 }
 export const menuContextuel = new MenuContextuel();

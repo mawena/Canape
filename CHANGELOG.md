@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.49.1] (2026-12-21)
+
+### Corrigé
+- Suppression introuvable sur téléphone : un bouton « ⋯ » (actions : supprimer, déplacer, renommer, playlist) est maintenant visible sur chaque affiche (films, séries, sagas) et chaque titre de musique, sans dépendre du clic droit.
+
 ## [1.49.0] (2026-12-19)
 
 ### Ajouté
