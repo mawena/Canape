@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { analyserTaille, chargerConfig, ICE_DEFAUT } from '../../src/config.ts';
+import { analyserTaille, chargerConfig, ICE_DEFAUT, lireFichierConfig } from '../../src/config.ts';
 
 test('tailles lisibles', () => {
   assert.equal(analyserTaille('100G'), 100 * 1024 ** 3);
@@ -82,4 +82,15 @@ test('réglages des torrents : défauts et analyse', () => {
 test('dossier des téléchargements : à côté des envois quand CANAPE_TELECHARGEMENTS manque (mise à jour sans le réglage)', () => {
   const c = chargerConfig({ CANAPE_TELEVERSEMENTS: '/srv/canape/televersements' }, null);
   assert.equal(c.telechargements, '/srv/canape/telechargements');
+});
+
+test('lireFichierConfig : commentaires, guillemets, fins de ligne Windows et « = » dans la valeur', () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'canape-config-'));
+  try {
+    const fichier = path.join(dossier, 'canape.conf');
+    writeFileSync(fichier, ['# commentaire', '', 'A=1', 'B = "deux mots"', "C='x'", 'D=a=b=c', '=sans-cle', 'E="', ''].join('\r\n'));
+    assert.deepEqual(lireFichierConfig(fichier), { A: '1', B: 'deux mots', C: 'x', D: 'a=b=c', E: '"' });
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
 });
