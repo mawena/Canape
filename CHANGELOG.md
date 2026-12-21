@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.54.0] - 2026-12-21
+
+### Ajouté
+- Sélection multiple : option « Partager » (qui peut voir les films choisis), et sélection multiple sur la page d'une saga.
+
+### Modifié
+- Barre de sélection refaite et commune à la galerie et aux sagas : boutons avec icônes, grille de 3 sur téléphone, suppression en rouge.
+- Fiche d'un film : les cartes du bas ont la même hauteur.
+
 ## [1.53.1] - 2026-12-21
 
 ### Corrigé

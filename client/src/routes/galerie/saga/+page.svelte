@@ -4,6 +4,7 @@
   import type { Film } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
   import { listerFilms } from '$lib/mediatheque/api.ts';
+  import BarreSelection from '$lib/mediatheque/BarreSelection.svelte';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import { renommerSaga } from '$lib/mediatheque/renommer.ts';
   import { baseSaga, nomSaga, urlSaga } from '$lib/mediatheque/series.ts';
@@ -20,6 +21,16 @@
   let renommage = $state(false);
   let nouveauNom = $state('');
   let occupe = $state(false);
+  let selectionActive = $state(false);
+  let selection: Set<string> = $state(new Set());
+  const choisis = $derived((films ?? []).filter((f) => selection.has(f.id)));
+  function basculerSelection(fs: Film[]): void {
+    const s = new Set(selection);
+    if (fs.every((f) => s.has(f.id))) fs.forEach((f) => s.delete(f.id)); else fs.forEach((f) => s.add(f.id));
+    selection = s;
+  }
+  const quitterSelection = (): void => { selectionActive = false; selection = new Set(); };
+  const toutSelectionner = (): void => { selection = selection.size === (films?.length ?? 0) ? new Set() : new Set((films ?? []).map((f) => f.id)); };
 
   async function appliquerRenommage(): Promise<void> {
     const n = nouveauNom.trim();
@@ -34,14 +45,14 @@
     finally { occupe = false; }
   }
 
-  $effect(() => {
+  function recharger(): Promise<void> {
     const b = base; const p = proprio;
-    films = null; erreur = null;
-    listerFilms('tous', b.split(' ')[0] ?? '', 'recents')
+    return listerFilms('tous', b.split(' ')[0] ?? '', 'recents')
       .then((l) => { films = l.filter((f) => f.proprietaireId === p && f.saison == null && baseSaga(f.titre) === b)
         .sort((x, y) => (x.annee ?? 9999) - (y.annee ?? 9999) || x.titre.localeCompare(y.titre, 'fr', { numeric: true })); })
       .catch((e) => { erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger la saga.'; });
-  });
+  }
+  $effect(() => { void base; void proprio; films = null; erreur = null; void recharger(); });
 </script>
 
 <svelte:head><title>Saga · Canapé</title></svelte:head>
@@ -55,9 +66,15 @@
 {:else}
   <div class="entete">
     <h1>{nom}</h1>
-    {#if peutModifier}<Bouton variante="secondaire" icone="crayon" onclick={() => { nouveauNom = nom; renommage = true; }} data-test="saga-renommer">Renommer</Bouton>{/if}
+    <div class="outils-saga">
+      <Bouton variante="secondaire" onclick={() => (selectionActive ? quitterSelection() : (selectionActive = true))} data-test="selectionner">{selectionActive ? 'Terminer' : 'Sélectionner'}</Bouton>
+      {#if peutModifier}<Bouton variante="secondaire" icone="crayon" onclick={() => { nouveauNom = nom; renommage = true; }} data-test="saga-renommer">Renommer</Bouton>{/if}
+    </div>
   </div>
-  <GrilleFilms {films} sagas={false} />
+  {#if selectionActive}
+    <BarreSelection {choisis} total={films.length} saga={false} surToutBascule={toutSelectionner} surFini={async () => { quitterSelection(); await recharger(); }} />
+  {/if}
+  <GrilleFilms {films} sagas={false} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
 {/if}
 
 <Modale bind:ouverte={renommage} titre="Renommer la saga">
@@ -71,6 +88,7 @@
 
 <style>
   h1 { margin: 0; font-size: 22px; }
+  .outils-saga { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
   .entete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
   .aide { margin: 0 0 14px; color: var(--doux); }
 </style>

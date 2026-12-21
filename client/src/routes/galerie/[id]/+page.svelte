@@ -443,7 +443,7 @@
   .principales, .secondaires { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .secondaires { gap: 4px 6px; margin-left: -8px; }
   @media (max-width: 520px) { .principales > :global(a), .principales > :global(button:not(.rond)) { flex: 1 1 100%; justify-content: center; } }
-  .panneaux { display: grid; gap: 16px; margin-top: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .panneaux { display: grid; gap: 16px; margin-top: 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: stretch; }
   .carte { border: 1px solid var(--bord); border-radius: var(--r-l); padding: 20px 22px 22px; background: var(--s1); box-shadow: var(--ombre-1); display: grid; gap: 4px; }
   .carte h2 { margin: 0 0 10px; padding-bottom: 12px; border-bottom: 1px solid var(--bord); font: 600 15px/1.2 var(--titre); letter-spacing: -0.01em; color: var(--texte); }
   .carte h3 { font-family: inherit; font-size: 0.8rem; font-weight: 650; color: var(--doux); margin: 12px 0 4px; }

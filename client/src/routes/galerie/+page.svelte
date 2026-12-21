@@ -4,10 +4,9 @@
   import type { EtatEnvie, Film, SagaManuelle, VueFilms } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
   import { listerFilms, listerSagas, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
-  import AjouterSaga from '$lib/mediatheque/AjouterSaga.svelte';
+  import BarreSelection from '$lib/mediatheque/BarreSelection.svelte';
   import ModaleSaga from '$lib/mediatheque/ModaleSaga.svelte';
-  import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
-  import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
+    import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
   import { EVENEMENT_CATALOGUE, menuContextuel } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
@@ -32,12 +31,8 @@
   // Sélection multiple : cocher des films pour les ajouter à une playlist ou les supprimer.
   let selectionActive = $state(false);
   let selection: Set<string> = $state(new Set());
-  let playlistOuverte = $state(false);
-  let sagaOuverte = $state(false);
   let nouvelleSaga = $state(false);
   let sagas: SagaManuelle[] = $state([]);
-  let suppressionOuverte = $state(false);
-  let suppressionEnCours = $state(false);
   /** `/series` montre seulement les séries, `/galerie` seulement les films. */
   const modeSerie = $derived(page.url.pathname.startsWith('/series'));
   /** Les sagas manuelles ne s'appliquent qu'à la galerie complète (pas à une recherche, ni aux séries, ni aux films des autres). */
@@ -46,32 +41,14 @@
   const affiches = $derived((films as Film[] | null)?.filter((f) => (f.saison != null) === modeSerie) ?? null);
   const tous = $derived((affiches ?? []) as Film[]);
   const choisis = $derived(tous.filter((f) => selection.has(f.id)));
-  const supprimables = $derived(choisis.filter((f) => f.modifiable));
   function basculerSelection(fs: Film[]): void {
     const s = new Set(selection);
     if (fs.every((f) => s.has(f.id))) fs.forEach((f) => s.delete(f.id)); else fs.forEach((f) => s.add(f.id));
     selection = s;
   }
-  function ouvrirDeplacement(): void {
-    menuContextuel.cible = { films: choisis, titre: `${choisis.length} sélectionné${choisis.length > 1 ? 's' : ''}` };
-    menuContextuel.deplacement = true;
-  }
   function quitterSelection(): void { selectionActive = false; selection = new Set(); }
   function toutSelectionner(): void {
     selection = selection.size === tous.length ? new Set() : new Set(tous.map((f) => f.id));
-  }
-  async function supprimerChoisis(): Promise<void> {
-    suppressionEnCours = true;
-    let echecs = 0;
-    for (const f of supprimables) {
-      try { await supprimerFilm(f.id); } catch { echecs++; }
-    }
-    suppressionEnCours = false; suppressionOuverte = false;
-    const ok = supprimables.length - echecs;
-    if (ok) toast.ok(`${ok} film${ok > 1 ? 's' : ''} supprimé${ok > 1 ? 's' : ''}.`);
-    if (echecs) toast.erreur(`${echecs} film${echecs > 1 ? 's n’ont' : ' n’a'} pas pu être supprimé${echecs > 1 ? 's' : ''}.`);
-    quitterSelection();
-    await charger();
   }
   let selecteur: HTMLInputElement | undefined = $state();
   // `/galerie?ajouter=1` (bouton « Ajouter un film » de la barre du haut) : ouvre le choix de fichiers. La navigation
@@ -254,15 +231,7 @@
     {/if}
   {:else}
     {#if selectionActive}
-      <div class="barre-selection" role="toolbar" aria-label="Sélection" data-test="barre-selection">
-        <strong class="tn" aria-live="polite">{choisis.length} sélectionné{choisis.length > 1 ? 's' : ''}</strong>
-        <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === affiches!.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
-        <Bouton disabled={!choisis.length} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Ajouter à une playlist</Bouton>
-        <Bouton variante="discret" disabled={!choisis.length || choisis.some((f) => f.saison != null)} onclick={() => (sagaOuverte = true)} data-test="selection-saga">Ranger dans une saga</Bouton>
-        <Bouton variante="discret" disabled={!supprimables.length} onclick={ouvrirDeplacement} data-test="selection-deplacer">Déplacer vers…</Bouton>
-        <Bouton variante="discret" disabled={choisis.length !== 1} href={choisis.length === 1 ? `/seances/nouvelle?film=${choisis[0]!.id}` : undefined} data-test="selection-seance">Lancer une séance</Bouton>
-        <Bouton variante="discret" disabled={!supprimables.length} onclick={() => (suppressionOuverte = true)} data-test="selection-supprimer">Supprimer{supprimables.length ? ` (${supprimables.length})` : ''}</Bouton>
-      </div>
+      <BarreSelection {choisis} total={tous.length} surToutBascule={toutSelectionner} surFini={async () => { quitterSelection(); await charger(); }} />
     {/if}
     <GrilleFilms films={affiches!} {surEnvie} sagasManuelles={avecSagas ? sagas : undefined} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
   {/if}
@@ -271,16 +240,7 @@
   <PanneauTelechargements />
 </main>
 
-<AjouterSaga bind:ouverte={sagaOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} surFait={() => { quitterSelection(); void charger(); }} />
 <ModaleSaga bind:ouverte={nouvelleSaga} {sagas} surFait={() => void charger()} />
-<AjouterPlaylist bind:ouverte={playlistOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} />
-<Modale bind:ouverte={suppressionOuverte} titre="Supprimer la sélection ?">
-  <p>{supprimables.length} film{supprimables.length > 1 ? 's seront supprimés' : ' sera supprimé'} pour de bon{choisis.length > supprimables.length ? ` (les ${choisis.length - supprimables.length} films des autres ne sont pas touchés)` : ''}.</p>
-  <div class="boutons-modale">
-    <Bouton variante="discret" onclick={() => (suppressionOuverte = false)}>Annuler</Bouton>
-    <Bouton chargement={suppressionEnCours} onclick={supprimerChoisis} data-test="confirmer-suppression">Supprimer</Bouton>
-  </div>
-</Modale>
 
 {#if telechargements.peutAjouter}
 <Modale bind:ouverte={choixOuvert} titre="Ajouter un film">
@@ -315,8 +275,6 @@
   .entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
   h1 { font: 650 clamp(1.75rem, 3vw, 2.25rem)/1.1 var(--titre); letter-spacing: -0.025em; margin: 0; }
   .actions-entete { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  .barre-selection { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m); }
-  .barre-selection strong { margin-right: auto; }
   .boutons-modale { display: flex; gap: 8px; justify-content: flex-end; }
   .outils { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding-bottom: var(--e-2); border-bottom: 1px solid var(--bord); }
   .onglets { display: flex; gap: var(--e-5); overflow-x: auto; max-width: 100%; scrollbar-width: none; }
