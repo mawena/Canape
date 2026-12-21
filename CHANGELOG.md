@@ -2,6 +2,17 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.53.0] - 2026-12-21
+
+### Ajouté
+- Téléchargements : bouton « Relancer » sur une ligne en erreur (reprise de l'ajout à la galerie depuis les fichiers déjà présents, ou retour du torrent dans la file), avec retour visuel et message d'erreur lisible.
+
+### Corrigé
+- Tailles et pourcentages (plus de « 1 024 Ko » ni de « NaN »), retour de connexion refusant les caractères de contrôle, point-virgule échappé dans l'agenda `.ics`, message clair pour une date de séance vidée, limite d'essais.
+
+### Modifié
+- Salle : logique du chat, du compte à rebours et des images perdues sortie dans des modules testés.
+
 ## [1.52.0] (2026-12-21)
 
 ### Ajouté
