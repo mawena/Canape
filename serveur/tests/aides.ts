@@ -47,6 +47,7 @@ export async function creerAppTest(options: OptionsAppTest = {}): Promise<AppTes
     CANAPE_URL_PUBLIQUE: ORIGINE_TEST,
     // Les essais ne dépendent jamais d'un Transmission présent sur le poste : WebTorrent, sauf demande contraire.
     CANAPE_TORRENT_MOTEUR: 'webtorrent',
+    CANAPE_MUSICBRAINZ: '0',
     ...options.env,
   };
   const config = chargerConfig(env);

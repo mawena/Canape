@@ -276,6 +276,7 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_PREPARATION_AUTO` | `1` | préparer automatiquement les films qui ne se lisent pas directement |
 | `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle préparations et versions allégées automatiques attendent (10 min au plus) |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches et résumés) |
+| `CANAPE_MUSICBRAINZ` | `1` | retrouver en ligne (MusicBrainz) artiste, album et année des morceaux sans étiquettes ; `0` pour couper |
 | `CANAPE_ICE` | STUN public de Google | serveurs STUN/TURN donnés aux navigateurs (liste JSON) |
 | `CANAPE_TURN_URLS` | vide | URL du relais TURN, séparées par des virgules |
 | `CANAPE_TURN_SECRET` | vide | secret partagé avec coturn (identifiants temporaires par navigateur) |

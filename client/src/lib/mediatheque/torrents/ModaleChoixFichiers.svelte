@@ -69,17 +69,17 @@
         <li class:inactif={!possible}>
           <label>
             <input type="checkbox" checked={choix.has(f.index)} disabled={!possible} onchange={() => basculer(f.index)} />
-            <span class="icone" aria-hidden="true"><Icone nom={f.video ? 'film' : f.sousTitres ? 'sous-titres' : 'disque'} taille={18} /></span>
+            <span class="icone" aria-hidden="true"><Icone nom={f.video ? 'film' : f.audio ? 'musique' : f.sousTitres ? 'sous-titres' : 'disque'} taille={18} /></span>
             <span class="chemin" title={f.chemin}>{f.chemin}</span>
             <span class="taille tn">{formaterTaille(f.taille)}</span>
-            <span class="vh">{f.video ? 'Vidéo' : f.sousTitres ? 'Sous-titres' : 'Autre fichier, non téléchargé'}</span>
+            <span class="vh">{f.video ? 'Vidéo' : f.audio ? 'Morceau' : f.sousTitres ? 'Sous-titres' : 'Autre fichier, non téléchargé'}</span>
           </label>
         </li>
       {/each}
     </ul>
     <p class="total" aria-live="polite">
       <strong class="tn">{formaterTaille(total)}</strong> à télécharger
-      {#if !valide}<span class="alerte" role="alert"> · Coche au moins une vidéo.</span>{/if}
+      {#if !valide}<span class="alerte" role="alert"> · Coche au moins une vidéo ou un morceau.</span>{/if}
     </p>
     {#if erreur}<p class="alerte" role="alert">{erreur}</p>{/if}
   {/if}

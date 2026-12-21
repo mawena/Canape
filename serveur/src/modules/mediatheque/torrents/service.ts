@@ -12,7 +12,7 @@ import type { Mediatheque } from '../mediatheque.ts';
 import { octetsUtilises } from '../televersement.ts';
 import { comptesCiblables } from '../../comptes/connus.ts';
 import { creerDossierGroupe, ouvertAuGroupe, ouvrirAuGroupe } from './dossiers.ts';
-import { appliquerChoix, associerSousTitres, choixParDefaut, decrire, FICHIERS_MAX } from './fichiers.ts';
+import { appliquerChoix, associerSousTitres, choixParDefaut, decrire, estImportable, FICHIERS_MAX } from './fichiers.ts';
 import { Moteur, type MoteurTorrents } from './moteur.ts';
 import { MoteurTransmission } from './moteur-transmission.ts';
 import type { DeEnfant, EtatTorrentEnfant } from './protocole.ts';
@@ -565,7 +565,7 @@ export class Torrents {
       if (absolu !== dossier && !absolu.startsWith(dossier + path.sep)) throw new Error(`chemin suspect dans le torrent (${chemin})`);
       return absolu;
     };
-    const videos = fichiers.filter((f) => f.choisi && f.video);
+    const videos = fichiers.filter((f) => f.choisi && estImportable(f));
     const sousTitres = associerSousTitres(videos, fichiers.filter((f) => f.choisi && f.sousTitres));
     const filmIds = jsonOu<string[]>(l.films, []);
     let doublons = 0;
@@ -599,7 +599,7 @@ export class Torrents {
         }
       }
     }
-    if (!filmIds.length) throw new Error(doublons ? 'déjà dans ta galerie' : 'aucune vidéo à ajouter');
+    if (!filmIds.length) throw new Error(doublons ? 'déjà dans ta galerie' : 'aucune vidéo ni morceau à ajouter');
     this.db.prepare("UPDATE telechargements SET etat = 'termine', films = ?, termine_le = ?, erreur = NULL, en_partage = ? WHERE id = ?")
       .run(JSON.stringify(filmIds), maintenantIso(), tm && partage ? 1 : 0, id);
     if (tm) {
@@ -648,7 +648,7 @@ export class Torrents {
         throw requeteInvalide('La liste des fichiers choisis est invalide.');
       }
       choix = [...new Set(liste)];
-      if (!choix.some((i) => fichiers![i]?.video)) throw requeteInvalide('Choisis au moins une vidéo.');
+      if (!choix.some((i) => fichiers![i] && estImportable(fichiers![i]!))) throw requeteInvalide('Choisis au moins une vidéo ou un morceau.');
       fichiers = appliquerChoix(fichiers, choix);
       const total = this.tailleChoisie(fichiers);
       if (this.quotaDepasse(l.proprietaire_id, l.id, total)) {
@@ -682,7 +682,7 @@ export class Torrents {
     const fichiers = jsonOu<FichierTorrent[] | null>(l.fichiers, null);
     // Import à reprendre seulement si les vidéos choisies sont bien sur le disque ; sinon (dossier vide, fichiers perdus),
     // le torrent est retéléchargé.
-    const videos = fichiers?.filter((f) => f.choisi && f.video) ?? [];
+    const videos = fichiers?.filter((f) => f.choisi && estImportable(f)) ?? [];
     if (fichiers && videos.length > 0 && videos.every((f) => existsSync(path.join(this.dossier(id), f.chemin)))) {
       this.db.prepare("UPDATE telechargements SET etat = 'import', erreur = NULL, termine_le = NULL WHERE id = ?").run(id);
       this.suivre(this.importer(id));

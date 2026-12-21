@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ouvrirLienPublic } from './torrents/lien.ts';
 import { estHls, playlistMedias, telechargerHls } from './torrents/hls.ts';
-import { extensionVideoPlausible } from './noms.ts';
+import { extensionAudioPlausible, extensionVideoPlausible } from './noms.ts';
 import { idBase32 } from '../../commun/identifiants.ts';
 import { octetsUtilises } from './televersement.ts';
 import { servirFichier } from '../lecture/media.ts';
@@ -47,7 +47,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     const u = req.utilisateur;
     if (!u.peutTeleverser && u.role !== 'admin') throw new ErreurHttp(403, 'interdit', "Tu n'as pas le droit d'ajouter des films.");
     const lien = (req.body as { lien?: unknown } | null)?.lien;
-    if (typeof lien !== 'string' || !lien.trim()) throw requeteInvalide('Colle l’adresse du fichier vidéo.');
+    if (typeof lien !== 'string' || !lien.trim()) throw requeteInvalide('Colle l’adresse du fichier vidéo ou audio.');
     if (estHls(lien)) {
       const { url: liste } = await playlistMedias(lien);
       const nomHls = (decodeURIComponent(new URL(lien).pathname.split('/').filter(Boolean).slice(-2, -1)[0] ?? '') || 'flux') + '.mp4';
@@ -67,9 +67,9 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     const url = new URL(rep.url || lien);
     const dispo = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(rep.headers.get('content-disposition') ?? '')?.[1];
     const nom = decodeURIComponent(dispo ?? url.pathname.split('/').filter(Boolean).pop() ?? '').trim();
-    if (!nom || !extensionVideoPlausible(nom)) {
+    if (!nom || !(extensionVideoPlausible(nom) || extensionAudioPlausible(nom))) {
       await rep.body?.cancel();
-      throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce lien ne pointe pas vers un fichier vidéo (extension non reconnue).");
+      throw new ErreurHttp(415, 'type_non_pris_en_charge', "Ce lien ne pointe pas vers une vidéo ni vers un son (extension non reconnue).");
     }
     const taille = Number(rep.headers.get('content-length') ?? 0);
     try { med.verifierPasDoublon(u.id, nom, taille || undefined); } catch (e) { await rep.body?.cancel(); throw e; }

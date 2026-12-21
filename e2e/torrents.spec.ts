@@ -138,7 +138,7 @@ test.describe('Torrents', () => {
     await expect(second).not.toBeChecked();
     await premier.check();
     await premier.uncheck();
-    await expect(modale.getByText('Coche au moins une vidéo.')).toBeVisible();
+    await expect(modale.getByText('Coche au moins une vidéo ou un morceau.')).toBeVisible();
     await expect(modale.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await second.check();
     await modale.getByRole('button', { name: 'Enregistrer' }).click();

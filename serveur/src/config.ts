@@ -59,6 +59,8 @@ export interface Config {
   /** Interne (essais) : durée de l'entracte entre deux films, en secondes (`CANAPE_ENTRACTE_SECONDES`, 300 par défaut). */
   entracteSecondes: number;
   tmdbCle: string;
+  /** Retrouver en ligne (MusicBrainz) les étiquettes manquantes des morceaux (`CANAPE_MUSICBRAINZ`, actif par défaut). */
+  musicbrainz: boolean;
   /** Recherche IA : adresse de service compatible OpenAI (vide : recherche IA désactivée). */
   iaAdresse: string;
   /** Source de recherche Torznab (Jackett, Prowlarr) : trackers francophones. Vide : désactivée (`CANAPE_TORZNAB_URL`, `CANAPE_TORZNAB_CLE`). */
@@ -282,6 +284,7 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
       ? Number(v['CANAPE_QUALITES_CHARGE']) : 0.8,
     entracteSecondes: entier(v['CANAPE_ENTRACTE_SECONDES'], 300, 'CANAPE_ENTRACTE_SECONDES', 1, 3600),
     tmdbCle: v['CANAPE_TMDB_CLE'] || '',
+    musicbrainz: booleen(v['CANAPE_MUSICBRAINZ'], true),
     iaAdresse: v['CANAPE_IA_ADRESSE'] || '',
     torznabAdresse: (v['CANAPE_TORZNAB_URL'] || '').trim(),
     torznabCle: v['CANAPE_TORZNAB_CLE'] || '',

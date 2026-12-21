@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { Upload } from 'tus-js-client';
 import type { Film } from '@canape/partage';
-import { importerFilmsCli } from '../../src/modules/mediatheque/cli.ts';
+import { importerFilmsCli, importerMusiqueCli } from '../../src/modules/mediatheque/cli.ts';
 import type { Mediatheque } from '../../src/modules/mediatheque/mediatheque.ts';
 import { creerAppTest, creerUtilisateur, faireConnaitre, get, patch, post, requete, supprimer, ORIGINE_TEST, type AppTest, type UtilisateurTest } from '../aides.ts';
 
@@ -315,6 +315,34 @@ describe('médiathèque : import des films de la 0.1', () => {
     copyFileSync(fixture('essai.mp4'), path.join(src2, 'Troisieme.mp4'));
     assert.equal(await importerFilmsCli({ config: t.config, db: t.db }, { dossier: src2, proprietaire: 'importeur' }), 1);
     assert.equal(existsSync(path.join(src2, 'Troisieme.mp4')), false);
+  });
+});
+
+/** Un WAV mono de 0,3 s de silence. */
+function wavSilence(): Buffer {
+  const n = 2400 * 2; const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(8000, 24); h.writeUInt32LE(16000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n, 40);
+  return Buffer.concat([h, Buffer.alloc(n)]);
+}
+
+describe('médiathèque : import de musique en ligne de commande', () => {
+  let t: AppTest;
+  before(async () => { t = await creerAppTest(); });
+  after(async () => { await t.fermer(); });
+  test('les fichiers audio deviennent des morceaux, le reste est ignoré', async () => {
+    const u = await creerUtilisateur(t, { prenom: 'Mélomane', identifiant: 'melomane' });
+    const src = path.join(t.dossier, 'album');
+    mkdirSync(path.join(src, 'CD1'), { recursive: true });
+    writeFileSync(path.join(src, 'CD1', '01 - Premier titre.wav'), wavSilence());
+    writeFileSync(path.join(src, '02 - Second titre.wav'), wavSilence());
+    writeFileSync(path.join(src, 'pochette.jpg'), 'x');
+    copyFileSync(fixture('essai.mp4'), path.join(src, 'clip.mp4'));
+    const n = await importerMusiqueCli({ config: t.config, db: t.db }, { dossier: src, proprietaire: 'melomane', copier: true });
+    assert.equal(n, 2);
+    const morceaux = (await get(t.app, '/api/films?vue=miens&categorie=musique', u)).json() as Film[];
+    assert.equal(morceaux.length, 2);
+    await assert.rejects(importerMusiqueCli({ config: t.config, db: t.db }, { dossier: src, proprietaire: 'inconnu' }), /Aucun compte/);
   });
 });
 

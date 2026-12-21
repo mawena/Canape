@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Film } from '@canape/partage';
-  import { ErreurApi } from '$lib/api/client.ts';
+  import { api, ErreurApi } from '$lib/api/client.ts';
+  import ModaleAjoutTorrent from '$lib/mediatheque/torrents/ModaleAjoutTorrent.svelte';
+  import PanneauTelechargements from '$lib/mediatheque/torrents/PanneauTelechargements.svelte';
+  import { telechargements } from '$lib/mediatheque/torrents/telechargements.svelte.ts';
   import { listerFilms, modifierFilm, urlImage } from '$lib/mediatheque/api.ts';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
@@ -64,6 +67,37 @@
   // Recharger quand un envoi se termine.
   let dernier = $state(0);
   $effect(() => { const n = televersements.envois.filter((t) => t.etat === 'termine').length; if (n !== dernier) { dernier = n; void charger(); } });
+  // Ajout : ordinateur, lien direct vers un fichier audio, ou torrent (si le compte peut en ajouter).
+  let choixOuvert = $state(false);
+  let lienOuvert = $state(false);
+  let torrentOuvert = $state(false);
+  let lien = $state('');
+  let lienErreur: string | null = $state(null);
+  let lienEnvoi = $state(false);
+  function ouvrirAjout(): void {
+    if (telechargements.peutAjouter) choixOuvert = true; else selecteur?.click();
+  }
+  async function envoyerLien(ev: Event): Promise<void> {
+    ev.preventDefault();
+    if (lienEnvoi) return;
+    if (!/^https?:\/\//i.test(lien.trim())) { lienErreur = 'Colle une adresse qui commence par http:// ou https://.'; return; }
+    lienEnvoi = true; lienErreur = null;
+    try {
+      const r = await api.post<{ nom: string }>('/api/films/depuis-lien', { lien: lien.trim() });
+      lienOuvert = false;
+      toast.ok(`« ${r.nom} » se télécharge : il arrivera dans ta musique.`);
+      setTimeout(() => void charger(), 4000);
+    } catch (e) { lienErreur = e instanceof Error ? e.message : 'Le lien a échoué.'; }
+    finally { lienEnvoi = false; }
+  }
+  $effect(() => {
+    void telechargements.charger();
+    return () => telechargements.arreter();
+  });
+  $effect(() => telechargements.surTermine((t) => {
+    toast.ok(`${t.nom ?? 'Le téléchargement'} est ajouté à ta bibliothèque.`);
+    void charger();
+  }));
   function choisir(e: Event): void {
     const input = e.currentTarget as HTMLInputElement;
     if (input.files?.length) televersements.ajouter([...input.files], 'musique');
@@ -77,7 +111,7 @@
   {#snippet actions()}
     <div class="actions">
       <Champ type="search" libelle="Rechercher" placeholder="Titre, artiste, album…" bind:value={recherche} />
-      <Bouton onclick={() => selecteur?.click()}><Icone nom="televerser" /> Ajouter</Bouton>
+      <Bouton onclick={ouvrirAjout} data-test="ajouter-musique"><Icone nom="televerser" /> Ajouter</Bouton>
     </div>
   {/snippet}
 </EnTetePage>
@@ -168,8 +202,39 @@
 </Modale>
 
 <PanneauTeleversement categorie="musique" />
+<PanneauTelechargements />
+
+{#if telechargements.peutAjouter}
+<Modale bind:ouverte={choixOuvert} titre="Ajouter de la musique">
+  <div class="choix">
+    <button type="button" class="option" data-test="ajouter-ordinateur" onclick={() => { choixOuvert = false; selecteur?.click(); }}>
+      <Icone nom="televerser" /><span><strong>Depuis mon ordinateur</strong><span class="t-petit">Choisis des fichiers audio (mp3, flac, m4a…).</span></span>
+    </button>
+    <button type="button" class="option" data-test="ajouter-lien" onclick={() => { choixOuvert = false; lien = ''; lienErreur = null; lienOuvert = true; }}>
+      <Icone nom="lien" /><span><strong>Par lien direct</strong><span class="t-petit">L’adresse d’un fichier audio : Canapé le télécharge.</span></span>
+    </button>
+    <button type="button" class="option" data-test="ajouter-torrent" onclick={() => { choixOuvert = false; torrentOuvert = true; }}>
+      <Icone nom="lien" /><span><strong>Par torrent</strong><span class="t-petit">Un album : lien magnet ou fichier .torrent.</span></span>
+    </button>
+  </div>
+</Modale>
+<Modale bind:ouverte={lienOuvert} titre="Ajouter par lien direct">
+  <form onsubmit={envoyerLien} novalidate>
+    <Champ libelle="Adresse du fichier audio" bind:value={lien} placeholder="https://…/morceau.mp3" autocomplete="off" spellcheck="false"
+      data-test="champ-lien" erreur={lienErreur} aide="Canapé télécharge le fichier puis l’ajoute à ta musique." />
+    <Bouton type="submit" data-test="envoyer-lien" disabled={lienEnvoi}>{lienEnvoi ? 'Vérification…' : 'Télécharger'}</Bouton>
+  </form>
+</Modale>
+<ModaleAjoutTorrent bind:ouverte={torrentOuvert} />
+{/if}
 
 <style>
+  .choix { display: grid; gap: var(--e-3); }
+  .option { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: 64px; padding: var(--e-3) var(--e-4); text-align: left; color: var(--texte); background: var(--s1); border: 1px solid var(--bord-vif); border-radius: var(--r-l); cursor: pointer; transition: background var(--d-1) var(--ease), border-color var(--d-1) var(--ease); }
+  .option:hover { border-color: var(--texte); background: var(--s2); }
+  .option > :global(svg) { color: var(--texte); flex: none; }
+  .option span { display: grid; gap: 2px; }
+  .option .t-petit { color: var(--doux); }
   .actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
   .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 20px 0 16px; }
   .onglets button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--discret); cursor: pointer; border-bottom: 2px solid transparent; }
