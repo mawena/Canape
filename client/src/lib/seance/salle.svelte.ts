@@ -10,6 +10,7 @@ import { attacherLecture, chargerPlan } from '$lib/lecture/attacher.ts';
 import { appliquerQualite, connexionFaible, connexionReseau } from '$lib/lecture/qualite.ts';
 import { Appel, type EtatPair } from './appel.ts';
 import { etatSynchro, indexPisteTexte, phraseAttente, retiresAttente, texteAnnonce, type EtatSynchro } from './annonces.ts';
+import { ajouterLigne, ligneDe, ligneSysteme, secondesRestantes, texteEnvoyable, type LigneChat } from './chat.ts';
 import { ClientWs, urlWsSeance } from './client-ws.ts';
 import { detecteurVoix, lirePeripheriques, type Peripheriques } from './medias.ts';
 import { MoteurSynchro } from './moteur.ts';
@@ -39,15 +40,7 @@ export interface PersonneSalle {
   imagePerdue: boolean;
 }
 
-export interface LigneChat {
-  cle: string;
-  genre: 'message' | 'systeme';
-  utilisateurId: number | null;
-  prenom: string | null;
-  texte: string;
-  heure: number;
-  soi: boolean;
-}
+export type { LigneChat };
 
 export interface Annonce {
   id: number;
@@ -599,7 +592,7 @@ export class Salle {
     // Le nouvel arrivant attend les offres de ceux qui sont déjà là.
     for (const p of m.participants) this.appel.ajouter(p.cid, { attendreOffre: true });
     if (!this.lignes.length) {
-      this.lignes = m.messages.map((x) => this.ligneDe(x, m.moi.utilisateur.id));
+      this.lignes = m.messages.map((x) => ligneDe(x, m.moi.utilisateur.id));
     }
     this.envoyerMedia();
     if (this.video) this.moteur.surReconnexion();
@@ -781,7 +774,7 @@ export class Salle {
       return;
     }
     this.compteFin = Date.now() + etat.compteARebours * 1000;
-    const maj = (): void => { this.compte = Math.max(1, Math.ceil((this.compteFin - Date.now()) / 1000)); };
+    const maj = (): void => { this.compte = secondesRestantes(this.compteFin); };
     maj();
     this.compteTimer = setInterval(maj, 100);
   }
@@ -819,21 +812,14 @@ export class Salle {
   }
 
   envoyerMessage(texte: string): boolean {
-    const t = texte.trim();
-    if (!t || t.length > LIMITES_WS.texteMessageMax) return false;
+    const t = texteEnvoyable(texte);
+    if (t === null) return false;
     return this.ws?.envoyer({ t: 'message', texte: t }) ?? false;
   }
 
-  private ligneDe(m: MessageChatWs, moiId: number | null): LigneChat {
-    return {
-      cle: `m${m.id}`, genre: 'message', utilisateurId: m.utilisateurId, prenom: m.prenom, texte: m.texte,
-      heure: Date.parse(m.envoyeLe) || Date.now(), soi: m.utilisateurId !== null && m.utilisateurId === moiId,
-    };
-  }
-
   private surMessage(m: MessageChatWs): void {
-    const ligne = this.ligneDe(m, this.moi?.utilisateur.id ?? null);
-    this.lignes = [...this.lignes, ligne].slice(-200);
+    const ligne = ligneDe(m, this.moi?.utilisateur.id ?? null);
+    this.lignes = ajouterLigne(this.lignes, ligne);
     if (!this.chatOuvert && !ligne.soi) {
       this.nonLus++;
       this.apercu = ligne;
@@ -843,9 +829,7 @@ export class Salle {
   }
 
   private ajouterSysteme(texte: string): void {
-    this.lignes = [...this.lignes, {
-      cle: `s${this.suivantChat++}`, genre: 'systeme' as const, utilisateurId: null, prenom: null, texte, heure: Date.now(), soi: false,
-    }].slice(-200);
+    this.lignes = ajouterLigne(this.lignes, ligneSysteme(this.suivantChat++, texte));
   }
 
   reagir(emoji: Emoji): void {
