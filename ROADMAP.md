@@ -89,6 +89,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Tests ajoutés : formats de lecture, lecture du fichier de réglages, libellés de pistes, validation des comptes, limite d'essais, images perdues
 - [x] Limite d'essais : `restants([])` renvoyait l'infini ; renvoie maintenant le maximum (testé)
 - [x] Salle : suivi des images perdues sorti dans `pairs.ts`, testé
+- [x] Téléchargements : bouton « Relancer » sur une ligne en erreur (`POST /api/torrents/:id/relancer` : reprise de l'import ou retour en file), testé serveur et client
 - [ ] Poursuivre le découpage de `salle.svelte.ts` (≈ 950 lignes) et de `Lecteur.svelte` (raccourcis clavier)
 
 ## Plus tard (éventuel)

@@ -9,7 +9,7 @@
   import { telechargements } from './telechargements.svelte.ts';
   import ModaleChoixFichiers from './ModaleChoixFichiers.svelte';
   import Lock from '@lucide/svelte/icons/lock';
-  import { AIDE_ESSAIM, AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailEssaim, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
+  import { AIDE_ESSAIM, AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailEssaim, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, relancable, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
   import { raccourcirNom } from '../formats.ts';
 
   /** `flottant` : feuille de la galerie (tout) ; `encours` / `partages` : une vue de la page Téléchargements. */
@@ -104,6 +104,11 @@
           <Bouton variante="secondaire" taille="s" href={t.filmIds.length === 1 ? `/galerie/${t.filmIds[0]}` : '/galerie'} data-test="voir-film">
             {t.filmIds.length === 1 ? 'Voir le film' : 'Voir la galerie'}
           </Bouton>
+        {/if}
+        {#if relancable(t)}
+          <Bouton variante="secondaire" taille="s" icone="actualiser" data-test="relancer-torrent" aria-label={`Relancer ${nomAffiche(t)}`}
+            disabled={occupes.has(t.id)} chargement={occupes.has(t.id)}
+            onclick={() => agir(t, async () => { await telechargements.relancer(t.id); toast.ok('Téléchargement relancé.'); })}>Relancer</Bouton>
         {/if}
         {#if t.etat !== 'import' && !partage}
           <Bouton variante="discret" taille="s" icone="fermer" data-test="annuler-torrent" disabled={occupes.has(t.id)}

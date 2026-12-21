@@ -18,6 +18,7 @@ export function ajouterParFichier(fichier: File): Promise<Telechargement> {
 }
 
 export const modifierTelechargement = (id: string, corps: CorpsModifTorrent) => api.patch<Telechargement>(`/api/torrents/${id}`, corps);
+export const relancerTelechargement = (id: string) => api.post<Telechargement>(`/api/torrents/${id}/relancer`, {});
 export const supprimerTelechargement = (id: string) => api.supprimer(`/api/torrents/${id}`);
 
 /** Recherche sur les index publics ; `signal` annule la précédente quand on relance. */

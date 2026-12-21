@@ -3,7 +3,7 @@
 import { INTERVALLE_SUIVI_TORRENTS, type CorpsModifTorrent, type Telechargement } from '@canape/partage';
 import { ErreurApi } from '$lib/api/client.ts';
 import * as appel from './api.ts';
-import { doitRafraichir, estActif, estEnPartage, messageAjout, nouvellementTermines, nouvellesErreurs, suivreInactivite, enAttentePlace, metadonneesLongues } from './logique.ts';
+import { messageRelance, doitRafraichir, estActif, estEnPartage, messageAjout, nouvellementTermines, nouvellesErreurs, suivreInactivite, enAttentePlace, metadonneesLongues } from './logique.ts';
 
 class MagasinTelechargements {
   liste: Telechargement[] = $state([]);
@@ -118,6 +118,15 @@ class MagasinTelechargements {
   pause = (id: string) => this.modifier(id, { pause: true });
   reprendre = (id: string) => this.modifier(id, { pause: false });
   choisirFichiers = (id: string, fichiers: number[]) => this.modifier(id, { fichiers });
+
+  /** Remet une ligne en erreur dans la file ; lève une `Error` au message en clair. */
+  async relancer(id: string): Promise<void> {
+    try { this.integrer(await appel.relancerTelechargement(id)); }
+    catch (e) {
+      await this.charger();
+      throw e instanceof ErreurApi ? new Error(messageRelance(e.statut, e.message)) : new Error(messageRelance(0));
+    }
+  }
 
   /** Annule un téléchargement en cours, ou retire de la liste une ligne finie. */
   async retirer(id: string): Promise<void> {

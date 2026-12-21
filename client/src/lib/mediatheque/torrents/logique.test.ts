@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Telechargement } from '@canape/partage';
-import { choixValide, detailChiffres, detailEssaim, detailPartage, doitRafraichir, enAttentePlace, erreurFichierTorrent, erreurMagnet, estEnPartage, estPrive, formaterRatio, libelleEtat, messageAjout, messageTrackerAffiche, metadonneesLongues, nomAffiche, nouvellementTermines, repartir, resumePanneau, suivreInactivite, totalChoisi } from './logique.ts';
+import { choixValide, detailChiffres, detailEssaim, detailPartage, doitRafraichir, enAttentePlace, erreurFichierTorrent, erreurMagnet, estEnPartage, estPrive, formaterRatio, libelleEtat, messageAjout, messageTrackerAffiche, metadonneesLongues, nomAffiche, nouvellementTermines, relancable, messageRelance, repartir, resumePanneau, suivreInactivite, totalChoisi } from './logique.ts';
 
 const sp = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 const t = (p: Partial<Telechargement> = {}): Telechargement => ({
@@ -133,4 +133,17 @@ test('réponse du tracker et attente des pairs', () => {
   assert.equal(metadonneesLongues(meta, 0, 9000), true);
   assert.equal(metadonneesLongues(t({ etat: 'metadonnees', pairs: 2 }), 0, 99999), false);
   assert.equal(suivreInactivite(new Map(), [meta], 100).get('a'), 100);
+});
+
+test('relancable : seulement une ligne en erreur', () => {
+  assert.equal(relancable({ etat: 'erreur' }), true);
+  for (const etat of ['metadonnees', 'telechargement', 'pause', 'import', 'termine', 'annule'] as const) assert.equal(relancable({ etat }), false, etat);
+});
+
+test('messageRelance : le message du serveur prime, sinon un texte lisible', () => {
+  assert.equal(messageRelance(507, 'Ton espace est plein : libère de la place avant de relancer.'), 'Ton espace est plein : libère de la place avant de relancer.');
+  assert.match(messageRelance(409), /Impossible de relancer/);
+  assert.match(messageRelance(404), /n’existe plus/);
+  assert.match(messageRelance(0), /joindre le serveur/);
+  assert.match(messageRelance(500, 'boom'), /problème \(500\)/);
 });

@@ -111,6 +111,28 @@ describe('torrents : ajout, doublons, pause, annulation', () => {
     await supprimer(t.app, `/api/torrents/${encore.json().id}`, alice);
   });
 
+  test('relancer : seulement une ligne en erreur, de son propriétaire ; elle repart en file sans message d\'erreur', async () => {
+    const tel = (await post(t.app, '/api/torrents', { magnet: magnet() }, alice)).json();
+    const url = `/api/torrents/${tel.id}/relancer`;
+    assert.equal((await post(t.app, url, {})).statusCode, 401);
+    // Pas en erreur : rien à relancer.
+    assert.equal((await post(t.app, url, {}, alice)).statusCode, 409);
+
+    t.db.prepare("UPDATE telechargements SET etat = 'erreur', erreur = ? WHERE id = ?").run('Le disque du serveur est plein', tel.id);
+    assert.equal((await liste(t, alice)).telechargements[0]?.erreur, 'Le disque du serveur est plein');
+    assert.equal((await post(t.app, url, {}, bob)).statusCode, 404);
+    assert.equal((await post(t.app, '/api/torrents/inconnu/relancer', {}, alice)).statusCode, 404);
+
+    const r = await post(t.app, url, {}, alice);
+    assert.equal(r.statusCode, 200);
+    assert.ok(['metadonnees', 'telechargement'].includes(r.json().etat), r.json().etat);
+    assert.equal(r.json().erreur, null);
+    // Déjà relancée : plus en erreur.
+    assert.equal((await post(t.app, url, {}, alice)).statusCode, 409);
+    await supprimer(t.app, `/api/torrents/${tel.id}`, alice);
+    await supprimer(t.app, `/api/torrents/${tel.id}`, alice);
+  });
+
 });
 
 describe('torrents : limite des ajouts', () => {

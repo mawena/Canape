@@ -497,7 +497,7 @@ export class Torrents {
       let partage: boolean;
       if (l.moteur === 'transmission') {
         // Le fichier reste en place (le film en est un lien physique) : le torrent est retiré ou partagé après l'import.
-        if (!enLigne) this.enregistrerTransmission(l); // reprise après un arrêt : Transmission le retrouve par son empreinte
+        if (!enLigne && (l.source.startsWith('magnet:') || existsSync(path.join(this.config.telechargements, l.source)))) this.enregistrerTransmission(l); // reprise après un arrêt : Transmission le retrouve par son empreinte
         partage = this.veutPartager(l);
         if (partage) { this.partages.add(id); this.demanderPartage(l); }
       } else {
@@ -628,6 +628,36 @@ export class Torrents {
       this.db.prepare('UPDATE telechargements SET etat = ? WHERE id = ?').run(fichiers ? 'telechargement' : 'metadonnees', id);
       this.planifier();
     }
+    return this.vue(this.ligne(id)!);
+  }
+
+  /**
+   * Relance une ligne en erreur. Données gardées (échec de l'ajout à la galerie) : l'import reprend depuis le dossier.
+   * Sinon le torrent retourne dans la file (Transmission revérifie ce qui est déjà reçu).
+   */
+  async relancer(u: UtilisateurConnecte, id: string): Promise<Telechargement> {
+    const l = this.visible(u, id);
+    if (!this.actif) throw interdit('Les torrents sont désactivés sur ce serveur.');
+    if (l.etat !== 'erreur') throw new ErreurHttp(409, 'conflit', "Ce téléchargement n'est pas en erreur : il n'y a rien à relancer.");
+    if (this.imports.has(id)) throw new ErreurHttp(409, 'conflit', "L'ajout à ta galerie est déjà en cours.");
+    const fichiers = jsonOu<FichierTorrent[] | null>(l.fichiers, null);
+    if (fichiers && existsSync(this.dossier(id))) {
+      this.db.prepare("UPDATE telechargements SET etat = 'import', erreur = NULL, termine_le = NULL WHERE id = ?").run(id);
+      this.suivre(this.importer(id));
+      return this.vue(this.ligne(id)!);
+    }
+    if (!l.source.startsWith('magnet:') && !existsSync(path.join(this.config.telechargements, l.source))) {
+      throw new ErreurHttp(409, 'conflit', "Le fichier .torrent n'est plus là : retire la ligne et ajoute le torrent de nouveau.");
+    }
+    const doublon = this.db.prepare(`SELECT 1 FROM telechargements WHERE info_hash = ? AND id <> ? AND (etat IN (${EN_COURS.map(() => '?').join(',')}) OR en_partage = 1)`)
+      .get(l.info_hash, id, ...EN_COURS);
+    if (doublon) throw new ErreurHttp(409, 'conflit', 'Ce torrent est déjà en cours de téléchargement.');
+    if (l.octets_total !== null && this.quotaDepasse(l.proprietaire_id, id, l.octets_total)) {
+      throw new ErreurHttp(507, 'quota_depasse', 'Ton espace est plein : libère de la place avant de relancer.');
+    }
+    this.db.prepare('UPDATE telechargements SET etat = ?, erreur = NULL, termine_le = NULL WHERE id = ?').run(fichiers ? 'telechargement' : 'metadonnees', id);
+    this.planifier();
+    if (!this.envoyes.has(id)) this.db.prepare("UPDATE telechargements SET etat = 'telechargement' WHERE id = ? AND etat = 'metadonnees'").run(id);
     return this.vue(this.ligne(id)!);
   }
 

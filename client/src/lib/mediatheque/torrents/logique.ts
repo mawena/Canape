@@ -156,6 +156,21 @@ export function erreurFichierTorrent(nom: string, taille: number): string | null
   return null;
 }
 
+/** Seule une ligne en erreur peut être relancée. */
+export const relancable = (t: Pick<Telechargement, 'etat'>): boolean => t.etat === 'erreur';
+
+/** Message en clair quand « Relancer » échoue (le message du serveur prime quand il existe). */
+export function messageRelance(statut: number, messageServeur = ''): string {
+  const m = messageServeur.trim();
+  switch (statut) {
+    case 401: return 'Ta session a expiré : reconnecte-toi puis réessaie.';
+    case 404: return 'Ce téléchargement n’existe plus : actualise la liste.';
+    case 0: return 'Impossible de joindre le serveur. Vérifie ta connexion.';
+    case 409: case 507: case 403: return m || 'Impossible de relancer ce téléchargement pour le moment.';
+    default: return statut >= 500 ? `Le serveur a rencontré un problème (${statut}). Réessaie dans un instant.` : m || 'Impossible de relancer ce téléchargement.';
+  }
+}
+
 /** Message en clair pour une erreur de l'API à l'ajout. */
 export function messageAjout(statut: number, messageServeur = ''): string {
   switch (statut) {
