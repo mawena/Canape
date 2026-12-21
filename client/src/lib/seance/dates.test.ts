@@ -18,3 +18,10 @@ test('ISO et message d’invitation', () => {
   assert.equal(versIso('2026-11-14T21:00'), new Date(2026, 10, 14, 21, 0).toISOString());
   assert.equal(messageInvitation('Les Heures bleues', null, 'https://c/r/x'), 'Ce soir, on regarde Les Heures bleues. Voici le lien : https://c/r/x');
 });
+
+test('versIso : un champ vide ou illisible donne null au lieu de lever une erreur', async () => {
+  const { versIso } = await import('./dates.ts');
+  assert.equal(versIso(''), null);
+  assert.equal(versIso('pas une date'), null);
+  assert.equal(versIso('2026-12-21T21:00'), new Date('2026-12-21T21:00').toISOString());
+});

@@ -109,7 +109,11 @@
     try {
       const corps: CorpsCreerSeance = { ...filmsDuCorps(programme), invites };
       if (titre.trim()) corps.titre = titre.trim();
-      if (!maintenant) corps.prevueLe = versIso(quand);
+      if (!maintenant) {
+        const prevue = versIso(quand);
+        if (prevue === null) { erreur = 'Choisis une date et une heure.'; return; }
+        corps.prevueLe = prevue;
+      }
       creee = await api.post<Seance>('/api/seances', corps);
       const l = await api.post<ReponseLienSeance>(`/api/seances/${creee.id}/lien`);
       lien = l.lien;

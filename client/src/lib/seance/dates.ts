@@ -20,9 +20,10 @@ export function ceSoir21h(maintenant = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** `datetime-local` (heure locale) vers ISO UTC pour l'API. */
-export function versIso(local: string): string {
-  return new Date(local).toISOString();
+/** `datetime-local` (heure locale) vers ISO UTC pour l'API ; `null` si le champ est vide ou illisible. */
+export function versIso(local: string): string | null {
+  const d = new Date(local);
+  return local && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
 }
 
 /** Message à coller dans une conversation. */
