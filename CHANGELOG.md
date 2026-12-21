@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.57.2] - 2026-12-21
+
+### Corrigé
+- Regroupement automatique des sagas : un film dont le titre commence par le nom d'une saga (« X-Men The Last Stand », « X-Men Origins : Wolverine ») rejoint désormais « X-Men », dans la galerie comme sur la page de la saga.
+
 ## [1.57.1] - 2026-12-21
 
 ### Modifié

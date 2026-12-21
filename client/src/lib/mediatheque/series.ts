@@ -37,6 +37,24 @@ export function racineTitre(titre: string): string {
 export const nomSaga = (films: Film[]): string =>
   films.map((f) => racineTitre(f.titre)).filter(Boolean).sort((a, b) => a.length - b.length)[0] ?? films[0]?.titre ?? '';
 
+/** Titre complet sans accents ni ponctuation (« X-Men Origins : Wolverine » → « x men origins wolverine »). */
+const titreNormalise = (titre: string): string => titre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Le titre appartient-il à la saga de base `base` ? Même base, ou titre qui commence par elle (« X-Men The Last Stand » dans « x men »). */
+export function estDeSaga(titre: string, base: string): boolean {
+  if (baseSaga(titre) === base) return true;
+  const t = titreNormalise(titre);
+  return base.length >= 3 && t.startsWith(`${base} `);
+}
+
+/** Base de regroupement d'un film : la plus courte base d'un autre film dont le titre commence par elle, sinon sa propre base. */
+function baseDeGroupe(titre: string, bases: ReadonlySet<string>): string {
+  const propre = baseSaga(titre);
+  let meilleure = propre;
+  for (const b of bases) if (b.length >= 3 && b.length < meilleure.length && estDeSaga(titre, b)) meilleure = b;
+  return meilleure;
+}
+
 export const cleSaga = (f: Film): string => `${f.proprietaireId}|saga|${baseSaga(f.titre)}`;
 export const urlSaga = (s: Saga): string => `/galerie/saga?c=${encodeURIComponent(baseSaga(s.base))}&p=${s.proprietaireId}`;
 
@@ -54,20 +72,23 @@ export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie
   }
   for (const s of series.values()) s.episodes.sort(parSaisonEpisode);
   if (!sagas) return sortie;
+  const bases = new Set<string>();
+  for (const e of sortie) if (!('episodes' in e) && e.categorie === 'film' && baseSaga(e.titre).length >= 2) bases.add(baseSaga(e.titre));
+  const cleDe = (e: Film): string => `${e.proprietaireId}|saga|${baseDeGroupe(e.titre, bases)}`;
   const parBase = new Map<string, Film[]>();
   for (const e of sortie) {
     if ('episodes' in e || e.categorie !== 'film' || baseSaga(e.titre).length < 2) continue;
-    parBase.set(cleSaga(e), [...(parBase.get(cleSaga(e)) ?? []), e]);
+    parBase.set(cleDe(e), [...(parBase.get(cleDe(e)) ?? []), e]);
   }
   const vus = new Set<string>();
   return sortie.flatMap((e): Array<Film | Serie | Saga> => {
     if ('episodes' in e || e.categorie !== 'film') return [e];
-    const cle = cleSaga(e); const groupe = parBase.get(cle);
+    const cle = cleDe(e); const groupe = parBase.get(cle);
     if (!groupe || groupe.length < 2) return [e];
     if (vus.has(cle)) return [];
     vus.add(cle);
     const films = [...groupe].sort((a, b) => (a.annee ?? 9999) - (b.annee ?? 9999) || a.titre.localeCompare(b.titre, 'fr', { numeric: true }));
-    return [{ saga: true, cle, base: baseSaga(e.titre), proprietaireId: e.proprietaireId, films, representant: films.find((f) => f.aAffiche) ?? films[0]! }];
+    return [{ saga: true, cle, base: baseDeGroupe(e.titre, bases), proprietaireId: e.proprietaireId, films, representant: films.find((f) => f.aAffiche) ?? films[0]! }];
   });
 }
 
