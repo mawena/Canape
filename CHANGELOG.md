@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.57.1] - 2026-12-21
+
+### Modifié
+- « Ranger dans une saga » : un seul champ avec complétion. En tapant, les sagas existantes se filtrent (accents et casse ignorés) ; un clic ou Entrée sur un nom identique range dans la saga existante, sinon le bouton propose de créer « … » et d'y ranger.
+
 ## [1.57.0] - 2026-12-21
 
 ### Ajouté
