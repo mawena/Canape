@@ -1,5 +1,5 @@
 import type { Film, Suivi } from '@canape/partage';
-import { baseSaga, cleSerie } from '../mediatheque/series.ts';
+import { cleSaga, cleSerie } from '../mediatheque/series.ts';
 
 /**
  * « Pour toi » : des films pas encore vus, classés selon les genres de ce qui a déjà été regardé (les titres terminés
@@ -18,7 +18,7 @@ export function pourToi(films: Film[], suivis: Suivi[], max = 8): Film[] {
     if (!f) continue;
     const poids = s.termine ? 2 : s.position > 0 ? 1 : 0;
     for (const g of f.genres) affinite.set(g, (affinite.get(g) ?? 0) + poids);
-    if (f.saison != null) seriesVues.add(cleSerie(f)); else sagasVues.add(`${f.proprietaireId}|${baseSaga(f.titre)}`);
+    if (f.saison != null) seriesVues.add(cleSerie(f)); else sagasVues.add(cleSaga(f));
   }
   if (affinite.size === 0) return [];
   const total = Math.max(...affinite.values());
@@ -35,7 +35,7 @@ export function pourToi(films: Film[], suivis: Suivi[], max = 8): Film[] {
       if (seriesVues.has(cle)) continue;
     }
     let note = f.genres.reduce((n, g) => n + (affinite.get(g) ?? 0) / total, 0);
-    if (f.saison == null && sagasVues.has(`${f.proprietaireId}|${baseSaga(f.titre)}`)) note += 1;
+    if (f.saison == null && sagasVues.has(cleSaga(f))) note += 1;
     if (note <= 0) continue;
     if (f.annee) note += Math.max(0, 1 - (annee - f.annee) / 30) * 0.5;
     notes.push({ f, note });

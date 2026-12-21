@@ -41,3 +41,17 @@ test('X-Men : les titres qui commencent par la base rejoignent la saga', () => {
   assert.equal(sortie.length, 1);
   assert.equal((sortie[0] as { films: unknown[] }).films.length, 4);
 });
+
+test('collection TMDB : les Harry Potter en français se regroupent', () => {
+  const c = { collectionId: 1241, collectionNom: 'Saga Harry Potter' };
+  const films = [
+    { ...film('h1', 'Harry Potter à l\'école des sorciers', 2001), ...c },
+    { ...film('h2', 'Harry Potter et la Chambre des secrets', 2002), ...c },
+    film('d', 'Dune', 2021),
+  ];
+  const r = regrouperSeries(films);
+  assert.equal(r.length, 2);
+  const s = r.find((e) => 'saga' in e) as { films: unknown[]; base: string };
+  assert.equal(s.films.length, 2);
+  assert.equal(s.base, 'harry potter');
+});

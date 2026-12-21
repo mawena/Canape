@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.58.0] - 2026-12-21
+
+### Ajouté
+- Collection TMDB des films (« Saga Harry Potter ») : récupérée à l'ajout et rattrapée en arrière-plan pour les films existants. Les sagas dont les titres n'ont pas de base commune (Harry Potter en français, etc.) se regroupent désormais d'elles-mêmes, et la saga prend le nom de la collection.
+
 ## [1.57.2] - 2026-12-21
 
 ### Corrigé

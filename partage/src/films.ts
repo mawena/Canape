@@ -78,6 +78,9 @@ export interface Film {
   realisateurs: string[];
   acteurs: string[];
   pays: string[];
+  /** Collection TMDB (« Saga Harry Potter ») ; sert à regrouper les sagas. */
+  collectionId: number | null;
+  collectionNom: string | null;
   tmdbId: number | null;
   /** `musique` : titre (audio seul) ou clip (vidéo) de la section Musique. */
   categorie: CategorieFilm;
