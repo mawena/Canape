@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.50.0] (2026-12-21)
+
+### Ajouté
+- Lecteur : interrupteur « Lecture auto du suivant » dans les réglages. Désactivé, l'épisode suivant n'est plus lancé tout seul à la fin (le bouton « Suivant » reste proposé). Choix retenu sur l'appareil.
+
 ## [1.49.1] (2026-12-21)
 
 ### Corrigé
