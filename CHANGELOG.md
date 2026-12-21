@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.58.1] - 2026-12-21
+
+### Corrigé
+- Un film dont le titre commence par le nom d'une saga y reste (« X-Men Origins : Wolverine » dans « X-Men »), même si TMDB le classe dans une autre collection.
+
 ## [1.58.0] - 2026-12-21
 
 ### Ajouté

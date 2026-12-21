@@ -55,3 +55,8 @@ test('collection TMDB : les Harry Potter en français se regroupent', () => {
   assert.equal(s.films.length, 2);
   assert.equal(s.base, 'harry potter');
 });
+
+test('collection « Wolverine » : le film X-Men Origins reste dans X-Men', () => {
+  const r = regrouperSeries([film('a', 'X-Men', 2000), film('b', 'X-Men Origins : Wolverine', 2009), { ...film('c', 'The Wolverine', 2013), collectionNom: 'Wolverine - Saga' }, { ...film('d', 'X-Men Origins : Wolverine', 2009), collectionNom: 'Wolverine - Saga' }]);
+  assert.equal(r.filter((e) => 'saga' in e).length, 1);
+});
