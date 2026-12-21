@@ -13,6 +13,8 @@ export interface DetailsTmdb {
   realisateurs: string[];
   acteurs: string[];
   pays: string[];
+  collectionId: number | null;
+  collectionNom: string;
   affiche: string | null;
   fond: string | null;
 }
@@ -23,6 +25,7 @@ interface ResultatBrut {
   production_countries?: Array<{ name: string }>;
   credits?: { cast?: Array<{ name: string }>; crew?: Array<{ name: string; job?: string }> };
   created_by?: Array<{ name: string }>;
+  belongs_to_collection?: { id: number; name: string } | null;
 }
 
 const unique = (l: string[]): string[] => [...new Set(l.map((n) => n.trim()).filter(Boolean))];
@@ -78,6 +81,7 @@ export class Tmdb {
       realisateurs: unique(type === 'serie' ? (r.created_by ?? []).map((p) => p.name) : (r.credits?.crew ?? []).filter((p) => p.job === 'Director').map((p) => p.name)),
       acteurs: unique((r.credits?.cast ?? []).map((p) => p.name)).slice(0, 15),
       pays: unique((r.production_countries ?? []).map((p) => p.name)),
+      collectionId: r.belongs_to_collection?.id ?? null, collectionNom: r.belongs_to_collection?.name ?? '',
       affiche: r.poster_path ?? null, fond: r.backdrop_path ?? null,
     };
   }

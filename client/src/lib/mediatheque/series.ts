@@ -35,7 +35,7 @@ export function racineTitre(titre: string): string {
 }
 /** Nom affiché d'une saga : la plus courte des racines de ses titres. */
 export const nomSaga = (films: Film[]): string =>
-  films.map((f) => racineTitre(f.titre)).filter(Boolean).sort((a, b) => a.length - b.length)[0] ?? films[0]?.titre ?? '';
+  films.flatMap((f) => [racineTitre(f.titre), f.collectionNom ? nomCollection(f.collectionNom) : '']).filter(Boolean).sort((a, b) => a.length - b.length)[0] ?? films[0]?.titre ?? '';
 
 /** Titre complet sans accents ni ponctuation (« X-Men Origins : Wolverine » → « x men origins wolverine »). */
 const titreNormalise = (titre: string): string => titre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -47,6 +47,16 @@ export function estDeSaga(titre: string, base: string): boolean {
   return base.length >= 3 && t.startsWith(`${base} `);
 }
 
+/** Nom de collection TMDB sans « Saga » / « Collection » : « Saga Harry Potter » → « Harry Potter ». */
+export const nomCollection = (nom: string): string =>
+  nom.replace(/^\s*(?:la\s+)?(?:saga|collection|trilogie)\s+(?:des?\s+|du\s+|d['’]\s*)?/i, '').replace(/\s*[-–:]?\s*(?:saga|collection|trilogie|trilogy|franchise|film collection)\s*$/i, '').trim() || nom.trim();
+
+/** Base de saga issue de la collection TMDB du film, ou `null`. */
+const baseCollection = (f: Film): string | null => (f.collectionNom ? baseSaga(nomCollection(f.collectionNom)) || null : null);
+
+/** Le film appartient-il à la saga de base `base` ? Par sa collection TMDB, sinon par son titre. */
+export const filmEstDeSaga = (f: Film, base: string): boolean => baseCollection(f) === base || estDeSaga(f.titre, base);
+
 /** Base de regroupement d'un film : la plus courte base d'un autre film dont le titre commence par elle, sinon sa propre base. */
 function baseDeGroupe(titre: string, bases: ReadonlySet<string>): string {
   const propre = baseSaga(titre);
@@ -55,7 +65,7 @@ function baseDeGroupe(titre: string, bases: ReadonlySet<string>): string {
   return meilleure;
 }
 
-export const cleSaga = (f: Film): string => `${f.proprietaireId}|saga|${baseSaga(f.titre)}`;
+export const cleSaga = (f: Film): string => `${f.proprietaireId}|saga|${baseCollection(f) ?? baseSaga(f.titre)}`;
 export const urlSaga = (s: Saga): string => `/galerie/saga?c=${encodeURIComponent(baseSaga(s.base))}&p=${s.proprietaireId}`;
 
 /** Regroupe les épisodes en séries, puis les films d'une même saga (deux au moins) ; garde l'ordre de la liste (le groupe prend la place de son premier élément). */
@@ -73,8 +83,9 @@ export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie
   for (const s of series.values()) s.episodes.sort(parSaisonEpisode);
   if (!sagas) return sortie;
   const bases = new Set<string>();
-  for (const e of sortie) if (!('episodes' in e) && e.categorie === 'film' && baseSaga(e.titre).length >= 2) bases.add(baseSaga(e.titre));
-  const cleDe = (e: Film): string => `${e.proprietaireId}|saga|${baseDeGroupe(e.titre, bases)}`;
+  for (const e of sortie) if (!('episodes' in e) && e.categorie === 'film' && baseSaga(e.titre).length >= 2) { bases.add(baseSaga(e.titre)); const c = baseCollection(e); if (c) bases.add(c); }
+  const baseDe = (e: Film): string => baseCollection(e) ?? baseDeGroupe(e.titre, bases);
+  const cleDe = (e: Film): string => `${e.proprietaireId}|saga|${baseDe(e)}`;
   const parBase = new Map<string, Film[]>();
   for (const e of sortie) {
     if ('episodes' in e || e.categorie !== 'film' || baseSaga(e.titre).length < 2) continue;
@@ -88,7 +99,7 @@ export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie
     if (vus.has(cle)) return [];
     vus.add(cle);
     const films = [...groupe].sort((a, b) => (a.annee ?? 9999) - (b.annee ?? 9999) || a.titre.localeCompare(b.titre, 'fr', { numeric: true }));
-    return [{ saga: true, cle, base: baseDeGroupe(e.titre, bases), proprietaireId: e.proprietaireId, films, representant: films.find((f) => f.aAffiche) ?? films[0]! }];
+    return [{ saga: true, cle, base: baseDe(e), proprietaireId: e.proprietaireId, films, representant: films.find((f) => f.aAffiche) ?? films[0]! }];
   });
 }
 
