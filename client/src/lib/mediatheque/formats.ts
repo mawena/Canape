@@ -5,9 +5,10 @@ const NOMBRE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 /** 1 288 490 188 → « 1,2 Go ». */
 export function formaterTaille(octets: number): string {
   const unites = ['o', 'Ko', 'Mo', 'Go', 'To'];
-  let v = Math.max(0, octets);
+  let v = Number.isFinite(octets) ? Math.max(0, octets) : 0;
   let i = 0;
-  while (v >= 1000 && i < unites.length - 1) { v /= 1000; i++; }
+  // 999 999 o s'arrondit à « 1 000 Ko » : on passe à l'unité du dessus dès que l'arrondi atteint 1000.
+  while ((i === 0 ? v >= 1000 : Math.round(v * 10) / 10 >= 1000) && i < unites.length - 1) { v /= 1000; i++; }
   return `${i === 0 ? Math.round(v) : NOMBRE.format(v)} ${unites[i]}`;
 }
 

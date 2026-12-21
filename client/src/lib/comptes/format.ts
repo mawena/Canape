@@ -4,9 +4,10 @@ const UNITES = ['o', 'Ko', 'Mo', 'Go', 'To'] as const;
 
 /** 1536 → « 1,5 Ko » (base 1024, virgule française). */
 export function formaterOctets(octets: number): string {
-  let v = Math.max(0, octets);
+  let v = Number.isFinite(octets) ? Math.max(0, octets) : 0;
   let i = 0;
-  while (v >= 1024 && i < UNITES.length - 1) { v /= 1024; i++; }
+  // 1 048 575 o s'arrondit à « 1024 Ko » : on passe à l'unité du dessus dès que l'arrondi atteint 1024.
+  while ((i === 0 ? v >= 1024 : Math.round(v) >= 1024) && i < UNITES.length - 1) { v /= 1024; i++; }
   const texte = i === 0 || v >= 100 ? String(Math.round(v)) : v.toFixed(1).replace(/\.0$/, '').replace('.', ',');
   return `${texte} ${UNITES[i]}`;
 }
@@ -27,7 +28,7 @@ export function analyserTaille(texte: string): number | null {
 
 /** Adresse de retour après connexion : uniquement un chemin interne (pas d'adresse externe ni de `//`). */
 export function retourSur(retour: string | null | undefined): string {
-  if (!retour || !retour.startsWith('/') || retour.startsWith('//') || retour.startsWith('/\\') || /[\r\n]/.test(retour)) return '/';
+  if (!retour || !retour.startsWith('/') || retour.startsWith('//') || retour.startsWith('/\\') || /[\u0000-\u001f\u007f]/.test(retour)) return '/';
   if (retour.startsWith('/connexion') || retour.startsWith('/invitation') || retour.startsWith('/inscription')) return '/';
   return retour;
 }
@@ -55,7 +56,7 @@ export function dateCourte(iso: string | null): string {
 /** « dans 6 jours », « demain », « aujourd'hui », « expiré ». */
 export function expireDans(iso: string, maintenant = Date.now()): string {
   const ms = Date.parse(iso) - maintenant;
-  if (ms <= 0) return 'expiré';
+  if (Number.isNaN(ms) || ms <= 0) return 'expiré';
   const jours = Math.ceil(ms / 86_400_000);
   if (jours <= 1) return "expire aujourd'hui";
   return `expire dans ${jours} jours`;

@@ -47,3 +47,18 @@ test('expireDans et pourcentage', () => {
   assert.equal(pourcentage(5, 0), 0);
   assert.equal(pourcentage(500, 200), 100);
 });
+
+test("formaterOctets : l'arrondi ne montre jamais 1024 d'une unité, et un nombre invalide donne 0 o", () => {
+  assert.equal(formaterOctets(1024 ** 2 - 1).replace(/[\s\u00a0\u202f]/g, ' '), '1 Mo');
+  assert.equal(formaterOctets(Number.NaN), '0 o');
+});
+
+test("retourSur refuse les adresses qu'un navigateur lit comme externes (tabulation, caractères de contrôle)", () => {
+  assert.equal(retourSur('/\t/evil.example'), '/');
+  assert.equal(retourSur('/\u0000x'), '/');
+  assert.equal(retourSur('/galerie?q=a b'), '/galerie?q=a b');
+});
+
+test('expireDans : une date illisible est « expiré », jamais « NaN jours »', () => {
+  assert.equal(expireDans('pas une date'), 'expiré');
+});

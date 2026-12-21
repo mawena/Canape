@@ -21,3 +21,11 @@ test('noms raccourcis au milieu, langues, teintes stables', () => {
   assert.equal(teinteTitre('Dune'), teinteTitre('Dune'));
   assert.ok(teinteTitre('Dune') >= 0 && teinteTitre('Dune') < 360);
 });
+
+test("formaterTaille : l'arrondi ne montre jamais 1 000 d'une unité, et un nombre invalide donne 0 o", () => {
+  const n = (t: string): string => t.replace(/[\s\u00a0\u202f]/g, ' ');
+  assert.equal(n(formaterTaille(999_999)), '1 Mo');
+  assert.equal(n(formaterTaille(999_949_999)), '999,9 Mo');
+  assert.equal(n(formaterTaille(Number.NaN)), '0 o');
+  assert.equal(n(formaterTaille(-1)), '0 o');
+});

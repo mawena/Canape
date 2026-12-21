@@ -6,15 +6,16 @@ const decimal = new Intl.NumberFormat('fr', { maximumFractionDigits: 1, minimumF
 const NBSP = ' ';
 
 export function formatPourcent(valeur: number): string {
-  return pourcent.format(Math.min(1, Math.max(0, valeur))).replace(/\s/g, ' ');
+  return pourcent.format(!Number.isNaN(valeur) ? Math.min(1, Math.max(0, valeur)) : 0).replace(/\s/g, ' ');
 }
 
 /** 4 400 000 000 → « 4,1 Go » ; espace fine insécable avant l'unité. */
 export function formatOctets(n: number): string {
   const unites = ['o', 'Ko', 'Mo', 'Go', 'To'];
-  let v = n;
+  let v = Number.isFinite(n) ? Math.max(0, n) : 0;
   let i = 0;
-  while (v >= 1024 && i < unites.length - 1) {
+  // 1 048 575 o s'arrondit à « 1 024,0 Ko » : on passe à l'unité du dessus dès que l'arrondi atteint 1024.
+  while ((i === 0 ? v >= 1024 : Math.round(v * 10) / 10 >= 1024) && i < unites.length - 1) {
     v /= 1024;
     i++;
   }
@@ -23,7 +24,7 @@ export function formatOctets(n: number): string {
 
 /** 1,42 → « 1,4× » ; `null` → « — ». */
 export function formatVitesse(v: number | null): string {
-  return v === null ? '—' : `${decimal.format(v)}${NBSP}×`;
+  return v === null || !Number.isFinite(v) ? '—' : `${decimal.format(v)}${NBSP}×`;
 }
 
 export const TEXTE_ETAT: Record<EtatPreparation, string> = {
