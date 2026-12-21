@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.51.1] (2026-12-21)
+
+### Corrigé
+- Ajout par torrent : on peut maintenant coller plusieurs liens magnet (un par ligne) ou choisir/déposer plusieurs fichiers `.torrent` en une fois.
+
 ## [1.51.0] (2026-12-21)
 
 ### Ajouté
