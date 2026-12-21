@@ -2,17 +2,22 @@
 import type {
   CorpsAjoutTorrent, CorpsModifTorrent, CorpusRecherche, ListeTelechargements, ReponseRecherche, Telechargement,
 } from '@canape/partage';
+import type { Visibilite } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
+
+export interface PartageTorrent { visibilite?: Visibilite; partages?: number[] }
 
 export const listerTelechargements = (signal?: AbortSignal) =>
   api.get<ListeTelechargements>('/api/torrents', signal ? { signal } : undefined);
 
-export const ajouterParMagnet = (magnet: string) => api.post<Telechargement>('/api/torrents', { magnet } satisfies CorpsAjoutTorrent);
+export const ajouterParMagnet = (magnet: string, partage: PartageTorrent = {}) => api.post<Telechargement>('/api/torrents', { magnet, ...partage } satisfies CorpsAjoutTorrent);
 
-export const ajouterParLien = (lien: string) => api.post<Telechargement>('/api/torrents', { lien } satisfies CorpsAjoutTorrent);
+export const ajouterParLien = (lien: string, partage: PartageTorrent = {}) => api.post<Telechargement>('/api/torrents', { lien, ...partage } satisfies CorpsAjoutTorrent);
 
-export function ajouterParFichier(fichier: File): Promise<Telechargement> {
+export function ajouterParFichier(fichier: File, partage: PartageTorrent = {}): Promise<Telechargement> {
   const f = new FormData();
+  // Les champs texte passent avant le fichier : le serveur les lit avec lui.
+  if (partage.visibilite) { f.append('visibilite', partage.visibilite); f.append('partages', JSON.stringify(partage.partages ?? [])); }
   f.append('fichier', fichier);
   return api.post<Telechargement>('/api/torrents', f);
 }

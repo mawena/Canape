@@ -1,5 +1,5 @@
 // Appels de l'API médiathèque.
-import type { CategorieFilm, CandidatTmdb, CorpsPlaylist, CorpsSuivi, Playlist, PlaylistResume, Suivi, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
+import type { CategorieFilm, CandidatTmdb, CorpsPlaylist, CorpsSaga, SagaManuelle, CorpsSuivi, Playlist, PlaylistResume, Suivi, CorpsModifierFilm, EtatEnvie, Film, FilmAVoir, SousTitreExterne, UtilisateurPublic, VueFilms } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
 
 export type TriFilms = 'recents' | 'titre' | 'annee' | 'artiste';
@@ -41,3 +41,11 @@ export const playlistsDuFilm = (filmId: string) => api.get<string[]>(`/api/films
 export const listerSuivi = (ids: string[]) => api.get<Suivi[]>(`/api/suivi${ids.length ? `?ids=${ids.join(',')}` : ''}`);
 export const noterSuivi = (filmId: string, corps: CorpsSuivi) => api.put<Suivi>(`/api/films/${filmId}/suivi`, corps);
 export const effacerSuivi = (filmId: string) => api.supprimer(`/api/films/${filmId}/suivi`);
+
+// ---- Sagas manuelles ----
+export const listerSagas = () => api.get<SagaManuelle[]>('/api/sagas');
+export const creerSaga = (corps: CorpsSaga) => api.post<SagaManuelle>('/api/sagas', corps);
+export const modifierSaga = (id: string, corps: CorpsSaga) => api.patch<SagaManuelle>(`/api/sagas/${id}`, corps);
+export const supprimerSaga = (id: string) => api.supprimer(`/api/sagas/${id}`);
+export const ajouterFilmsASaga = (id: string, filmIds: string[]) => api.post<SagaManuelle>(`/api/sagas/${id}/films`, { filmIds });
+export const retirerFilmDeSaga = (id: string, filmId: string) => api.supprimer(`/api/sagas/${id}/films/${filmId}`);

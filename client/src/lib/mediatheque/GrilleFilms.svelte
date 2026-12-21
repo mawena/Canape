@@ -1,5 +1,7 @@
 <script lang="ts">
-  import type { EtatEnvie, Film } from '@canape/partage';
+  import type { EtatEnvie, Film, SagaManuelle } from '@canape/partage';
+  import { modifierSaga } from './api.ts';
+  import { filmVide, idsFilmsSaga, representantSaga, sagaDeChaqueFilm, sousSagas, urlSagaManuelle, descendantes } from './sagas-manuelles.ts';
   import CarteAffiche from './CarteAffiche.svelte';
   import { renommerSaga, renommerSerie } from './renommer.ts';
   import { nomSaga, regrouperSeries, urlSaga, urlSerie, type Saga, type Serie } from './series.ts';
@@ -13,9 +15,18 @@
     surBascule?: (films: Film[]) => void;
     /** Regrouper les films d'une même saga en une carte (faux dans la page d'une saga). */
     sagas?: boolean;
+    /** Sagas manuelles : leurs cartes (celles de `niveau`) passent avant les films, et les films rangés dans une autre saga sont masqués. `tousLesFilms` sert aux affiches et au menu. */
+    sagasManuelles?: SagaManuelle[];
+    niveau?: string | null;
+    tousLesFilms?: Film[];
   }
-  let { films, surEnvie, selection, surBascule, sagas = true }: Props = $props();
-  const elements = $derived(regrouperSeries(films, sagas));
+  let { films, surEnvie, selection, surBascule, sagas = true, sagasManuelles, niveau = null, tousLesFilms }: Props = $props();
+  const rangement = $derived(sagasManuelles ? sagaDeChaqueFilm(sagasManuelles) : null);
+  const visibles = $derived(rangement ? films.filter((f) => (rangement.get(f.id) ?? null) === niveau) : films);
+  const elements = $derived(regrouperSeries(visibles, sagas));
+  const cartesSagas = $derived(sagasManuelles ? sousSagas(sagasManuelles, niveau) : []);
+  const catalogue = $derived(tousLesFilms ?? films);
+  const filmsDeSaga = (s: SagaManuelle): Film[] => { const ids = new Set(idsFilmsSaga(sagasManuelles ?? [], s.id)); return catalogue.filter((f) => ids.has(f.id)); };
   type Element = Film | Serie | Saga;
   const estSerie = (e: Element): e is Serie => 'episodes' in e;
   const estSaga = (e: Element): e is Saga => 'saga' in e;
@@ -24,6 +35,13 @@
 </script>
 
 <ul class="grille">
+  {#each cartesSagas as s (s.id)}
+    {@const groupe = filmsDeSaga(s)}
+    <li>
+      <CarteAffiche film={representantSaga(sagasManuelles ?? [], s.id, catalogue) ?? filmVide(s.nom)} href={urlSagaManuelle(s.id)} nbFilms={groupe.length} sousSagas={descendantes(sagasManuelles ?? [], s.id).length} {groupe} nom={s.nom}
+        sagaManuelle={{ id: s.id, nom: s.nom }} renommer={{ libelle: 'la saga', nom: s.nom, appliquer: async (n) => { await modifierSaga(s.id, { nom: n }); } }} />
+    </li>
+  {/each}
   {#each elements as e (estSerie(e) || estSaga(e) ? e.cle : e.id)}
     <li class:coche={coche(e)}>
       {#if selection}

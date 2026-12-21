@@ -2,6 +2,32 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.52.0] (2026-12-21)
+
+### Ajouté
+- Téléchargements : choix du partage dès l'ajout d'un torrent (moi seul, certaines personnes, tous les inscrits), appliqué aux films à leur arrivée. Bouton « Partager » sur chaque ligne, puce « Partagé avec N ».
+- Sélection multiple dans les téléchargements et les partages : partager, pause, reprendre, retirer en une fois, avec « Tout sélectionner » et barre d'actions fixe. Débit total affiché. Migration 131.
+
+## [1.51.1] (2026-12-21)
+
+### Corrigé
+- Ajout par torrent : on peut maintenant coller plusieurs liens magnet (un par ligne) ou choisir/déposer plusieurs fichiers `.torrent` en une fois.
+
+## [1.51.0] (2026-12-21)
+
+### Ajouté
+- Sagas manuelles : créer, renommer et supprimer des sagas, y ranger des films de titres quelconques (menu « ⋯ », sélection multiple ou bouton « Ajouter / retirer des films »), et créer des sous-sagas imbriquées (fil d'Ariane, page `/galerie/sagas?id=…`). Supprimer une saga garde les films et remonte les sous-sagas d'un niveau. Migration 130.
+
+## [1.50.0] (2026-12-21)
+
+### Ajouté
+- Lecteur : interrupteur « Lecture auto du suivant » dans les réglages. Désactivé, l'épisode suivant n'est plus lancé tout seul à la fin (le bouton « Suivant » reste proposé). Choix retenu sur l'appareil.
+
+## [1.49.1] (2026-12-21)
+
+### Corrigé
+- Suppression introuvable sur téléphone : un bouton « ⋯ » (actions : supprimer, déplacer, renommer, playlist) est maintenant visible sur chaque affiche (films, séries, sagas) et chaque titre de musique, sans dépendre du clic droit.
+
 ## [1.49.0] (2026-12-19)
 
 ### Ajouté

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { EtatEnvie, Film, VueFilms } from '@canape/partage';
+  import type { EtatEnvie, Film, SagaManuelle, VueFilms } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
-  import { listerFilms, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
+  import { listerFilms, listerSagas, supprimerFilm, type TriFilms } from '$lib/mediatheque/api.ts';
+  import AjouterSaga from '$lib/mediatheque/AjouterSaga.svelte';
+  import ModaleSaga from '$lib/mediatheque/ModaleSaga.svelte';
   import AjouterPlaylist from '$lib/mediatheque/AjouterPlaylist.svelte';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import PanneauTeleversement from '$lib/mediatheque/PanneauTeleversement.svelte';
@@ -31,10 +33,15 @@
   let selectionActive = $state(false);
   let selection: Set<string> = $state(new Set());
   let playlistOuverte = $state(false);
+  let sagaOuverte = $state(false);
+  let nouvelleSaga = $state(false);
+  let sagas: SagaManuelle[] = $state([]);
   let suppressionOuverte = $state(false);
   let suppressionEnCours = $state(false);
   /** `/series` montre seulement les séries, `/galerie` seulement les films. */
   const modeSerie = $derived(page.url.pathname.startsWith('/series'));
+  /** Les sagas manuelles ne s'appliquent qu'à la galerie complète (pas à une recherche, ni aux séries, ni aux films des autres). */
+  const avecSagas = $derived(!modeSerie && !q && filtre !== 'partages');
   const mot = $derived(modeSerie ? 'série' : 'film');
   const affiches = $derived((films as Film[] | null)?.filter((f) => (f.saison != null) === modeSerie) ?? null);
   const tous = $derived((affiches ?? []) as Film[]);
@@ -142,6 +149,7 @@
   async function charger(): Promise<void> {
     try {
       films = await listerFilms(filtre, q, tri);
+      sagas = await listerSagas().catch(() => sagas);
       erreur = null;
     } catch (e) {
       erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger les films.';
@@ -205,6 +213,7 @@
       {#if affiches && affiches.length}
         <Bouton variante="discret" onclick={() => (selectionActive ? quitterSelection() : (selectionActive = true))} data-test="selectionner">{selectionActive ? 'Terminer' : 'Sélectionner'}</Bouton>
       {/if}
+      {#if avecSagas}<Bouton variante="discret" icone="plus" onclick={() => (nouvelleSaga = true)} data-test="nouvelle-saga">Nouvelle saga</Bouton>{/if}
       <Bouton icone="plus" onclick={ouvrirAjout} data-test="ajouter-film">{modeSerie ? 'Ajouter une série' : 'Ajouter un film'}</Bouton>
     </div>
     <input bind:this={selecteur} type="file" multiple accept="video/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.ts,.m2ts" hidden
@@ -233,7 +242,7 @@
     <p class="erreur" role="alert">{erreur}</p>
   {:else if films === null}
     <Chargement />
-  {:else if affiches!.length === 0}
+  {:else if affiches!.length === 0 && !(avecSagas && sagas.length)}
     {#if q}
       <EtatVide titre="Rien ne correspond" texte={`Aucun titre ne s’appelle « ${q} ».`} />
     {:else if filtre === 'partages'}
@@ -249,18 +258,21 @@
         <strong class="tn" aria-live="polite">{choisis.length} sélectionné{choisis.length > 1 ? 's' : ''}</strong>
         <Bouton variante="discret" onclick={toutSelectionner}>{selection.size === affiches!.length ? 'Tout décocher' : 'Tout cocher'}</Bouton>
         <Bouton disabled={!choisis.length} onclick={() => (playlistOuverte = true)} data-test="selection-playlist">Ajouter à une playlist</Bouton>
+        <Bouton variante="discret" disabled={!choisis.length || choisis.some((f) => f.saison != null)} onclick={() => (sagaOuverte = true)} data-test="selection-saga">Ranger dans une saga</Bouton>
         <Bouton variante="discret" disabled={!supprimables.length} onclick={ouvrirDeplacement} data-test="selection-deplacer">Déplacer vers…</Bouton>
         <Bouton variante="discret" disabled={choisis.length !== 1} href={choisis.length === 1 ? `/seances/nouvelle?film=${choisis[0]!.id}` : undefined} data-test="selection-seance">Lancer une séance</Bouton>
         <Bouton variante="discret" disabled={!supprimables.length} onclick={() => (suppressionOuverte = true)} data-test="selection-supprimer">Supprimer{supprimables.length ? ` (${supprimables.length})` : ''}</Bouton>
       </div>
     {/if}
-    <GrilleFilms films={affiches!} {surEnvie} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
+    <GrilleFilms films={affiches!} {surEnvie} sagasManuelles={avecSagas ? sagas : undefined} selection={selectionActive ? selection : undefined} surBascule={basculerSelection} />
   {/if}
 
   <PanneauTeleversement />
   <PanneauTelechargements />
 </main>
 
+<AjouterSaga bind:ouverte={sagaOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} surFait={() => { quitterSelection(); void charger(); }} />
+<ModaleSaga bind:ouverte={nouvelleSaga} {sagas} surFait={() => void charger()} />
 <AjouterPlaylist bind:ouverte={playlistOuverte} filmIds={choisis.map((f) => f.id)} libelle={choisis.length === 1 ? choisis[0]!.titre : `${choisis.length} films`} />
 <Modale bind:ouverte={suppressionOuverte} titre="Supprimer la sélection ?">
   <p>{supprimables.length} film{supprimables.length > 1 ? 's seront supprimés' : ' sera supprimé'} pour de bon{choisis.length > supprimables.length ? ` (les ${choisis.length - supprimables.length} films des autres ne sont pas touchés)` : ''}.</p>

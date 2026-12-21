@@ -4,12 +4,13 @@ import { existsSync, statSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { TAILLE_MAX_SOUS_TITRES, type CorpsModifTorrent, type EtatTorrent, type FichierTorrent, type MoteurTorrent, type Telechargement } from '@canape/partage';
+import { TAILLE_MAX_SOUS_TITRES, type CorpsModifTorrent, type EtatTorrent, type Visibilite, type FichierTorrent, type MoteurTorrent, type Telechargement } from '@canape/partage';
 import type { UtilisateurConnecte } from '../../../commun/auth.ts';
 import { ErreurHttp, interdit, introuvable, requeteInvalide } from '../../../commun/erreurs.ts';
 import { idBase32, maintenantIso } from '../../../commun/identifiants.ts';
 import type { Mediatheque } from '../mediatheque.ts';
 import { octetsUtilises } from '../televersement.ts';
+import { comptesCiblables } from '../../comptes/connus.ts';
 import { creerDossierGroupe, ouvertAuGroupe, ouvrirAuGroupe } from './dossiers.ts';
 import { appliquerChoix, associerSousTitres, choixParDefaut, decrire, FICHIERS_MAX } from './fichiers.ts';
 import { Moteur, type MoteurTorrents } from './moteur.ts';
@@ -20,7 +21,7 @@ import { securiserMagnet, securiserTorrent } from './securite.ts';
 export interface LigneTelechargement {
   id: string; proprietaire_id: number; info_hash: string; source: string; nom: string | null; etat: EtatTorrent;
   fichiers: string | null; octets_total: number | null; octets_recus: number; films: string; erreur: string | null;
-  cree_le: string; termine_le: string | null;
+  cree_le: string; termine_le: string | null; visibilite: Visibilite; partages: string;
   moteur: MoteurTorrent; prive: number; en_partage: number; ratio: number | null; message_tracker: string | null;
 }
 
@@ -244,6 +245,7 @@ export class Torrents {
       prive: l.prive === 1, enPartage: l.etat === 'termine' && l.en_partage === 1, ratio: v?.ratio ?? l.ratio,
       sources: v?.sources ?? null, demandeurs: v?.demandeurs ?? null,
       messageTracker: this.messageDe(l, v), moteur: l.moteur,
+      visibilite: l.visibilite, partages: jsonOu<number[]>(l.partages, []),
       creeLe: l.cree_le, termineLe: l.termine_le,
     };
   }
@@ -259,12 +261,13 @@ export class Torrents {
 
   // ----- Ajout -----
 
-  async ajouter(u: UtilisateurConnecte, source: SourceAjout): Promise<Telechargement> {
+  async ajouter(u: UtilisateurConnecte, source: SourceAjout, partage?: { visibilite?: unknown; partages?: unknown }): Promise<Telechargement> {
     if (!this.actif) throw interdit('Les torrents sont désactivés sur ce serveur.');
     this.exigerDroit(u);
     const doublon = this.db.prepare(`SELECT 1 FROM telechargements WHERE info_hash = ? AND (etat IN (${EN_COURS.map(() => '?').join(',')}) OR en_partage = 1)`)
       .get(source.infoHash, ...EN_COURS);
     if (doublon) throw new ErreurHttp(409, 'conflit', 'Ce torrent est déjà en cours de téléchargement.');
+    const choix = partage?.visibilite !== undefined || partage?.partages !== undefined ? this.validerPartage(u, partage) : { visibilite: 'prive' as Visibilite, partages: [] as number[] };
     const id = idBase32(12);
     let ref: string;
     if ('magnet' in source) ref = await securiserMagnet(source.magnet);
@@ -278,9 +281,40 @@ export class Torrents {
     this.db.prepare(
       `INSERT INTO telechargements (id, proprietaire_id, info_hash, source, nom, etat, moteur, cree_le) VALUES (?, ?, ?, ?, ?, 'metadonnees', ?, ?)`,
     ).run(id, u.id, source.infoHash, ref, source.nom, this.moteurPour({ moteur: 'webtorrent' }), maintenantIso());
+    if (choix.visibilite !== 'prive') this.db.prepare('UPDATE telechargements SET visibilite = ?, partages = ? WHERE id = ?').run(choix.visibilite, JSON.stringify(choix.partages), id);
     this.planifier();
     // Pas de place tout de suite : le contrat veut « telechargement » avec 0 pair et 0 de débit, jusqu'à son tour.
     if (!this.envoyes.has(id)) this.db.prepare("UPDATE telechargements SET etat = 'telechargement' WHERE id = ? AND etat = 'metadonnees'").run(id);
+    return this.vue(this.ligne(id)!);
+  }
+
+  /** Valide un partage demandé (visibilité + comptes ciblables). */
+  validerPartage(u: UtilisateurConnecte, c: { visibilite?: unknown; partages?: unknown }, proprietaire = u.id): { visibilite: Visibilite; partages: number[] } {
+    const v = c.visibilite ?? 'prive';
+    if (v !== 'prive' && v !== 'partage' && v !== 'tous') throw requeteInvalide('Visibilité inconnue.');
+    let partages: number[] = [];
+    if (v === 'partage') {
+      const l = c.partages ?? [];
+      if (!Array.isArray(l) || l.some((n) => !Number.isInteger(n))) throw requeteInvalide('Liste de partage invalide.');
+      partages = [...new Set(l as number[])].filter((n) => n !== proprietaire);
+      const ok = comptesCiblables(this.db, u);
+      if (partages.some((n) => !ok.has(n))) throw requeteInvalide('Un des comptes choisis n’existe pas.');
+    }
+    return { visibilite: v, partages };
+  }
+
+  private appliquerPartage(filmId: string, visibilite: Visibilite, partages: number[]): void {
+    this.db.prepare('UPDATE films SET visibilite = ? WHERE id = ?').run(visibilite, filmId);
+    this.med.definirPartages(filmId, visibilite === 'partage' ? partages : []);
+  }
+
+  /** Change le partage d'un téléchargement : mémorisé pour l'import, appliqué tout de suite aux films déjà créés. */
+  definirPartage(u: UtilisateurConnecte, id: string, c: { visibilite?: unknown; partages?: unknown }): Telechargement {
+    const l = this.visible(u, id);
+    if (l.proprietaire_id !== u.id && u.role !== 'admin') throw interdit('Ce téléchargement n’est pas à toi.');
+    const { visibilite, partages } = this.validerPartage(u, c, l.proprietaire_id);
+    this.db.prepare('UPDATE telechargements SET visibilite = ?, partages = ? WHERE id = ?').run(visibilite, JSON.stringify(partages), id);
+    for (const f of jsonOu<string[]>(l.films, [])) this.appliquerPartage(f, visibilite, partages);
     return this.vue(this.ligne(id)!);
   }
 
@@ -552,6 +586,7 @@ export class Torrents {
         if (err instanceof ErreurHttp && err.code === 'doublon') { doublons++; continue; } // déjà dans la galerie : ignoré
         throw err;
       }
+      if (l.visibilite && l.visibilite !== 'prive') this.appliquerPartage(filmId, l.visibilite, jsonOu<number[]>(l.partages, []));
       filmIds.push(filmId);
       this.db.prepare('UPDATE telechargements SET films = ? WHERE id = ?').run(JSON.stringify(filmIds), id);
       for (const s of sousTitres.get(v.index) ?? []) {
@@ -594,6 +629,10 @@ export class Torrents {
   async modifier(u: UtilisateurConnecte, id: string, corps: CorpsModifTorrent): Promise<Telechargement> {
     const l = this.visible(u, id);
     if (!this.actif) throw interdit('Les torrents sont désactivés sur ce serveur.');
+    if (corps.visibilite !== undefined || corps.partages !== undefined) {
+      const t = this.definirPartage(u, id, corps);
+      if (corps.fichiers === undefined && corps.pause === undefined) return t;
+    }
     if (corps.fichiers === undefined && corps.pause === undefined) throw requeteInvalide('Rien à modifier (fichiers ou pause).');
     if (!['metadonnees', 'telechargement', 'pause'].includes(l.etat)) {
       throw new ErreurHttp(409, 'conflit', l.etat === 'erreur' ? "Ce téléchargement est en erreur : retire-le et ajoute-le de nouveau." : 'Ce téléchargement est terminé ou annulé.');
