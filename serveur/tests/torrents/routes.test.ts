@@ -127,6 +127,12 @@ describe('torrents : ajout, doublons, pause, annulation', () => {
     assert.equal(r.statusCode, 200);
     assert.ok(['metadonnees', 'telechargement'].includes(r.json().etat), r.json().etat);
     assert.equal(r.json().erreur, null);
+    // Dossier vide, fichiers perdus : la ligne repart en téléchargement (pas en import).
+    t.db.prepare("UPDATE telechargements SET etat = 'erreur', erreur = 'fichier introuvable', fichiers = ? WHERE id = ?")
+      .run(JSON.stringify([{ index: 0, chemin: 'Film.mkv', taille: 10, video: true, sousTitres: false, choisi: true }]), tel.id);
+    const perdu = await post(t.app, url, {}, alice);
+    assert.equal(perdu.statusCode, 200);
+    assert.notEqual(perdu.json().etat, 'import');
     // Déjà relancée : plus en erreur.
     assert.equal((await post(t.app, url, {}, alice)).statusCode, 409);
     await supprimer(t.app, `/api/torrents/${tel.id}`, alice);

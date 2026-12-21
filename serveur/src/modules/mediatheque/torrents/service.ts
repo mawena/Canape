@@ -680,7 +680,10 @@ export class Torrents {
     if (l.etat !== 'erreur') throw new ErreurHttp(409, 'conflit', "Ce téléchargement n'est pas en erreur : il n'y a rien à relancer.");
     if (this.imports.has(id)) throw new ErreurHttp(409, 'conflit', "L'ajout à ta galerie est déjà en cours.");
     const fichiers = jsonOu<FichierTorrent[] | null>(l.fichiers, null);
-    if (fichiers && existsSync(this.dossier(id))) {
+    // Import à reprendre seulement si les vidéos choisies sont bien sur le disque ; sinon (dossier vide, fichiers perdus),
+    // le torrent est retéléchargé.
+    const videos = fichiers?.filter((f) => f.choisi && f.video) ?? [];
+    if (fichiers && videos.length > 0 && videos.every((f) => existsSync(path.join(this.dossier(id), f.chemin)))) {
       this.db.prepare("UPDATE telechargements SET etat = 'import', erreur = NULL, termine_le = NULL WHERE id = ?").run(id);
       this.suivre(this.importer(id));
       return this.vue(this.ligne(id)!);

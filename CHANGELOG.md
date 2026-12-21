@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.53.1] - 2026-12-21
+
+### Corrigé
+- « Relancer » : si les fichiers de la ligne en erreur ont disparu du dossier (dossier vide), le torrent est retéléchargé au lieu de refaire l'import qui échouait de la même façon.
+
 ## [1.53.0] - 2026-12-21
 
 ### Ajouté
