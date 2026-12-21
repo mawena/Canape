@@ -58,7 +58,7 @@ test('réglages des torrents : défauts et analyse', () => {
   const c = chargerConfig({});
   assert.equal(c.torrents, true);
   assert.equal(c.telechargements, path.resolve('./telechargements'));
-  assert.equal(c.torrentSimultanes, 3);
+  assert.equal(c.torrentSimultanes, 2);
   assert.equal(c.torrentDebitMax, 0);
   assert.equal(c.torrentEnvoiMax, 1024 ** 2);
   assert.equal(c.torrentPartage, 0);

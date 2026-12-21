@@ -58,7 +58,7 @@ export function representantSaga(sagas: readonly SagaManuelle[], id: string, fil
 /** Film de remplacement pour la carte d'une saga vide (la carte affiche alors une affiche générée avec le nom). */
 export function filmVide(nom: string): Film {
   return {
-    id: '', proprietaireId: 0, proprietairePrenom: '', titre: nom, annee: null, resume: null, genres: [], tmdbId: null, categorie: 'film',
+    id: '', proprietaireId: 0, proprietairePrenom: '', titre: nom, annee: null, resume: null, genres: [], realisateurs: [], acteurs: [], pays: [], tmdbId: null, categorie: 'film',
     artiste: null, album: null, piste: null, saison: null, episode: null, nomOrigine: '', taille: 0, duree: null, etat: 'pret', erreur: null,
     visibilite: 'prive', partages: [], aAffiche: false, aFond: false, couleur: null, versionImages: 0, modifiable: true, ajouteLe: '', nbEnvies: 0, envie: false,
   } as Film;

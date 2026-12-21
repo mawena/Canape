@@ -27,6 +27,8 @@ export interface Config {
   telechargements: string;
   /** Téléchargements actifs en même temps. */
   torrentSimultanes: number;
+  /** Dossier local des téléchargements en cours (Transmission les déplace à la fin vers le dossier final) ; vide = écrire directement dans le dossier final. */
+  torrentPartiel: string;
   /** Octets/s reçus au plus (0 = sans limite). */
   torrentDebitMax: number;
   /** Octets/s envoyés au plus (0 = sans limite). */
@@ -262,6 +264,7 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
       v['CANAPE_TELECHARGEMENTS']
         || path.join(path.dirname(path.resolve(v['CANAPE_TELEVERSEMENTS'] || './televersements')), 'telechargements'),
     ),
+    torrentPartiel: (v['CANAPE_TORRENT_PARTIEL'] ?? '').trim(),
     torrentSimultanes: entier(v['CANAPE_TORRENT_SIMULTANES'], 2, 'CANAPE_TORRENT_SIMULTANES', 1, 50),
     torrentDebitMax: taille(v['CANAPE_TORRENT_DEBIT_MAX'], '0', 'CANAPE_TORRENT_DEBIT_MAX'),
     torrentEnvoiMax: taille(v['CANAPE_TORRENT_ENVOI_MAX'], '1M', 'CANAPE_TORRENT_ENVOI_MAX'),

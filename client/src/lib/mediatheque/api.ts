@@ -4,8 +4,9 @@ import { api } from '$lib/api/client.ts';
 
 export type TriFilms = 'recents' | 'titre' | 'annee' | 'artiste';
 
-export const listerFilms = (vue: VueFilms, q: string, tri: TriFilms, signal?: AbortSignal, categorie: CategorieFilm = 'film') => {
+export const listerFilms = (vue: VueFilms, q: string, tri: TriFilms, signal?: AbortSignal, categorie: CategorieFilm = 'film', criteres: { genre?: string; personne?: string; pays?: string } = {}) => {
   const p = new URLSearchParams({ vue, tri, categorie });
+  for (const [k, v] of Object.entries(criteres)) if (v) p.set(k, v);
   if (q.trim()) p.set('q', q.trim());
   return api.get<Film[]>(`/api/films?${p}`, signal ? { signal } : undefined);
 };

@@ -10,6 +10,9 @@ export interface DetailsTmdb {
   annee: number | null;
   resume: string | null;
   genres: string[];
+  realisateurs: string[];
+  acteurs: string[];
+  pays: string[];
   affiche: string | null;
   fond: string | null;
 }
@@ -17,8 +20,12 @@ export interface DetailsTmdb {
 interface ResultatBrut {
   id: number; title?: string; name?: string; first_air_date?: string; release_date?: string; overview?: string; poster_path?: string | null; backdrop_path?: string | null;
   genres?: Array<{ name: string }>;
+  production_countries?: Array<{ name: string }>;
+  credits?: { cast?: Array<{ name: string }>; crew?: Array<{ name: string; job?: string }> };
+  created_by?: Array<{ name: string }>;
 }
 
+const unique = (l: string[]): string[] => [...new Set(l.map((n) => n.trim()).filter(Boolean))];
 const annee = (d?: string): number | null => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
 
 export class Tmdb {
@@ -64,10 +71,14 @@ export class Tmdb {
   }
 
   async details(tmdbId: number, type: 'film' | 'serie' = 'film'): Promise<DetailsTmdb> {
-    const r = await this.appeler<ResultatBrut>(type === 'serie' ? `/tv/${tmdbId}` : `/movie/${tmdbId}`);
+    const r = await this.appeler<ResultatBrut>(type === 'serie' ? `/tv/${tmdbId}` : `/movie/${tmdbId}`, { append_to_response: 'credits' });
     return {
       tmdbId: r.id, titre: (type === 'serie' ? r.name : r.title) ?? '', annee: annee(type === 'serie' ? r.first_air_date : r.release_date), resume: r.overview || null,
-      genres: (r.genres ?? []).map((g) => g.name), affiche: r.poster_path ?? null, fond: r.backdrop_path ?? null,
+      genres: (r.genres ?? []).map((g) => g.name),
+      realisateurs: unique(type === 'serie' ? (r.created_by ?? []).map((p) => p.name) : (r.credits?.crew ?? []).filter((p) => p.job === 'Director').map((p) => p.name)),
+      acteurs: unique((r.credits?.cast ?? []).map((p) => p.name)).slice(0, 15),
+      pays: unique((r.production_countries ?? []).map((p) => p.name)),
+      affiche: r.poster_path ?? null, fond: r.backdrop_path ?? null,
     };
   }
 

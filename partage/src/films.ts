@@ -75,6 +75,9 @@ export interface Film {
   annee: number | null;
   resume: string | null;
   genres: string[];
+  realisateurs: string[];
+  acteurs: string[];
+  pays: string[];
   tmdbId: number | null;
   /** `musique` : titre (audio seul) ou clip (vidéo) de la section Musique. */
   categorie: CategorieFilm;
@@ -121,6 +124,10 @@ export interface CorpsModifierFilm {
   titre?: string;
   annee?: number | null;
   resume?: string | null;
+  genres?: string[];
+  realisateurs?: string[];
+  acteurs?: string[];
+  pays?: string[];
   visibilite?: Visibilite;
   partages?: number[];
 }

@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.57.0] - 2026-12-21
+
+### Ajouté
+- Réalisateurs, acteurs, pays et genres : remplis par TMDB (crédits), modifiables à la main dans « Modifier la fiche » (`PATCH /api/films/:id`). La fiche les affiche en liens ; la galerie filtre par genre et par personne (`?genre=`, `?personne=`) et la recherche trouve aussi un nom d'acteur ou de réalisateur. Les films déjà fichés sont complétés au démarrage, en arrière-plan.
+
+### Corrigé
+- « Transmission ne répond pas à temps » : Transmission écrivait chaque morceau directement sur la Storage Box (disque réseau), ce qui bloquait ses réponses. Les téléchargements en cours s'écrivent maintenant sur un disque local (`CANAPE_TORRENT_PARTIEL`), le cache disque passe de 4 à 64 Mo et le délai des appels à Transmission de 10 à 30 s.
+
 ## [1.56.0] - 2026-12-21
 
 ### Ajouté

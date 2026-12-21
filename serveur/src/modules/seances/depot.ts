@@ -184,7 +184,7 @@ export function progressions(app: FastifyInstance, u: UtilisateurConnecte, filtr
     const envie = etatEnvie(app.db, l.film_id, u.id, visibles);
     const film: Film = {
       id: l.film_id, proprietaireId: l.proprietaire_id, proprietairePrenom: l.proprietaire_prenom, titre: l.titre, annee: l.annee,
-      resume: l.resume, genres: genres(l.genres), tmdbId: l.tmdb_id, categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste, saison: l.saison, episode: l.episode, nomOrigine: l.nom_origine, taille: l.taille, duree: l.f_duree,
+      resume: l.resume, genres: genres(l.genres), realisateurs: [], acteurs: [], pays: [], tmdbId: l.tmdb_id, categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste, saison: l.saison, episode: l.episode, nomOrigine: l.nom_origine, taille: l.taille, duree: l.f_duree,
       etat: l.etat, erreur: l.erreur, visibilite: l.visibilite, partages, aAffiche: l.affiche !== null, aFond: l.fond !== null,
       couleur: l.couleur, versionImages: versionImages(app.config.films, l), modifiable, ajouteLe: l.ajoute_le,
       nbEnvies: envie.nombre, envie: envie.moi,
