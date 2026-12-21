@@ -33,3 +33,11 @@ test('épisodes manquants : les trous avant le dernier épisode possédé', () =
   const m = episodesManquants([ep(1, 1), ep(1, 4), ep(2, 1), ep(2, 2), { saison: null, episode: null } as Film]);
   assert.deepEqual([...m], [[1, [2, 3]]]);
 });
+
+test('X-Men : les titres qui commencent par la base rejoignent la saga', () => {
+  const f = (id: string, titre: string, annee: number) => ({ id, titre, annee, categorie: 'film', proprietaireId: 'p', saison: null, episode: null }) as never;
+  const films = [f('1', 'X-Men', 2000), f('2', 'X-Men : Days of Future Past', 2014), f('3', 'X-Men The Last Stand', 2006), f('4', 'X-Men Origins : Wolverine', 2009)];
+  const sortie = regrouperSeries(films);
+  assert.equal(sortie.length, 1);
+  assert.equal((sortie[0] as { films: unknown[] }).films.length, 4);
+});

@@ -7,7 +7,7 @@
   import BarreSelection from '$lib/mediatheque/BarreSelection.svelte';
   import GrilleFilms from '$lib/mediatheque/GrilleFilms.svelte';
   import { renommerSaga } from '$lib/mediatheque/renommer.ts';
-  import { baseSaga, nomSaga, urlSaga } from '$lib/mediatheque/series.ts';
+  import { baseSaga, estDeSaga, nomSaga, urlSaga } from '$lib/mediatheque/series.ts';
   import { session } from '$lib/comptes/session.svelte.ts';
   import { Bouton, Champ, Chargement, EtatVide, Modale, toast } from '$lib/ui/index.ts';
 
@@ -48,7 +48,7 @@
   function recharger(): Promise<void> {
     const b = base; const p = proprio;
     return listerFilms('tous', b.split(' ')[0] ?? '', 'recents')
-      .then((l) => { films = l.filter((f) => f.proprietaireId === p && f.saison == null && baseSaga(f.titre) === b)
+      .then((l) => { films = l.filter((f) => f.proprietaireId === p && f.saison == null && estDeSaga(f.titre, b))
         .sort((x, y) => (x.annee ?? 9999) - (y.annee ?? 9999) || x.titre.localeCompare(y.titre, 'fr', { numeric: true })); })
       .catch((e) => { erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger la saga.'; });
   }
