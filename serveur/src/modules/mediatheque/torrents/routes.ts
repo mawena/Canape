@@ -22,12 +22,16 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
       if (!torrents.actif) throw interdit('Les torrents sont désactivés sur ce serveur.');
       torrents.exigerDroit(req.utilisateur);
       let source: SourceAjout;
+      let partage: { visibilite?: unknown; partages?: unknown } | undefined;
       if (req.isMultipart()) {
         const fichier = await req.file();
         if (!fichier) throw requeteInvalide('Aucun fichier reçu.');
         let octets: Buffer;
         try { octets = await fichier.toBuffer(); } catch { throw tropGros(); }
         if (fichier.file.truncated || octets.length > TAILLE_MAX_FICHIER_TORRENT) throw tropGros();
+        const champ = (n: string): string | undefined => (fichier.fields[n] as { value?: unknown } | undefined)?.value as string | undefined;
+        const vis = champ('visibilite');
+        if (vis) { let p: unknown = []; try { p = JSON.parse(champ('partages') ?? '[]'); } catch { /* invalide : rejeté plus loin */ } partage = { visibilite: vis, partages: p }; }
         const champMagnet = fichier.fields['magnet'] as { value?: unknown } | undefined;
         if (octets.length === 0 && typeof champMagnet?.value === 'string') {
           const m = analyserMagnet(champMagnet.value);
@@ -42,7 +46,8 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
           }
         }
       } else {
-        const corps = req.body as { magnet?: unknown; lien?: unknown } | null;
+        const corps = req.body as { magnet?: unknown; lien?: unknown; visibilite?: unknown; partages?: unknown } | null;
+        if (corps?.visibilite !== undefined) partage = { visibilite: corps.visibilite, partages: corps.partages };
         if (typeof corps?.lien === 'string' && corps.lien.trim()) {
           source = await sourceDepuisLien(corps.lien);
         } else {
@@ -50,7 +55,7 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
           source = { magnet: m.magnet, infoHash: m.infoHash, nom: m.nom };
         }
       }
-      const t = await torrents.ajouter(req.utilisateur, source);
+      const t = await torrents.ajouter(req.utilisateur, source, partage);
       return reply.code(201).send(t);
     },
   );

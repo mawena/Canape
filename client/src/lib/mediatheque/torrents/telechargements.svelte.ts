@@ -1,6 +1,6 @@
 // Magasin des téléchargements par torrent (runes). Le suivi ne tourne que tant qu'un téléchargement est actif
 // et que l'onglet est visible ; il s'arrête tout seul ensuite.
-import { INTERVALLE_SUIVI_TORRENTS, type CorpsModifTorrent, type Telechargement } from '@canape/partage';
+import { INTERVALLE_SUIVI_TORRENTS, type CorpsModifTorrent, type Telechargement, type Visibilite } from '@canape/partage';
 import { ErreurApi } from '$lib/api/client.ts';
 import * as appel from './api.ts';
 import { doitRafraichir, estActif, estEnPartage, messageAjout, nouvellementTermines, nouvellesErreurs, suivreInactivite, enAttentePlace, metadonneesLongues } from './logique.ts';
@@ -99,10 +99,10 @@ class MagasinTelechargements {
   }
 
   /** Ajoute un torrent ; lève une `Error` au message en clair. */
-  async ajouter(source: { magnet: string } | { lien: string } | { fichier: File }): Promise<Telechargement> {
+  async ajouter(source: { magnet: string } | { lien: string } | { fichier: File }, partage: appel.PartageTorrent = {}): Promise<Telechargement> {
     try {
-      const t = 'magnet' in source ? await appel.ajouterParMagnet(source.magnet.trim())
-        : 'lien' in source ? await appel.ajouterParLien(source.lien.trim()) : await appel.ajouterParFichier(source.fichier);
+      const t = 'magnet' in source ? await appel.ajouterParMagnet(source.magnet.trim(), partage)
+        : 'lien' in source ? await appel.ajouterParLien(source.lien.trim(), partage) : await appel.ajouterParFichier(source.fichier, partage);
       this.integrer(t);
       return t;
     } catch (e) {
@@ -117,6 +117,7 @@ class MagasinTelechargements {
   }
   pause = (id: string) => this.modifier(id, { pause: true });
   reprendre = (id: string) => this.modifier(id, { pause: false });
+  partager = (id: string, visibilite: Visibilite, partages: number[]) => this.modifier(id, { visibilite, partages });
   choisirFichiers = (id: string, fichiers: number[]) => this.modifier(id, { fichiers });
 
   /** Annule un téléchargement en cours, ou retire de la liste une ligne finie. */
