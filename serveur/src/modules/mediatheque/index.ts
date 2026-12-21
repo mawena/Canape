@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { installerEnvies } from './envies.ts';
 import { installerPlaylists } from './playlists.ts';
+import { installerSagas } from './sagas.ts';
 import { Mediatheque } from './mediatheque.ts';
 import { installerRoutes } from './routes.ts';
 import { installerTeleversement } from './televersement.ts';
@@ -15,6 +16,7 @@ const moduleMediatheque: FastifyPluginAsync = async (app) => {
   installerRoutes(app, med);
   installerEnvies(app, med);
   installerPlaylists(app, med);
+  installerSagas(app, med);
   installerTorrents(app, med);
   app.addHook('onReady', async () => {
     await med.nettoyerTeleversements().catch(() => 0);

@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.51.0] (2026-12-21)
+
+### Ajouté
+- Sagas manuelles : créer, renommer et supprimer des sagas, y ranger des films de titres quelconques (menu « ⋯ », sélection multiple ou bouton « Ajouter / retirer des films »), et créer des sous-sagas imbriquées (fil d'Ariane, page `/galerie/sagas?id=…`). Supprimer une saga garde les films et remonte les sous-sagas d'un niveau. Migration 130.
+
 ## [1.50.0] (2026-12-21)
 
 ### Ajouté

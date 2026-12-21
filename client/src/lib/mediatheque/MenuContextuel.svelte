@@ -3,7 +3,8 @@
   import { tick } from 'svelte';
   import { ErreurApi } from '$lib/api/client.ts';
   import { Bouton, Champ, Modale, toast } from '$lib/ui/index.ts';
-  import { supprimerFilm } from './api.ts';
+  import { supprimerFilm, supprimerSaga } from './api.ts';
+  import AjouterSaga from './AjouterSaga.svelte';
   import DeplacerFilms from './DeplacerFilms.svelte';
   import AjouterPlaylist from './AjouterPlaylist.svelte';
   import { EVENEMENT_CATALOGUE, menuContextuel as M } from './menu-contextuel.svelte.ts';
@@ -17,6 +18,14 @@
   const musique = $derived(films.length > 0 && films.every((f) => f.categorie === 'musique'));
   const ids = $derived(films.map((f) => f.id));
   const un = $derived(films.length === 1);
+  const saga = $derived(M.cible?.sagaManuelle);
+  const rangeable = $derived(!saga && films.length > 0 && films.every((f) => f.categorie === 'film' && f.saison == null));
+  async function supprimerLaSaga(): Promise<void> {
+    if (!saga) return;
+    try { await supprimerSaga(saga.id); M.suppressionSaga = false; toast.ok('Saga supprimée, les films sont gardés.'); }
+    catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Suppression impossible.'); }
+    actualiser();
+  }
 
   // Garde le menu dans l'écran.
   $effect(() => {
@@ -70,8 +79,13 @@
     {#if M.cible.lire}<button type="button" role="menuitem" tabindex="-1" onclick={() => agir(M.cible!.lire!)}>Lire</button>{/if}
     {#if M.cible.href}<a role="menuitem" tabindex="-1" href={M.cible.href}>Ouvrir la fiche</a>{/if}
     {#if un && !musique}<a role="menuitem" tabindex="-1" href={`/seances/nouvelle?film=${films[0]!.id}`}>Lancer une séance</a>{/if}
-    <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.playlist = true))}>Ajouter à une playlist</button>
-    {#if modifiables.length}
+    {#if films.length}<button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.playlist = true))}>Ajouter à une playlist</button>{/if}
+    {#if rangeable}<button type="button" role="menuitem" tabindex="-1" data-test="menu-saga" onclick={() => agir(() => (M.rangerSaga = true))}>Ranger dans une saga…</button>{/if}
+    {#if saga}
+      <hr />
+      <button type="button" role="menuitem" tabindex="-1" data-test="menu-renommer" onclick={() => agir(() => { nouveauNom = M.cible!.renommer!.nom; M.renommage = true; })}>Renommer la saga…</button>
+      <button type="button" role="menuitem" tabindex="-1" class="danger" data-test="menu-supprimer-saga" onclick={() => agir(() => (M.suppressionSaga = true))}>Supprimer la saga…</button>
+    {:else if modifiables.length}
       <hr />
       {#if M.cible.renommer}<button type="button" role="menuitem" tabindex="-1" data-test="menu-renommer" onclick={() => agir(() => { nouveauNom = M.cible!.renommer!.nom; M.renommage = true; })}>Renommer {M.cible.renommer.libelle}…</button>{/if}
       <button type="button" role="menuitem" tabindex="-1" onclick={() => agir(() => (M.deplacement = true))}>Déplacer vers…</button>
@@ -88,7 +102,15 @@
   {/snippet}
 </Modale>
 <DeplacerFilms bind:ouverte={M.deplacement} {films} surFait={actualiser} />
+<AjouterSaga bind:ouverte={M.rangerSaga} filmIds={ids} libelle={M.cible?.titre ?? ''} surFait={actualiser} />
 <AjouterPlaylist bind:ouverte={M.playlist} filmIds={ids} libelle={M.cible?.titre ?? ''} />
+<Modale bind:ouverte={M.suppressionSaga} titre={`Supprimer la saga « ${saga?.nom ?? ''} » ?`}>
+  <p>Seule la saga disparaît : ses films sont gardés et ses sous-sagas remontent d'un niveau.</p>
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => { M.suppressionSaga = false; }}>Garder</Bouton>
+    <Bouton variante="danger" icone="supprimer" onclick={supprimerLaSaga} data-test="confirmer-suppression-saga">Supprimer la saga</Bouton>
+  {/snippet}
+</Modale>
 <Modale bind:ouverte={M.suppression} titre={`Supprimer « ${M.cible?.titre ?? ''} » ?`}>
   <p>{modifiables.length > 1 ? `Les ${modifiables.length} fichiers et leurs fiches seront effacés` : 'Le fichier et la fiche seront effacés'} pour de bon.</p>
   {#snippet pied()}
