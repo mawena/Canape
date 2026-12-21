@@ -33,6 +33,7 @@ CANAPE_TELECHARGEMENTS=/srv/canape/telechargements
 # (CANAPE_TRANSCODAGE_PRIORITE). Valeurs par défaut :
 #CANAPE_TORRENTS=1
 #CANAPE_TORRENT_SIMULTANES=2
+#CANAPE_TORRENT_PARTIEL=/var/lib/transmission-daemon/incomplete
 # Octets par seconde (0 = sans limite) ; 20M accepté.
 #CANAPE_TORRENT_DEBIT_MAX=0
 #CANAPE_TORRENT_ENVOI_MAX=1M

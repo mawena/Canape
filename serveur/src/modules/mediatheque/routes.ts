@@ -19,6 +19,7 @@ import { octetsUtilises } from './televersement.ts';
 import { servirFichier } from '../lecture/media.ts';
 import { type LigneFilm, type Mediatheque } from './mediatheque.ts';
 
+const listeDe = (v: string | null): string[] => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
 const VUES = new Set<VueFilms>(['miens', 'partages', 'tous']);
 
 export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
@@ -93,7 +94,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
   });
 
   app.get('/api/films', pre, async (req): Promise<Film[]> => {
-    const q = req.query as { vue?: string; q?: string; tri?: string; categorie?: string };
+    const q = req.query as { vue?: string; q?: string; tri?: string; categorie?: string; genre?: string; personne?: string; pays?: string };
     const categorie = q.categorie === 'musique' ? 'musique' : 'film';
     const vue = (q.vue ?? 'tous') as VueFilms;
     if (!VUES.has(vue)) throw requeteInvalide('Vue inconnue (miens, partages ou tous).');
@@ -106,7 +107,10 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
       if (vue === 'miens') { if (l.proprietaire_id !== u.id) return false; }
       else if (!med.peutVoir(u, l.id)) return false;
       else if (vue === 'partages' && l.proprietaire_id === u.id) return false;
-      if (recherche && !l.titre.toLowerCase().includes(recherche) && !(l.artiste ?? '').toLowerCase().includes(recherche) && !(l.album ?? '').toLowerCase().includes(recherche) && !l.nom_origine.toLowerCase().includes(recherche)) return false;
+      if (recherche && !l.titre.toLowerCase().includes(recherche) && !(l.artiste ?? '').toLowerCase().includes(recherche) && !(l.album ?? '').toLowerCase().includes(recherche) && !l.nom_origine.toLowerCase().includes(recherche) && !listeDe(l.realisateurs).concat(listeDe(l.acteurs)).some((n) => n.toLowerCase().includes(recherche))) return false;
+      if (q.genre && !listeDe(l.genres).includes(q.genre)) return false;
+      if (q.pays && !listeDe(l.pays).includes(q.pays)) return false;
+      if (q.personne && !listeDe(l.realisateurs).includes(q.personne) && !listeDe(l.acteurs).includes(q.personne)) return false;
       return true;
     });
     retenues.sort((a, b) => {
@@ -142,6 +146,12 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     if (c.resume !== undefined) {
       if (c.resume !== null && String(c.resume).length > 5000) throw requeteInvalide('Le résumé est trop long.');
       sets.push('resume = ?'); vals.push(c.resume === null || String(c.resume).trim() === '' ? null : String(c.resume).trim());
+    }
+    for (const champ of ['genres', 'realisateurs', 'acteurs', 'pays'] as const) {
+      const v = c[champ];
+      if (v === undefined) continue;
+      if (!Array.isArray(v) || v.length > 60 || v.some((n) => typeof n !== 'string' || n.trim() === '' || n.length > 120)) throw requeteInvalide('Liste invalide (60 noms au plus).');
+      sets.push(`${champ} = ?`); vals.push(JSON.stringify([...new Set(v.map((n) => n.trim()))]));
     }
     for (const champ of ['artiste', 'album'] as const) {
       const v = c[champ];

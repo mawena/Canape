@@ -23,6 +23,9 @@
 
   const filtre = $derived((['miens', 'partages', 'tous'].includes(page.url.searchParams.get('filtre') ?? '') ? page.url.searchParams.get('filtre') : 'tous') as VueFilms);
   const q = $derived(page.url.searchParams.get('q') ?? '');
+  const genre = $derived(page.url.searchParams.get('genre') ?? '');
+  const personne = $derived(page.url.searchParams.get('personne') ?? '');
+  let genresConnus: string[] = $state([]);
   let tri: TriFilms = $state('recents');
   let recherche = $state(page.url.searchParams.get('q') ?? '');
   let films: Film[] | null = $state(null);
@@ -125,7 +128,8 @@
 
   async function charger(): Promise<void> {
     try {
-      films = await listerFilms(filtre, q, tri);
+      films = await listerFilms(filtre, q, tri, undefined, 'film', { genre, personne });
+      if (!genre && !personne) genresConnus = [...new Set(films.flatMap((f) => f.genres))].sort((a, b) => a.localeCompare(b, 'fr'));
       sagas = await listerSagas().catch(() => sagas);
       erreur = null;
     } catch (e) {
@@ -134,7 +138,7 @@
   }
 
   $effect(() => {
-    void filtre; void q; void tri;
+    void filtre; void q; void tri; void genre; void personne;
     void charger();
   });
 
@@ -204,6 +208,15 @@
       {/each}
     </div>
     <input class="recherche" type="search" placeholder={`Chercher ${modeSerie ? 'une série' : 'un film'}`} aria-label={`Chercher ${modeSerie ? 'une série' : 'un film'}`} bind:value={recherche} />
+    {#if genresConnus.length || genre}
+      <label class="tri">
+        <span class="vh">Genre</span>
+        <select value={genre} aria-label="Genre" onchange={(e) => naviguer({ genre: e.currentTarget.value || null })}>
+          <option value="">Tous les genres</option>
+          {#each (genre && !genresConnus.includes(genre) ? [...genresConnus, genre] : genresConnus) as g (g)}<option value={g}>{g}</option>{/each}
+        </select>
+      </label>
+    {/if}
     <label class="tri">
       <span class="vh">Trier par</span>
       <select bind:value={tri} aria-label="Trier par">
@@ -214,6 +227,10 @@
     </label>
   </div>
 
+
+  {#if personne}
+    <p class="critere">Avec ou de <strong>{personne}</strong> <button type="button" class="effacer" onclick={() => naviguer({ personne: null })} aria-label="Retirer ce filtre">✕</button></p>
+  {/if}
 
   {#if erreur}
     <p class="erreur" role="alert">{erreur}</p>
@@ -281,6 +298,9 @@
   .onglets button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0; height: 44px; color: var(--doux); white-space: nowrap; font: 550 14px/1 var(--texte-police); margin-bottom: -1px; }
   .onglets button:hover:not(.actif) { color: var(--texte); }
   .onglets button.actif { color: var(--texte); border-bottom-color: var(--texte); font-weight: 600; }
+  .critere { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--doux); }
+  .effacer { background: none; border: 1px solid var(--bord-vif); border-radius: 999px; color: var(--doux); width: 28px; height: 28px; cursor: pointer; }
+  .effacer:hover { color: var(--texte); border-color: var(--texte); }
   .recherche, select { background: var(--s1); border: 1px solid var(--bord-vif); border-radius: var(--r-m); padding: 0 14px; color: var(--texte); height: 40px; font-size: 14.5px; box-shadow: var(--ombre-1); }
   .recherche { flex: 1; min-width: 180px; max-width: 420px; }
   .recherche::placeholder { color: var(--discret); }

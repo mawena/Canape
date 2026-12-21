@@ -26,7 +26,7 @@ export interface Journal {
 }
 
 export interface LigneFilm {
-  id: string; proprietaire_id: number; titre: string; annee: number | null; resume: string | null; genres: string | null;
+  id: string; proprietaire_id: number; titre: string; annee: number | null; resume: string | null; genres: string | null; realisateurs: string | null; acteurs: string | null; pays: string | null;
   tmdb_id: number | null; fichier: string; nom_origine: string; taille: number; duree: number | null; analyse: string | null;
   affiche: string | null; fond: string | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null;
@@ -344,6 +344,22 @@ export class Mediatheque implements ServiceMediatheque {
     await this.appliquerTmdb(l.id, bon.tmdbId);
   }
 
+  /** Films déjà fiches TMDB mais sans distribution (ajoutés avant la 1.57) : réalisateurs, acteurs, pays, un par un, en arrière-plan. */
+  async rattraperDistribution(): Promise<number> {
+    if (!this.tmdb.actif) return 0;
+    const lignes = this.db.prepare("SELECT id, tmdb_id, saison FROM films WHERE tmdb_id IS NOT NULL AND realisateurs IS NULL").all() as unknown as Array<{ id: string; tmdb_id: number; saison: number | null }>;
+    let n = 0;
+    for (const l of lignes) {
+      try {
+        const d = await this.tmdb.details(l.tmdb_id, l.saison != null ? 'serie' : 'film');
+        this.db.prepare('UPDATE films SET realisateurs = ?, acteurs = ?, pays = ? WHERE id = ?').run(JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), l.id);
+        n++;
+      } catch (e) { this.journal.warn({ err: e }, 'distribution TMDB'); }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    return n;
+  }
+
   async appliquerTmdb(id: string, tmdbId: number, type: 'film' | 'serie' = 'film'): Promise<void> {
     const d = await this.tmdb.details(tmdbId, type);
     const dossier = path.join(this.config.films, id);
@@ -359,9 +375,9 @@ export class Mediatheque implements ServiceMediatheque {
     const couleur = affiche ? await couleurDeImage(path.join(dossier, 'affiche.jpg'), this.config.transcodagePriorite) : null;
     this.db.prepare(
       `UPDATE films SET titre = COALESCE(NULLIF(?, ''), titre), annee = COALESCE(?, annee), resume = COALESCE(?, resume),
-              genres = ?, tmdb_id = ?, affiche = COALESCE(?, affiche), fond = COALESCE(?, fond),
+              genres = ?, realisateurs = ?, acteurs = ?, pays = ?, tmdb_id = ?, affiche = COALESCE(?, affiche), fond = COALESCE(?, fond),
               couleur = CASE WHEN ? IS NOT NULL THEN ? ELSE couleur END WHERE id = ?`,
-    ).run(d.titre, d.annee, d.resume, JSON.stringify(d.genres), d.tmdbId, affiche, fond, couleur, couleur, id);
+    ).run(d.titre, d.annee, d.resume, JSON.stringify(d.genres), JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), d.tmdbId, affiche, fond, couleur, couleur, id);
   }
 
   // ----- Suppression -----
@@ -430,10 +446,11 @@ export class Mediatheque implements ServiceMediatheque {
     const proprio = this.db.prepare('SELECT prenom FROM utilisateurs WHERE id = ?').get(l.proprietaire_id) as { prenom: string } | undefined;
     let genres: string[] = [];
     try { genres = l.genres ? (JSON.parse(l.genres) as string[]) : []; } catch { /* genres illisibles */ }
+    const liste = (v: string | null): string[] => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
     const envie = etatEnvie(this.db, l.id, u.id, visibles);
     const film: Film = {
       id: l.id, proprietaireId: l.proprietaire_id, proprietairePrenom: proprio?.prenom ?? '', titre: l.titre, annee: l.annee,
-      resume: l.resume, genres, tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
+      resume: l.resume, genres, realisateurs: liste(l.realisateurs), acteurs: liste(l.acteurs), pays: liste(l.pays), tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
       erreur: l.erreur, visibilite: l.visibilite, partages: modifiable ? this.partages(l.id) : [],
       aAffiche: !!l.affiche, aFond: !!l.fond, couleur: l.couleur, versionImages: this.versionImages(l),
       categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste,

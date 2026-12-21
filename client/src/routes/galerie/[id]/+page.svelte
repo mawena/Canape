@@ -73,6 +73,11 @@
   let titre = $state('');
   let annee = $state('');
   let resume = $state('');
+  let genresTexte = $state('');
+  let realisateursTexte = $state('');
+  let acteursTexte = $state('');
+  let paysTexte = $state('');
+  const versListe = (t: string): string[] => [...new Set(t.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean))];
   let enregistrement = $state(false);
 
   // Partage
@@ -123,6 +128,7 @@
   function commencerEdition(): void {
     if (!film) return;
     sectionChoisie = film.categorie; titre = film.titre; annee = film.annee ? String(film.annee) : ''; resume = film.resume ?? '';
+    genresTexte = film.genres.join(', '); realisateursTexte = film.realisateurs.join(', '); acteursTexte = film.acteurs.join(', '); paysTexte = film.pays.join(', ');
     requeteTmdb = film.titre;
     candidats = null;
     edition = true;
@@ -134,7 +140,7 @@
     try {
       const anciennecategorie = film.categorie;
       const n = annee.trim() === '' ? null : Number(annee);
-      adopter(await modifierFilm(film.id, { titre, annee: n, resume: resume.trim() || null, ...(sectionChoisie !== film.categorie ? { categorie: sectionChoisie } : {}) }));
+      adopter(await modifierFilm(film.id, { titre, annee: n, resume: resume.trim() || null, genres: versListe(genresTexte), realisateurs: versListe(realisateursTexte), acteurs: versListe(acteursTexte), pays: versListe(paysTexte), ...(sectionChoisie !== film.categorie ? { categorie: sectionChoisie } : {}) }));
       edition = false;
       toast.ok(sectionChoisie !== anciennecategorie ? (sectionChoisie === 'musique' ? 'Déplacé dans la Musique.' : 'Déplacé dans les Films.') : 'Fiche enregistrée.');
     } catch (e) {
@@ -244,7 +250,8 @@
       <div class="contenu">
         <h1>{f.titre}</h1>
         {#if f.saison != null}<p class="sous-titre"><a href="/galerie/serie?t={encodeURIComponent(f.titre)}&p={f.proprietaireId}">Série</a> · Saison {f.saison}, épisode {f.episode}</p>{/if}
-        <p class="sous-titre">{[f.annee, formaterDuree(f.duree), f.genres.join(', ')].filter(Boolean).join(' · ')}</p>
+        <p class="sous-titre">{[f.annee, formaterDuree(f.duree), f.pays.join(', ')].filter(Boolean).join(' · ')}</p>
+        {#if f.genres.length}<ul class="puces genres" aria-label="Genres">{#each f.genres as g (g)}<li><a class="puce lien" href="/galerie?genre={encodeURIComponent(g)}">{g}</a></li>{/each}</ul>{/if}
 
         {#if f.etat === 'analyse'}
           <p class="puce alerte" role="status">Analyse de {ce} en cours…</p>
@@ -253,6 +260,12 @@
         {/if}
 
         {#if f.resume}<p class="resume">{f.resume}</p>{/if}
+        {#if f.realisateurs.length || f.acteurs.length}
+          <dl class="distribution">
+            {#if f.realisateurs.length}<dt>{f.realisateurs.length > 1 ? 'Réalisation' : 'Réalisateur'}</dt><dd>{#each f.realisateurs as n, i (n)}{#if i}, {/if}<a href="/galerie?personne={encodeURIComponent(n)}">{n}</a>{/each}</dd>{/if}
+            {#if f.acteurs.length}<dt>Avec</dt><dd>{#each f.acteurs as n, i (n)}{#if i}, {/if}<a href="/galerie?personne={encodeURIComponent(n)}">{n}</a>{/each}</dd>{/if}
+          </dl>
+        {/if}
 
         {#if f.etat === 'pret' && f.analyse}
           <ul class="puces">
@@ -378,8 +391,12 @@
         <Champ libelle="Titre" bind:value={titre} required maxlength={300} />
         <Champ libelle="Année" bind:value={annee} inputmode="numeric" pattern="[0-9]{'{4}'}" placeholder="2024" />
         <label class="zone"><span>Résumé</span><textarea bind:value={resume} rows="5" maxlength="5000"></textarea></label>
+        <Champ libelle="Genres (séparés par des virgules)" bind:value={genresTexte} placeholder="Action, Science-fiction" />
+        <Champ libelle="Réalisateurs" bind:value={realisateursTexte} placeholder="Christopher Nolan" />
+        <label class="zone"><span>Acteurs (séparés par des virgules)</span><textarea bind:value={acteursTexte} rows="3"></textarea></label>
+        <Champ libelle="Pays" bind:value={paysTexte} placeholder="France, États-Unis" />
         {#if !clip}<div class="tmdb">
-          <p class="discret">Retrouver la fiche sur TMDB (affiche, résumé, genres)</p>
+          <p class="discret">Retrouver la fiche sur TMDB (affiche, résumé, genres, réalisateurs, acteurs)</p>
           <div class="rangee">
             <input class="recherche" bind:value={requeteTmdb} aria-label="Titre à chercher sur TMDB" />
             <Bouton variante="secondaire" chargement={rechercheTmdb} onclick={chercherTmdb}>Chercher</Bouton>
@@ -432,6 +449,13 @@
   /* Sur téléphone, l'image du film est déjà dans le lecteur. */
   @media (max-width: 759px) { .fiche.avec-ecran .affiche-bloc { display: none; } }
   h1 { font: 650 clamp(2rem, 4vw, 3rem)/1.05 var(--titre); letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
+  .distribution { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 14px 0; max-width: 75ch; font-size: 0.95rem; }
+  .distribution dt { color: var(--discret); }
+  .distribution dd { margin: 0; line-height: 1.5; }
+  .distribution a { color: var(--texte); text-decoration: underline; text-decoration-color: var(--bord-vif); text-underline-offset: 3px; }
+  .distribution a:hover { text-decoration-color: var(--texte); }
+  .puce.lien { text-decoration: none; }
+  .puce.lien:hover { color: var(--texte); border-color: var(--texte); }
   .sous-titre { color: var(--doux); margin: 6px 0 14px; }
   .resume { max-width: 62ch; color: var(--texte); font-size: 16.5px; line-height: 1.6; }
   .puces { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px; }

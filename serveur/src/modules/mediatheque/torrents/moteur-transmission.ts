@@ -82,7 +82,7 @@ export class MoteurTransmission extends EventEmitter<EvenementsMoteur> implement
     this.config = config;
     this.journal = journal;
     this.intervalleMs = config.torrentIsole ? 200 : 1000;
-    this.client = new ClientTransmission({ url: config.transmissionUrl, utilisateur: config.transmissionUtilisateur, motDePasse: config.transmissionMotDePasse });
+    this.client = new ClientTransmission({ url: config.transmissionUrl, utilisateur: config.transmissionUtilisateur, motDePasse: config.transmissionMotDePasse, delaiMs: 30_000 });
     this.premiereReponse = new Promise<void>((r) => { this.resoudrePremiere = r; });
   }
 
@@ -151,6 +151,9 @@ export class MoteurTransmission extends EventEmitter<EvenementsMoteur> implement
     };
     if (c.torrentDebitMax > 0) reglages['speed-limit-down'] = Math.max(1, Math.ceil(c.torrentDebitMax / 1000));
     if (c.torrentEnvoiMax > 0) reglages['speed-limit-up'] = Math.max(1, Math.ceil(c.torrentEnvoiMax / 1000));
+    // Cache disque plus large (le défaut, 4 Mo, bloque le fil principal sur un disque réseau) ; les morceaux en cours s'écrivent sur un disque local.
+    reglages['cache-size-mb'] = 64;
+    if (c.torrentPartiel) { reglages['incomplete-dir'] = c.torrentPartiel; reglages['incomplete-dir-enabled'] = true; }
     if (c.torrentPort > 0) { reglages['peer-port'] = c.torrentPort; reglages['peer-port-random-on-start'] = false; }
     await this.client.appeler('session-set', reglages);
     this.version = infos.version ?? null;

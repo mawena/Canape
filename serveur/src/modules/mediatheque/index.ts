@@ -23,6 +23,7 @@ const moduleMediatheque: FastifyPluginAsync = async (app) => {
     med.rattraperSeries();
     await med.retirerDoublons().catch((e) => app.log.error({ err: e }, 'retrait des doublons en erreur'));
     med.reprendreAnalyses();
+    void med.rattraperDistribution().catch(() => 0);
   });
   app.addHook('onClose', async () => { await med.attendreTraitements(); });
 };

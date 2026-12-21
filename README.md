@@ -260,6 +260,7 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_TRANSMISSION_URL` | `http://127.0.0.1:9091/transmission/rpc` | RPC de Transmission (avec `CANAPE_TRANSMISSION_UTILISATEUR` et `CANAPE_TRANSMISSION_MOT_DE_PASSE`) |
 | `CANAPE_TORRENT_PARTAGE_PRIVES` | `toujours` | torrents privés : partagés jusqu'à ce qu'on les retire (`toujours`) ou jusqu'à un ratio |
 | `CANAPE_TORRENT_SIMULTANES` | `2` | téléchargements actifs en même temps (les autres attendent) |
+| `CANAPE_TORRENT_PARTIEL` | vide | dossier local des téléchargements en cours (évite d’écrire pièce par pièce sur un disque réseau) |
 | `CANAPE_TORRENT_DEBIT_MAX` | `0` | octets/s reçus au plus (`0` = sans limite ; `20M` accepté) |
 | `CANAPE_TORRENT_ENVOI_MAX` | `1M` | octets/s envoyés au plus |
 | `CANAPE_TORRENT_PARTAGE` | `0` | torrents publics : ratio de partage après la fin (`0` = retiré de Transmission dès la fin ; sinon gardé jusqu'au ratio, 24 h au plus) |
