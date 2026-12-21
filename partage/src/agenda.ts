@@ -32,7 +32,7 @@ export function dateIcs(d: Date): string {
 
 /** Valeur TEXT : antislash, point-virgule, virgule et retours à la ligne échappés. */
 export function echapperTexteIcs(t: string): string {
-  return t.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
+  return t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
 }
 
 /** `PT2H`, `PT1H45M`, `PT50M` : durée arrondie à la minute supérieure (au moins une minute). */

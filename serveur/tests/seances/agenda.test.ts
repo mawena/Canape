@@ -19,7 +19,7 @@ describe('.ics : fonctions pures', () => {
     assert.equal(dureeIcs(3001), 'PT51M');
     assert.equal(dureeIcs(null), 'PT2H', 'durée inconnue : 2 h');
     assert.equal(dureeIcs(0), 'PT2H');
-    assert.equal(echapperTexteIcs('a;b,c\\d\ne'), 'a\;b\\,c\\\\d\\ne');
+    assert.equal(echapperTexteIcs('a;b,c\\d\ne'), 'a\\;b\\,c\\\\d\\ne', 'le point-virgule est échappé (RFC 5545)');
   });
 
   test('pliage : 75 octets au plus par ligne, suites commençant par une espace, sans couper un caractère UTF-8', () => {
