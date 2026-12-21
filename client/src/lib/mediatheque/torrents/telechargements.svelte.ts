@@ -112,10 +112,17 @@ class MagasinTelechargements {
   }
 
   private async modifier(id: string, corps: CorpsModifTorrent): Promise<void> {
-    try { this.integrer(await appel.modifierTelechargement(id, corps)); }
+    await this.modifierAvec(() => appel.modifierTelechargement(id, corps));
+  }
+  private async modifierAvec(appeler: () => Promise<Telechargement>): Promise<void> {
+    try { this.integrer(await appeler()); }
     catch (e) { await this.charger(); throw e instanceof ErreurApi ? new Error(e.message) : e; }
   }
   pause = (id: string) => this.modifier(id, { pause: true });
+  async deplacer(id: string, sens: 'haut' | 'bas' | 'debut' | 'fin'): Promise<void> {
+    await this.modifierAvec(() => appel.deplacerTelechargement(id, sens));
+    await this.charger(); // les autres lignes changent de place aussi
+  }
   reprendre = (id: string) => this.modifier(id, { pause: false });
   partager = (id: string, visibilite: Visibilite, partages: number[]) => this.modifier(id, { visibilite, partages });
   choisirFichiers = (id: string, fichiers: number[]) => this.modifier(id, { fichiers });

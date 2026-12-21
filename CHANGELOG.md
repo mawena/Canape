@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.56.0] - 2026-12-21
+
+### Ajouté
+- File d'attente des téléchargements : chaque torrent a une place (« n° 1 », « n° 2 »…) et se déplace avec les flèches haut et bas du panneau Téléchargements. Un torrent remonté devant les autres prend la place du dernier actif, qui passe en attente sans perdre ses données (`POST /api/torrents/:id/deplacer`).
+
+### Modifié
+- Deux téléchargements en parallèle au plus (au lieu de trois) : `CANAPE_TORRENT_SIMULTANES` vaut `2` par défaut.
+
 ## [1.55.0] - 2026-12-21
 
 ### Ajouté

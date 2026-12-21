@@ -166,3 +166,42 @@ describe('torrents désactivés (CANAPE_TORRENTS=0)', () => {
     assert.equal(t.app.torrents.moteur.pid, null);
   });
 });
+
+describe('torrents : ordre de la file d\'attente', () => {
+  let t: AppTest;
+  let alice: UtilisateurTest;
+  let bob: UtilisateurTest;
+  before(async () => {
+    t = await creerAppTest({ env: { CANAPE_TORRENT_ISOLE: '1' } });
+    alice = await creerUtilisateur(t, { prenom: 'Alice' });
+    bob = await creerUtilisateur(t, { prenom: 'Bob' });
+  });
+  after(async () => { await t.fermer(); });
+
+  const ordreDe = async () => [...(await liste(t, alice)).telechargements].sort((x, y) => x.ordre - y.ordre).map((x) => x.id);
+
+  test('déplacer : haut, bas, début, fin ; refus pour un autre compte et pour un sens inconnu', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) ids.push((await post(t.app, '/api/torrents', { magnet: magnet() }, alice)).json().id);
+    const [a, b, c] = ids as [string, string, string];
+    assert.deepEqual(await ordreDe(), [a, b, c]);
+
+    assert.equal((await post(t.app, `/api/torrents/${c}/deplacer`, { sens: 'haut' }, alice)).statusCode, 200);
+    assert.deepEqual(await ordreDe(), [a, c, b]);
+    await post(t.app, `/api/torrents/${c}/deplacer`, { sens: 'debut' }, alice);
+    assert.deepEqual(await ordreDe(), [c, a, b]);
+    await post(t.app, `/api/torrents/${c}/deplacer`, { sens: 'haut' }, alice); // déjà premier : rien ne change
+    assert.deepEqual(await ordreDe(), [c, a, b]);
+    await post(t.app, `/api/torrents/${c}/deplacer`, { sens: 'bas' }, alice);
+    await post(t.app, `/api/torrents/${a}/deplacer`, { sens: 'fin' }, alice);
+    assert.deepEqual(await ordreDe(), [c, b, a]);
+
+    assert.equal((await post(t.app, `/api/torrents/${a}/deplacer`, { sens: 'haut' }, bob)).statusCode, 404);
+    assert.equal((await post(t.app, `/api/torrents/${a}/deplacer`, { sens: 'ailleurs' }, alice)).statusCode, 400);
+    // Un torrent en pause reste dans la file et peut être déplacé.
+    await patch(t.app, `/api/torrents/${a}`, { pause: true }, alice);
+    assert.equal((await post(t.app, `/api/torrents/${a}/deplacer`, { sens: 'debut' }, alice)).statusCode, 200);
+    assert.deepEqual(await ordreDe(), [a, c, b]);
+    for (const id of ids) await supprimer(t.app, `/api/torrents/${id}`, alice);
+  });
+});
