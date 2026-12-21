@@ -84,7 +84,7 @@ export function regrouperSeries(films: Film[], sagas = true): Array<Film | Serie
   if (!sagas) return sortie;
   const bases = new Set<string>();
   for (const e of sortie) if (!('episodes' in e) && e.categorie === 'film' && baseSaga(e.titre).length >= 2) { bases.add(baseSaga(e.titre)); const c = baseCollection(e); if (c) bases.add(c); }
-  const baseDe = (e: Film): string => baseCollection(e) ?? baseDeGroupe(e.titre, bases);
+  const baseDe = (e: Film): string => { const g = baseDeGroupe(e.titre, bases); return g !== baseSaga(e.titre) ? g : (baseCollection(e) ?? g); };
   const cleDe = (e: Film): string => `${e.proprietaireId}|saga|${baseDe(e)}`;
   const parBase = new Map<string, Film[]>();
   for (const e of sortie) {
