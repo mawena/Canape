@@ -2,16 +2,16 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ContexteCli } from '../comptes/cli.ts';
 import { Mediatheque } from './mediatheque.ts';
-import { extensionVideoPlausible } from './noms.ts';
+import { extensionAudioPlausible, extensionVideoPlausible } from './noms.ts';
 
 const journalConsole = { info: () => {}, warn: (...a: unknown[]) => console.error('Attention :', ...a), error: (...a: unknown[]) => console.error('Erreur :', ...a) };
 
-async function lister(dossier: string, recursif: boolean): Promise<string[]> {
+async function lister(dossier: string, recursif: boolean, estMedia: (nom: string) => boolean = extensionVideoPlausible): Promise<string[]> {
   const r: string[] = [];
   for (const e of await readdir(dossier, { withFileTypes: true })) {
     const p = path.join(dossier, e.name);
-    if (e.isDirectory()) { if (recursif) r.push(...(await lister(p, true))); }
-    else if (extensionVideoPlausible(e.name)) r.push(p);
+    if (e.isDirectory()) { if (recursif) r.push(...(await lister(p, true, estMedia))); }
+    else if (estMedia(e.name)) r.push(p);
   }
   return r.sort();
 }
@@ -43,6 +43,30 @@ export async function importerFilmsCli(
     }
     await med.planifier(id);
     n++;
+  }
+  return n;
+}
+
+/**
+ * `canape musique importer <dossier> --proprietaire <identifiant> [--copier]` : chaque fichier audio du dossier
+ * (sous-dossiers compris) devient un morceau de la section Musique du propriétaire. Rend le nombre de morceaux importés.
+ */
+export async function importerMusiqueCli(
+  ctx: ContexteCli,
+  options: { dossier: string; proprietaire: string; copier?: boolean },
+): Promise<number> {
+  const racine = path.resolve(options.dossier);
+  if (!(await stat(racine).catch(() => null))?.isDirectory()) throw new Error(`« ${options.dossier} » n'est pas un dossier.`);
+  const u = ctx.db.prepare('SELECT id FROM utilisateurs WHERE identifiant = ?').get(options.proprietaire) as { id: number } | undefined;
+  if (!u) throw new Error(`Aucun compte « ${options.proprietaire} ».`);
+  const med = new Mediatheque(ctx.db, ctx.config, journalConsole);
+  let n = 0;
+  for (const m of await lister(racine, true, extensionAudioPlausible)) {
+    try {
+      const id = await med.creerFilm({ proprietaireId: u.id, nomOrigine: path.basename(m), source: m, copier: options.copier ?? false, analyser: false, categorie: 'musique' });
+      await med.planifier(id);
+      n++;
+    } catch (e) { console.error(`Ignoré (${path.basename(m)}) : ${(e as Error).message}`); }
   }
   return n;
 }

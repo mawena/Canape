@@ -65,3 +65,9 @@ test('sous-titres associés au film de leur dossier, ou au film dont ils portent
   assert.deepEqual(r.get(2)?.map((s) => s.index), []);
   assert.deepEqual(r.get(3)?.map((s) => s.index), [4]);
 });
+
+test('album : les morceaux audio sont reconnus et choisis par défaut, la pochette et le .cue non', () => {
+  const l = decrire([f(0, 'Album/01 - Titre.flac', 30), f(1, 'Album/02 - Autre.MP3', 9), f(2, 'Album/cover.jpg', 2), f(3, 'Album/album.cue', 1)]);
+  assert.deepEqual(l.map((x) => x.audio), [true, true, false, false]);
+  assert.deepEqual(choixParDefaut(l), [0, 1]);
+});

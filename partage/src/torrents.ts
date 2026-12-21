@@ -23,6 +23,8 @@ export interface FichierTorrent {
   taille: number;
   /** Fichier vidéo (d'après son extension) : chaque vidéo choisie devient un film. */
   video: boolean;
+  /** Fichier audio (`.mp3`, `.flac`…) : chaque morceau choisi rejoint la section Musique. */
+  audio?: boolean;
   /** Sous-titres `.srt`/`.vtt` : ajoutés au film de la vidéo du même dossier. */
   sousTitres: boolean;
   choisi: boolean;

@@ -4,7 +4,7 @@ import { version } from './commun/version.ts';
 import { chargerConfig } from './config.ts';
 import { migrer, ouvrirBase } from './db/index.ts';
 import { inscriptionsCli, inviterCli, reinitialiserCli, type ContexteCli } from './modules/comptes/cli.ts';
-import { importerFilmsCli } from './modules/mediatheque/cli.ts';
+import { importerFilmsCli, importerMusiqueCli } from './modules/mediatheque/cli.ts';
 import path from 'node:path';
 
 const AIDE = `Canapé ${version} : regarder un film à deux, chacun chez soi.
@@ -17,6 +17,7 @@ Commandes :
   admin inscriptions [ouvrir|fermer]          ouvre ou ferme l'inscription libre (sans argument : état)
   admin reinitialiser <identifiant>           crée un lien de réinitialisation de mot de passe
   films importer <dossier> --proprietaire <identifiant> [--copier]   importe des films existants (déplacés, ou copiés avec --copier)
+  musique importer <dossier> --proprietaire <identifiant> [--copier]   importe des fichiers audio (morceaux) dans la section Musique
   --version, --aide
 
 Réglages : variables CANAPE_* ou fichier --config / CANAPE_CONFIG (voir docs/CONCEPTION.md).
@@ -84,6 +85,14 @@ async function main(argv: string[]): Promise<number> {
     if (!dossier || !proprietaire) throw new Error('Utilisation : canape films importer <dossier> --proprietaire <identifiant> [--copier]');
     const n = await importerFilmsCli(ouvrirContexte(configFichier), { dossier, proprietaire, copier: values.copier === true });
     console.log(`${n} film(s) importé(s).`);
+    return 0;
+  }
+  if (commande === 'musique' && sous === 'importer') {
+    const [dossier] = reste;
+    const proprietaire = typeof values.proprietaire === 'string' ? values.proprietaire : '';
+    if (!dossier || !proprietaire) throw new Error('Utilisation : canape musique importer <dossier> --proprietaire <identifiant> [--copier]');
+    const n = await importerMusiqueCli(ouvrirContexte(configFichier), { dossier, proprietaire, copier: values.copier === true });
+    console.log(`${n} morceau(x) importé(s).`);
     return 0;
   }
   console.error(`Commande inconnue : ${[commande, sous].filter(Boolean).join(' ')}\n\n${AIDE}`);

@@ -58,24 +58,19 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Phase 32 — Restes à traiter
 
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
-- [ ] Déclarer le client `canape` dans Portier, activer sur le VPS (Charles)
+- [x] Client `canape` déclaré dans Portier et activé sur le VPS (vérifié le 21/12)
 - [ ] Essais Transmission : surveiller le symptôme « jamais terminé en 40 s » (le dossier encore présent après un retrait est corrigé depuis le 17/12)
 - [ ] Recherche : lancer la VF de « Doomsday » quand une source se présente (le WEB-DL « complet » du 16/12 était
   la bande-annonce ; vraie recherche relancée le soir du 17/12)
 - [ ] Recherche : configurer l'IA de production si Charles veut l'activer (adresse, modèle, clé dans Réglages)
 - [ ] Appli iPhone : installer l'IPA sur l'iPhone de Charles et l'essayer avec la production (Charles, Codemagic compte 3)
 
-## Phase 43 — Musique, suite
-
-- [ ] Ajouter de la musique par torrent, par lien direct et en ligne de commande
-- [ ] Trouver les étiquettes manquantes en ligne (MusicBrainz) et ranger les fichiers par Artiste/Album
-
 ## Phase 44 — Les 22 idées du 19/12 (en cours)
 
 - [x] 1 Épisode suivant préchargé · 2 Intro retenue par série · 4 Aléatoire et boucle · 6 Décalage des sous-titres par série (1.46.0)
 - [x] 3 Aperçus sur la barre de temps · 7 Salle : même barre (aperçus compris) · 8 « Pour toi » · 9 Doublons (administration) · 10 Épisodes manquants + « Chercher » · 19 CI · 21 Purge du cache à la demande (1.47.0)
 - [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
-- [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
+- [x] 12 Musique : torrent, lien direct, ligne de commande, étiquettes MusicBrainz (1.55.0)
 - [x] 18 Vigie surveille la sauvegarde de Canapé · 22 La sauvegarde compare les lignes des tables clés avec la base en service (1.48.0)
 - [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone (« Pour toi », épisode précédent/suivant, aperçus de la barre : fait en 1.49.0 ; IPA à construire et installer)
 

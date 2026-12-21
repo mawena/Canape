@@ -6,6 +6,7 @@ import { trackerAdmis } from './securite.ts';
 
 export const EXTENSIONS_VIDEO_TORRENT = ['mkv', 'mp4', 'm4v', 'mov', 'avi', 'webm', 'ts', 'm2ts', 'wmv', 'mpg', 'mpeg', 'flv', 'ogv'];
 const RE_VIDEO = new RegExp(`\\.(${EXTENSIONS_VIDEO_TORRENT.join('|')})$`, 'i');
+const RE_AUDIO = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|alac|aiff?)$/i;
 const RE_SOUS_TITRES = /\.(srt|vtt)$/i;
 const RE_ECHANTILLON = /(^|[\s._\-[(])(sample|echantillon|échantillon)([\s._\-\])]|$)/i;
 const DOSSIERS_SOUS_TITRES = /^(subs?|subtitles?|sous-?titres?|st)$/i;
@@ -13,6 +14,9 @@ const DOSSIERS_SOUS_TITRES = /^(subs?|subtitles?|sous-?titres?|st)$/i;
 export const FICHIERS_MAX = 2000;
 
 export const estVideo = (chemin: string): boolean => RE_VIDEO.test(chemin);
+export const estAudio = (chemin: string): boolean => RE_AUDIO.test(chemin);
+/** Fichier qui devient un film ou un morceau. */
+export const estImportable = (f: { video: boolean; audio?: boolean }): boolean => f.video || f.audio === true;
 export const estSousTitres = (chemin: string): boolean => RE_SOUS_TITRES.test(chemin);
 
 /** Échantillon (`sample.mkv`, `Sample/film.mkv`, `Film.sample.mkv`) : jamais choisi par défaut. */
@@ -34,12 +38,12 @@ export type FichierBrut = Omit<FichierTorrent, 'choisi' | 'video' | 'sousTitres'
 
 /** Complète les fichiers (vidéo ? sous-titres ?) sans rien choisir. */
 export function decrire(brut: FichierBrut[]): FichierTorrent[] {
-  return brut.map((f) => ({ ...f, video: estVideo(f.chemin), sousTitres: estSousTitres(f.chemin), choisi: false }));
+  return brut.map((f) => ({ ...f, video: estVideo(f.chemin), audio: estAudio(f.chemin), sousTitres: estSousTitres(f.chemin), choisi: false }));
 }
 
 /** Choix par défaut : toutes les vidéos (hors échantillons) et les sous-titres de leur dossier. Aucune vidéo : liste vide. */
 export function choixParDefaut(fichiers: FichierTorrent[]): number[] {
-  const videos = fichiers.filter((f) => f.video && !estEchantillon(f.chemin));
+  const videos = fichiers.filter((f) => estImportable(f) && !estEchantillon(f.chemin));
   if (!videos.length) return [];
   const choix = videos.map((v) => v.index);
   for (const f of fichiers) {

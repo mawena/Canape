@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.55.0] - 2026-12-21
+
+### Ajouté
+- Musique par torrent : un album (lien magnet ou `.torrent`) se télécharge et ses morceaux arrivent dans la section Musique ; les fichiers audio sont cochés par défaut, pochettes et `.cue` laissés de côté.
+- Musique par lien direct : l'adresse d'un fichier audio est acceptée par « Par lien direct ».
+- Page Musique : le bouton « Ajouter » propose l'ordinateur, le lien direct et le torrent, avec le panneau de suivi des téléchargements.
+- Ligne de commande : `canape musique importer <dossier> --proprietaire <identifiant> [--copier]`.
+- Étiquettes en ligne (MusicBrainz, gratuit, sans clé) : un morceau sans artiste reçoit artiste, album, piste et année trouvés d'après son titre (score d'au moins 90, un appel par seconde). Désactivable par `CANAPE_MUSICBRAINZ=0`.
+
 ## [1.54.0] - 2026-12-21
 
 ### Ajouté

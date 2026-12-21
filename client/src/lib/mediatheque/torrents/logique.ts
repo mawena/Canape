@@ -188,12 +188,12 @@ export function messageAjout(statut: number, messageServeur = ''): string {
 export const totalChoisi = (fichiers: FichierTorrent[], choix: Set<number>): number =>
   fichiers.filter((f) => choix.has(f.index)).reduce((s, f) => s + f.taille, 0);
 
-/** Le choix est valable s'il contient au moins une vidéo. */
+/** Le choix est valable s'il contient au moins une vidéo ou un morceau. */
 export const choixValide = (fichiers: FichierTorrent[], choix: Set<number>): boolean =>
-  fichiers.some((f) => f.video && choix.has(f.index));
+  fichiers.some((f) => (f.video || f.audio) && choix.has(f.index));
 
 /** Un fichier qu'on peut cocher : vidéos et sous-titres seulement. */
-export const fichierChoisissable = (f: FichierTorrent): boolean => f.video || f.sousTitres;
+export const fichierChoisissable = (f: FichierTorrent): boolean => f.video || f.audio === true || f.sousTitres;
 
 /** Nouveaux téléchargements finis depuis la liste précédente (pour le toast et le rafraîchissement de la grille). */
 export function nouvellementTermines(avant: Telechargement[], apres: Telechargement[]): Telechargement[] {

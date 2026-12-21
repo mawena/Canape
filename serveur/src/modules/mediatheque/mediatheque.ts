@@ -16,6 +16,8 @@ import { ErreurHttp } from '../../commun/erreurs.ts';
 import { analyserNomFichier, extensionAudioPlausible, extensionDe, titreMusique } from './noms.ts';
 import { deviner, versVtt } from './sous-titres.ts';
 import { Tmdb } from './tmdb.ts';
+import { MusicBrainz } from './musicbrainz.ts';
+import { version } from '../../commun/version.ts';
 
 export interface Journal {
   info: (...a: unknown[]) => void;
@@ -71,6 +73,7 @@ export class Mediatheque implements ServiceMediatheque {
   readonly config: Config;
   readonly journal: Journal;
   readonly tmdb: Tmdb;
+  private readonly musicbrainz: MusicBrainz;
   private regles: RegleAcces[] = [];
   private abonnesPret: Array<(id: string) => void> = [];
   private abonnesSupprime: Array<(id: string) => void> = [];
@@ -82,6 +85,7 @@ export class Mediatheque implements ServiceMediatheque {
     this.config = config;
     this.journal = journal;
     this.tmdb = new Tmdb(config.tmdbCle);
+    this.musicbrainz = new MusicBrainz(config.musicbrainz, version);
   }
 
   // ----- Service offert aux autres modules -----
@@ -301,6 +305,9 @@ export class Mediatheque implements ServiceMediatheque {
       }
 
       l = this.ligne(id);
+      if (l && l.categorie === 'musique' && !l.artiste) {
+        try { await this.etiquettesEnLigne(l); } catch (e) { this.journal.warn({ err: e, id }, 'recherche MusicBrainz impossible'); }
+      }
       if (l && l.categorie === 'film' && this.tmdb.actif) {
         try {
           await this.ficheParTmdb(l);
@@ -314,6 +321,14 @@ export class Mediatheque implements ServiceMediatheque {
     } finally {
       this.enCours.delete(id);
     }
+  }
+
+  /** Morceau sans artiste : MusicBrainz retrouve artiste, album, piste et année d'après le titre. */
+  private async etiquettesEnLigne(l: LigneFilm): Promise<void> {
+    const t = await this.musicbrainz.chercher(l.titre);
+    if (!t || !this.ligne(l.id)) return;
+    this.db.prepare('UPDATE films SET artiste = ?, album = COALESCE(album, ?), piste = COALESCE(piste, ?), annee = COALESCE(annee, ?) WHERE id = ?')
+      .run(t.artiste, t.album, t.piste, t.annee, l.id);
   }
 
   /** Recherche automatique : titre + année ; accepte le premier candidat si l'année concorde (à 1 près) ou unique. */

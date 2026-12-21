@@ -121,6 +121,7 @@ Sur le VPS : `/etc/canape/canape.conf` lu par systemd.
 | `CANAPE_PREPARATION_AUTO` | `1` | convertir à l'avance, quand le serveur est calme, les films qui ne peuvent pas être lus directement |
 | `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle les conversions d'avance attendent, 10 minutes au plus |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches, résumés) |
+| `CANAPE_MUSICBRAINZ` | `1` | étiquettes manquantes des morceaux retrouvées en ligne (MusicBrainz) ; `0` pour couper |
 | `CANAPE_ICE`, `CANAPE_TURN_URLS`, `CANAPE_TURN_SECRET` | STUN Google / vides | comme en 0.1 |
 | `CANAPE_TLS_CERT`, `CANAPE_TLS_CLE` | vides | HTTPS direct (sinon nginx) |
 | `CANAPE_PORTIER` et `CANAPE_PORTIER_*` | `0` | connexion facultative par Portier (OpenID Connect), en plus du mot de passe : voir `docs/PORTIER.md` |
