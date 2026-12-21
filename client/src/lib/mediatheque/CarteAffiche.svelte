@@ -53,6 +53,7 @@
   <p class="titre">{titre}</p>
   <p class="details">{details}{#if !film.modifiable} · {film.proprietairePrenom}{/if}</p>
 </a>
+<button type="button" class="plus" aria-label={`Actions pour ${titre}`} aria-haspopup="menu" data-test="carte-plus" onclick={(e) => menuContextuel.ouvrirSous(e, { films: groupe ?? [film], titre, href, renommer })}>⋯</button>
 {#if surEnvie && film.etat === 'pret'}
   <span class="coin"><BoutonEnvie rond filmId={film.id} titre={film.titre} actif={film.envie} nombre={film.nbEnvies} surChangement={surEnvie} /></span>
 {/if}
@@ -60,6 +61,8 @@
 
 <style>
   .boite { position: relative; }
+  .plus { position: absolute; left: 6px; bottom: 54px; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: rgba(20, 18, 16, 0.86); color: #ececee; font: 700 20px/1 var(--titre); cursor: pointer; display: grid; place-items: center; padding-bottom: 6px; }
+  .plus:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
   .carte { display: block; color: inherit; text-decoration: none; border-radius: var(--r-affiche); }
   .carte:focus-visible { outline: 2px solid var(--texte); outline-offset: 3px; }
   .affiche {
