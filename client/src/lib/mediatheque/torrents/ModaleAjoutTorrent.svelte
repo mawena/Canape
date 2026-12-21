@@ -6,6 +6,8 @@
    */
   import { Bouton, Icone, Modale, toast } from '$lib/ui/index.ts';
   import { formaterTaille } from '../formats.ts';
+  import type { Visibilite } from '@canape/partage';
+  import PartageChoix from '../PartageChoix.svelte';
   import { erreurFichierTorrent, erreurMagnet } from './logique.ts';
   import { telechargements } from './telechargements.svelte.ts';
 
@@ -17,6 +19,8 @@
   let erreur: string | null = $state(null);
   let erreurFichier: string | null = $state(null);
   let envoi = $state(false);
+  let visibilite: Visibilite = $state('prive');
+  let choisis: number[] = $state([]);
   let survol = $state(false);
   let selecteur: HTMLInputElement | undefined = $state();
 
@@ -25,7 +29,7 @@
   $effect(() => {
     if (ouverte && !etaitOuverte) {
       magnet = ''; erreur = null; erreurFichier = null; envoi = false; survol = false;
-      fichiers = [];
+      fichiers = []; visibilite = 'prive'; choisis = [];
       if (fichierInitial) prendre([fichierInitial]);
     }
     etaitOuverte = ouverte;
@@ -59,7 +63,7 @@
     const rates: string[] = [];
     let ok = 0; let dernier = '';
     for (const src of sources) {
-      try { const t = await telechargements.ajouter(src); ok++; dernier = t.nom ?? ''; }
+      try { const t = await telechargements.ajouter(src, visibilite === 'prive' ? {} : { visibilite, partages: visibilite === 'partage' ? choisis : [] }); ok++; dernier = t.nom ?? ''; }
       catch (e) { rates.push(e instanceof Error ? e.message : 'L’ajout a échoué.'); }
     }
     envoi = false;
@@ -108,6 +112,10 @@
     </div>
     {#if erreurFichier}<p class="erreur" role="alert"><Icone nom="alerte" taille={16} /> {erreurFichier}</p>{/if}
     {#if fichiers.length && erreur}<p class="erreur" role="alert"><Icone nom="alerte" taille={16} /> {erreur}</p>{/if}
+    <fieldset class="partage">
+      <legend>Qui pourra voir {fichiers.length > 1 || magnet.trim().split(/\s+/).length > 1 ? 'ces films' : 'ce film'} ?</legend>
+      <PartageChoix bind:visibilite bind:choisis nom="partage-ajout" />
+    </fieldset>
   </form>
   {#snippet pied()}
     <Bouton variante="discret" onclick={() => (ouverte = false)}>Annuler</Bouton>
@@ -117,6 +125,8 @@
 
 <style>
   form { display: grid; gap: var(--e-4); }
+  .partage { margin: 0; padding: var(--e-3) 0 0; border: 0; border-top: 1px solid var(--bord); }
+  .partage legend { padding: 0 var(--e-2) 0 0; font-weight: 600; font-size: 0.9375rem; }
   .zone { display: grid; gap: var(--e-2); }
   .zone small { color: var(--discret); }
   textarea { width: 100%; box-sizing: border-box; padding: var(--e-3); border: 1px solid var(--bord-champ); border-radius: var(--r-m); background: var(--fond-champ, transparent); color: var(--texte); font: inherit; resize: vertical; }

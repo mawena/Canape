@@ -8,6 +8,8 @@
   import { BarreProgression, Bouton, Icone, Modale, toast } from '$lib/ui/index.ts';
   import { telechargements } from './telechargements.svelte.ts';
   import ModaleChoixFichiers from './ModaleChoixFichiers.svelte';
+  import ModalePartageTorrents from './ModalePartageTorrents.svelte';
+  import { formaterTaille } from '../formats.ts';
   import Lock from '@lucide/svelte/icons/lock';
   import { AIDE_ESSAIM, AIDE_PRIVE, TEXTE_ARRET_PARTAGE, detailChiffres, detailEssaim, detailPartage, estEnPartage, estFini, estPrive, fichiersModifiables, libelleEtat, messageTrackerAffiche, nomAffiche, repartir, resumePanneau } from './logique.ts';
   import { raccourcirNom } from '../formats.ts';
@@ -30,6 +32,41 @@
   let aArreter: Telechargement | null = $state(null);
   let arretOuvert = $state(false);
 
+  // ----- Sélection multiple (vues de la page Téléchargements) -----
+  let mode = $state(false);
+  let selection = $state(new Set<string>());
+  let partageOuvert = $state(false);
+  let cibles: Telechargement[] = $state([]);
+  let retraitOuvert = $state(false);
+  let enMasse = $state(false);
+  const lignesVue = $derived(vue === 'partages' ? groupes.enPartage : groupes.enCours);
+  const choisies = $derived(lignesVue.filter((t) => selection.has(t.id)));
+  const toutes = $derived(lignesVue.length > 0 && choisies.length === lignesVue.length);
+  const pausables = $derived(choisies.filter((t) => t.etat === 'telechargement' || t.etat === 'metadonnees'));
+  const reprenables = $derived(choisies.filter((t) => t.etat === 'pause'));
+  const debitTotal = $derived(lignesVue.reduce((n, t) => n + (t.etat === 'telechargement' ? t.debit : 0), 0));
+  $effect(() => { // une ligne qui disparaît sort de la sélection ; plus de lignes : on quitte le mode
+    const ids = new Set(lignesVue.map((t) => t.id));
+    if ([...selection].some((id) => !ids.has(id))) selection = new Set([...selection].filter((id) => ids.has(id)));
+    if (mode && !lignesVue.length) mode = false;
+  });
+  const basculerSel = (id: string): void => { const n = new Set(selection); if (!n.delete(id)) n.add(id); selection = n; };
+  const toutBasculer = (): void => { selection = toutes ? new Set() : new Set(lignesVue.map((t) => t.id)); };
+  const quitter = (): void => { mode = false; selection = new Set(); };
+  function partager(l: Telechargement[]): void { cibles = l; partageOuvert = true; }
+
+  async function enLot(l: Telechargement[], action: (t: Telechargement) => Promise<void>, ok: string): Promise<void> {
+    if (enMasse || !l.length) return;
+    enMasse = true;
+    let n = 0;
+    for (const t of l) {
+      try { await action(t); n++; } catch (e) { toast.erreur(`${nomAffiche(t)} : ${e instanceof Error ? e.message : 'l’action a échoué.'}`); }
+    }
+    enMasse = false;
+    if (n) toast.ok(`${ok} (${n})`);
+  }
+  const retraitDe = (t: Telechargement): boolean => t.etat !== 'import';
+
   async function agir(t: Telechargement, action: () => Promise<void>): Promise<void> {
     if (occupes.has(t.id)) return;
     occupes = new Set(occupes).add(t.id);
@@ -51,6 +88,24 @@
   {@const lignes = vue === 'partages' ? groupes.enPartage : groupes.enCours}
   {#if lignes.length}
     <section class="panneau" aria-label={vue === 'partages' ? 'Partagés' : 'Téléchargements'} data-test="telechargements">
+      <div class="outils" class:actif={mode}>
+        {#if !mode}
+          <p class="bilan">{lignesVue.length} {vue === 'partages' ? 'en partage' : lignesVue.length > 1 ? 'téléchargements' : 'téléchargement'}{debitTotal > 0 ? ` · ${formaterTaille(debitTotal)}/s` : ''}</p>
+          <Bouton variante="secondaire" taille="s" icone="verifier" onclick={() => (mode = true)} data-test="mode-selection">Sélectionner</Bouton>
+        {:else}
+          <label class="tout"><input type="checkbox" checked={toutes} indeterminate={choisies.length > 0 && !toutes} onchange={toutBasculer} data-test="tout-selectionner" />
+            <span>{choisies.length ? `${choisies.length} sélectionné${choisies.length > 1 ? 's' : ''}` : 'Tout sélectionner'}</span></label>
+          <span class="lot">
+            <Bouton variante="secondaire" taille="s" icone="partager" disabled={!choisies.length || enMasse} onclick={() => partager(choisies)} data-test="lot-partager">Partager</Bouton>
+            {#if vue === 'encours'}
+              <Bouton variante="secondaire" taille="s" icone="pause" disabled={!pausables.length || enMasse} onclick={() => enLot(pausables, (t) => telechargements.pause(t.id), 'En pause')} data-test="lot-pause">Pause</Bouton>
+              <Bouton variante="secondaire" taille="s" icone="lecture" disabled={!reprenables.length || enMasse} onclick={() => enLot(reprenables, (t) => telechargements.reprendre(t.id), 'Repris')} data-test="lot-reprendre">Reprendre</Bouton>
+            {/if}
+            <Bouton variante="danger" taille="s" icone="fermer" disabled={!choisies.length || enMasse} onclick={() => (retraitOuvert = true)} data-test="lot-retirer">{vue === 'partages' ? 'Arrêter' : 'Retirer'}</Bouton>
+            <Bouton variante="discret" taille="s" onclick={quitter} data-test="quitter-selection">Terminer</Bouton>
+          </span>
+        {/if}
+      </div>
       <ul data-test={vue === 'partages' ? 'telechargements-en-partage' : 'telechargements-en-cours'}>
         {#each lignes as t (t.id)}{@render ligneTorrent(t)}{/each}
       </ul>
@@ -84,6 +139,9 @@
   {@const essaim = partage ? detailEssaim(t) : null}
   <li class="ligne" class:erreur={t.etat === 'erreur'} class:fini={t.etat === 'termine'} class:partage data-test="telechargement" data-etat={t.etat} data-partage={partage ? 'oui' : 'non'} data-prive={estPrive(t) ? 'oui' : 'non'}>
     <div class="haut">
+      {#if mode}
+        <input type="checkbox" class="coche" checked={selection.has(t.id)} onchange={() => basculerSel(t.id)} aria-label={`Sélectionner ${nomAffiche(t)}`} data-test="selection-torrent" />
+      {/if}
       <span class="icone" aria-hidden="true">
         <Icone nom={partage ? 'partager' : t.etat === 'termine' ? 'verifier' : t.etat === 'erreur' ? 'alerte' : t.etat === 'pause' ? 'pause' : 'telecharger'} />
       </span>
@@ -95,6 +153,9 @@
         {:else if t.etat === 'pause'}
           <Bouton variante="secondaire" taille="s" icone="lecture" aria-label={`Reprendre ${nomAffiche(t)}`} data-test="reprendre-torrent"
             disabled={occupes.has(t.id)} onclick={() => agir(t, () => telechargements.reprendre(t.id))}>Reprendre</Bouton>
+        {/if}
+        {#if !mode && t.etat !== 'annule'}
+          <Bouton variante="discret" taille="s" icone="partager" aria-label={`Partager ${nomAffiche(t)}`} data-test="partager-torrent" onclick={() => partager([t])}>Partager</Bouton>
         {/if}
         {#if t.fichiers.length > 0 && fichiersModifiables(t)}
           <Bouton variante="discret" taille="s" icone="crayon" aria-label={`Choisir les fichiers de ${nomAffiche(t)}`} data-test="choisir-fichiers"
@@ -129,6 +190,11 @@
           <span class="chiffres tn">{detailChiffres(t)}</span>
         {/if}
       {/if}
+      {#if t.visibilite !== 'prive'}
+        <span class="vis" data-test="pastille-partage-film" title="Les films de ce téléchargement sont visibles par d’autres comptes.">
+          <Icone nom="utilisateurs" taille={13} />{t.visibilite === 'tous' ? 'Tous les inscrits' : `Partagé avec ${t.partages.length}`}
+        </span>
+      {/if}
       {#if estPrive(t)}
         <button type="button" class="prive" data-test="pastille-prive" aria-expanded={aides.has(t.id)} aria-controls={`aide-prive-${t.id}`}
           title={AIDE_PRIVE} onclick={() => basculerAide(t.id)}>
@@ -154,6 +220,16 @@
   </li>
 {/snippet}
 
+<ModalePartageTorrents bind:ouverte={partageOuvert} {cibles} surFait={() => { if (mode && cibles.length > 1) quitter(); }} />
+
+<Modale bind:ouverte={retraitOuvert} titre={vue === 'partages' ? 'Arrêter ces partages ?' : 'Retirer ces téléchargements ?'} dangereuse>
+  <p>{choisies.length} élément{choisies.length > 1 ? 's' : ''} : {vue === 'partages' ? 'le partage s’arrête, les films restent dans ta galerie.' : 'ce qui n’est pas fini sera arrêté et ses données effacées. Les films déjà dans ta galerie restent.'}</p>
+  {#snippet pied()}
+    <Bouton variante="discret" onclick={() => (retraitOuvert = false)}>Garder</Bouton>
+    <Bouton variante="danger" confirme data-test="confirmer-lot-retirer" onclick={() => { retraitOuvert = false; void enLot(choisies.filter(retraitDe), (t) => telechargements.retirer(t.id), 'Retirés').then(() => { selection = new Set(); }); }}>Confirmer</Bouton>
+  {/snippet}
+</Modale>
+
 <ModaleChoixFichiers bind:ouverte={choixOuvert} telechargement={aChoisir ? (liste.find((x) => x.id === aChoisir!.id) ?? aChoisir) : null} />
 
 <Modale bind:ouverte={arretOuvert} titre="Arrêter de partager ?">
@@ -178,6 +254,13 @@
   ul { list-style: none; margin: 0; padding: 0; display: grid; }
   .vers-page { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--bord); color: var(--doux); font-size: 0.875rem; }
   .vers-page:hover { color: var(--texte); }
+  .outils { display: flex; align-items: center; justify-content: space-between; gap: 8px var(--e-3); flex-wrap: wrap; min-height: 48px; padding: var(--e-2) 0; border-bottom: 1px solid var(--bord); }
+  .outils.actif { position: sticky; top: 0; z-index: 5; background: var(--s1); }
+  .bilan { margin: 0; color: var(--doux); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .tout { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 600; }
+  .lot { display: flex; flex-wrap: wrap; gap: 6px; }
+  .coche, .tout input { width: 20px; height: 20px; flex: none; accent-color: var(--lampe); cursor: pointer; }
+  .vis { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border-radius: var(--r-pill); background: var(--lampe-fond); color: var(--texte); font: 600 0.75rem/1 var(--texte-police); }
   .partage .icone { color: var(--lampe); }
   .prive { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: var(--s2); color: var(--doux);
     font: 600 0.75rem/1 var(--texte-police); cursor: pointer; }

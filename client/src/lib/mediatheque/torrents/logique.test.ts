@@ -7,7 +7,7 @@ const sp = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 const t = (p: Partial<Telechargement> = {}): Telechargement => ({
   id: 'a', proprietaireId: 1, proprietairePrenom: 'Lou', nom: 'Film', infoHash: 'x', etat: 'telechargement', progression: 0.5,
   octetsRecus: 500_000_000, octetsTotal: 1_000_000_000, debit: 4_100_000, debitEnvoi: 0, pairs: 12, resteSecondes: 120,
-  fichiers: [], filmIds: [], erreur: null, prive: false, enPartage: false, ratio: null, sources: null, demandeurs: null, messageTracker: null, moteur: 'transmission', creeLe: '', termineLe: null, ...p,
+  fichiers: [], filmIds: [], erreur: null, prive: false, enPartage: false, ratio: null, sources: null, demandeurs: null, messageTracker: null, visibilite: 'prive', partages: [], moteur: 'transmission', creeLe: '', termineLe: null, ...p,
 });
 
 test('validation du lien magnet', () => {

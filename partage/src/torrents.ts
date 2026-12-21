@@ -1,4 +1,5 @@
 // Types du téléchargement de films par torrent (contrat : docs/CONCEPTION.md, « Torrents »).
+import type { Visibilite } from './films.ts';
 
 /**
  * - `metadonnees` : on récupère la liste des fichiers du torrent (lien magnet) ;
@@ -68,6 +69,9 @@ export interface Telechargement {
   messageTracker: string | null;
   /** Moteur qui télécharge : Transmission sur le serveur, ou WebTorrent intégré (secours). */
   moteur: MoteurTorrent;
+  /** Partage prévu ou appliqué aux films de ce téléchargement. */
+  visibilite: Visibilite;
+  partages: number[];
   creeLe: string;
   termineLe: string | null;
 }
@@ -85,6 +89,9 @@ export interface CorpsAjoutTorrent {
   magnet?: string;
   /** Adresse http(s) d'un fichier .torrent que le serveur télécharge. */
   lien?: string;
+  /** Qui verra les films obtenus (par défaut : personne d'autre). */
+  visibilite?: Visibilite;
+  partages?: number[];
 }
 
 /** `PATCH /api/torrents/:id` */
@@ -93,6 +100,9 @@ export interface CorpsModifTorrent {
   fichiers?: number[];
   /** `true` met en pause, `false` reprend. */
   pause?: boolean;
+  /** Change qui verra les films (déjà créés ou à venir). */
+  visibilite?: Visibilite;
+  partages?: number[];
 }
 
 /** Taille maximale d'un fichier `.torrent` envoyé. */
