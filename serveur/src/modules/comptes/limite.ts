@@ -35,6 +35,7 @@ export class LimiteEssais {
 
   /** Essais restants avant blocage (le plus bas parmi les clés). */
   restants(cles: string[]): number {
+    if (cles.length === 0) return this.max;
     return Math.max(0, Math.min(...cles.map((c) => this.max - this.recents(c).length)));
   }
 

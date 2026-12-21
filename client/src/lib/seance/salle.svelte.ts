@@ -20,6 +20,7 @@ import { bornerDecalage, decalerPiste, lireDecalage, retenirDecalage } from '../
 import { afficherProgramme, estEnchainement, filmsLances, peutGererProgramme } from './programme.ts';
 import { ajouterReaction, annonceReactions, FabriqueReactions, purgerReactions, type ReactionFlottante, DUREE_REACTION } from './reactions.ts';
 import { aUnCasque, BaisseFilm, volumeFilm, Voix } from './son.ts';
+import { verifierImagesPerdues } from './pairs.ts';
 import { Horloge } from './synchro.ts';
 import type { EtatLiaison, EtatSeance, MessageChatWs, MessageServeur, Participant, RaisonEtat } from './types.ts';
 
@@ -919,14 +920,7 @@ export class Salle {
   get secondesRegardees(): number { return this.moteur.secondesRegardees; }
 
   private verifierImagesPerdues(): void {
-    const t = Date.now();
-    for (const p of this.autres) {
-      const mauvais = p.pair === 'disconnected' || p.pair === 'failed';
-      if (!mauvais) { this.perduDepuis.delete(p.cid); p.imagePerdue = false; continue; }
-      const depuis = this.perduDepuis.get(p.cid) ?? t;
-      this.perduDepuis.set(p.cid, depuis);
-      if (t - depuis > 8000) p.imagePerdue = true;
-    }
+    verifierImagesPerdues(this.autres, this.perduDepuis, Date.now());
   }
 
   /** Empêche la mise en veille de l'écran pendant la lecture. */

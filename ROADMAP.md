@@ -86,7 +86,9 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Agenda `.ics` : le point-virgule est échappé (RFC 5545) ; un test enregistrait l'erreur
 - [x] Nouvelle séance : date vidée = « Choisis une date et une heure. » au lieu d'une erreur générique
 - [x] Salle : logique du chat et du compte à rebours sortie de `salle.svelte.ts` dans `chat.ts`, testée
-- [x] Tests ajoutés : formats de lecture, lecture du fichier de réglages
+- [x] Tests ajoutés : formats de lecture, lecture du fichier de réglages, libellés de pistes, validation des comptes, limite d'essais, images perdues
+- [x] Limite d'essais : `restants([])` renvoyait l'infini ; renvoie maintenant le maximum (testé)
+- [x] Salle : suivi des images perdues sorti dans `pairs.ts`, testé
 - [ ] Poursuivre le découpage de `salle.svelte.ts` (≈ 950 lignes) et de `Lecteur.svelte` (raccourcis clavier)
 
 ## Plus tard (éventuel)
