@@ -55,15 +55,6 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.44.0 à 1.46.0 — précédent/suivant, plein écran continu, liste de lecture, épisode suivant préchargé, intro et décalage retenus par série, aléatoire et boucle
 - [x] 1.47.0 — aperçus sur la barre de temps (lecteur et salle), « Pour toi », épisodes manquants, doublons et purge du cache en administration, CI réparée
 
-## Phase 44 — Les 22 idées du 19/12 (en cours)
-
-- [x] 1 Épisode suivant préchargé · 2 Intro retenue par série · 4 Aléatoire et boucle · 6 Décalage des sous-titres par série (1.46.0)
-- [x] 3 Aperçus sur la barre de temps · 7 Salle : même barre (aperçus compris) · 8 « Pour toi » · 9 Doublons (administration) · 10 Épisodes manquants + « Chercher » · 19 CI · 21 Purge du cache à la demande (1.47.0)
-- [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
-- [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
-- [x] 18 Vigie surveille la sauvegarde de Canapé · 22 La sauvegarde compare les lignes des tables clés avec la base en service (1.48.0)
-- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone (« Pour toi », épisode précédent/suivant, aperçus de la barre : fait en 1.49.0 ; IPA à construire et installer)
-
 ## Phase 32 — Restes à traiter
 
 - [ ] Premier déploiement automatique sur https://canape.mawena.cloud, vérifié (en attente : facturation GitHub Actions)
@@ -78,6 +69,25 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 - [ ] Ajouter de la musique par torrent, par lien direct et en ligne de commande
 - [ ] Trouver les étiquettes manquantes en ligne (MusicBrainz) et ranger les fichiers par Artiste/Album
+
+## Phase 44 — Les 22 idées du 19/12 (en cours)
+
+- [x] 1 Épisode suivant préchargé · 2 Intro retenue par série · 4 Aléatoire et boucle · 6 Décalage des sous-titres par série (1.46.0)
+- [x] 3 Aperçus sur la barre de temps · 7 Salle : même barre (aperçus compris) · 8 « Pour toi » · 9 Doublons (administration) · 10 Épisodes manquants + « Chercher » · 19 CI · 21 Purge du cache à la demande (1.47.0)
+- [x] 5 « Reprendre » (existait) · 11 Fiche automatique par TMDB (existait)
+- [ ] 12 Musique : torrent, lien direct, MusicBrainz (phase 43)
+- [x] 18 Vigie surveille la sauvegarde de Canapé · 22 La sauvegarde compare les lignes des tables clés avec la base en service (1.48.0)
+- [ ] 13 Hangar → Canapé · 14 Catalogue commun Novela/Canapé · 15 Relais SMS · 16 Résumé « Précédemment… » (Lecteur) · 17 Lucarne comme source · 20 Parité iPhone (« Pour toi », épisode précédent/suivant, aperçus de la barre : fait en 1.49.0 ; IPA à construire et installer)
+
+## Amélioration de la qualité du code (21/12, en cours)
+
+- [x] Tailles et pourcentages : plus de « 1 024 Ko » ni de « NaN » (admin, téléchargements, quotas)
+- [x] Retour après connexion : refus des adresses à caractères de contrôle (`/\t/site.exemple` était lu comme externe)
+- [x] Agenda `.ics` : le point-virgule est échappé (RFC 5545) ; un test enregistrait l'erreur
+- [x] Nouvelle séance : date vidée = « Choisis une date et une heure. » au lieu d'une erreur générique
+- [x] Salle : logique du chat et du compte à rebours sortie de `salle.svelte.ts` dans `chat.ts`, testée
+- [x] Tests ajoutés : formats de lecture, lecture du fichier de réglages
+- [ ] Poursuivre le découpage de `salle.svelte.ts` (≈ 950 lignes) et de `Lecteur.svelte` (raccourcis clavier)
 
 ## Plus tard (éventuel)
 

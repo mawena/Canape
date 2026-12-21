@@ -355,6 +355,7 @@ npm run dev:serveur    # serveur sur le port 8080, données dans ./dev/ (relanc�
 npm run dev:client     # interface SvelteKit sur http://localhost:5173
 npm run typecheck      # tsc (serveur, partage) et svelte-check (client)
 npm test               # tests node:test (serveur et logique du client)
+                       # sur une machine partagée, limiter la concurrence : node --test --test-concurrency=2 …
 npm run build          # construit le client
 npm run paquet         # construit dist/canape-<version>.tar.gz et dist/SHA256SUMS
 ```
