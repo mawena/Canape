@@ -35,6 +35,7 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import ChevronUp from '@lucide/svelte/icons/chevron-up';
   import Popcorn from '@lucide/svelte/icons/popcorn';
   import Clapperboard from '@lucide/svelte/icons/clapperboard';
   import Sofa from '@lucide/svelte/icons/sofa';
@@ -79,7 +80,7 @@
     popcorn: Popcorn, musique: Music,
     // Ajouts
     'volume-coupe': VolumeX, 'quitter-plein-ecran': Minimize, langues: Languages, casque: Headphones,
-    'wifi-faible': WifiLow, telecharger: Download, 'chevron-bas': ChevronDown, clap: Clapperboard, canape: Sofa,
+    'wifi-faible': WifiLow, telecharger: Download, 'chevron-bas': ChevronDown, 'chevron-haut': ChevronUp, clap: Clapperboard, canape: Sofa,
     copier: Copy, envoyer: Send, disque: HardDrive, historique: History, 'menu-points': Ellipsis, oeil: Eye,
     'oeil-barre': EyeOff, reculer: RotateCcw, avancer: RotateCw, partager: Share2, bouclier: Shield,
     horloge: Clock, crayon: Pencil, actualiser: RefreshCw, tri: ArrowUpDown, 'reglages-fins': SlidersHorizontal,

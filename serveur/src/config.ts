@@ -262,7 +262,7 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
       v['CANAPE_TELECHARGEMENTS']
         || path.join(path.dirname(path.resolve(v['CANAPE_TELEVERSEMENTS'] || './televersements')), 'telechargements'),
     ),
-    torrentSimultanes: entier(v['CANAPE_TORRENT_SIMULTANES'], 3, 'CANAPE_TORRENT_SIMULTANES', 1, 50),
+    torrentSimultanes: entier(v['CANAPE_TORRENT_SIMULTANES'], 2, 'CANAPE_TORRENT_SIMULTANES', 1, 50),
     torrentDebitMax: taille(v['CANAPE_TORRENT_DEBIT_MAX'], '0', 'CANAPE_TORRENT_DEBIT_MAX'),
     torrentEnvoiMax: taille(v['CANAPE_TORRENT_ENVOI_MAX'], '1M', 'CANAPE_TORRENT_ENVOI_MAX'),
     torrentPartage: decimal(v['CANAPE_TORRENT_PARTAGE'], 0, 'CANAPE_TORRENT_PARTAGE', 0, 1000),

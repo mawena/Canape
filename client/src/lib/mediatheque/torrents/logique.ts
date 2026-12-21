@@ -65,11 +65,12 @@ export function detailEssaim(t: ChampsPartage): string | null {
 export const AIDE_ESSAIM = "D'après le tracker : les sources ont déjà tout le fichier, les demandeurs le téléchargent. Sans demandeur, il n'y a rien à envoyer et le ratio ne monte pas.";
 
 /** Sépare la liste : ce qui est en cours ou fini (non partagé) d'un côté, ce qui est encore partagé de l'autre. L'ordre est gardé. */
-export function repartir<T extends Pick<Telechargement, 'etat'> & ChampsPartage>(liste: T[]): { enCours: T[]; enPartage: T[] } {
+export function repartir<T extends Pick<Telechargement, 'etat' | 'ordre'> & ChampsPartage>(liste: T[]): { enCours: T[]; enPartage: T[] } {
   const enPartage = liste.filter(estEnPartage);
   const enCours = liste.filter((t) => !estEnPartage(t));
   // Les lignes à suivre (actives, en pause) d'abord, les finies ensuite.
-  enCours.sort((a, b) => Number(estFini(a)) - Number(estFini(b)));
+  // Parmi elles, l'ordre de la file d'attente (celui que l'utilisateur peut changer).
+  enCours.sort((a, b) => Number(estFini(a)) - Number(estFini(b)) || (estFini(a) ? 0 : a.ordre - b.ordre));
   return { enCours, enPartage };
 }
 

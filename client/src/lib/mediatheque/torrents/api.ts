@@ -2,7 +2,7 @@
 import type {
   CorpsAjoutTorrent, CorpsModifTorrent, CorpusRecherche, ListeTelechargements, ReponseRecherche, Telechargement,
 } from '@canape/partage';
-import type { Visibilite } from '@canape/partage';
+import type { CorpsDeplacerTorrent, Visibilite } from '@canape/partage';
 import { api } from '$lib/api/client.ts';
 
 export interface PartageTorrent { visibilite?: Visibilite; partages?: number[] }
@@ -23,6 +23,7 @@ export function ajouterParFichier(fichier: File, partage: PartageTorrent = {}): 
 }
 
 export const modifierTelechargement = (id: string, corps: CorpsModifTorrent) => api.patch<Telechargement>(`/api/torrents/${id}`, corps);
+export const deplacerTelechargement = (id: string, sens: CorpsDeplacerTorrent['sens']) => api.post<Telechargement>(`/api/torrents/${id}/deplacer`, { sens } satisfies CorpsDeplacerTorrent);
 export const relancerTelechargement = (id: string) => api.post<Telechargement>(`/api/torrents/${id}/relancer`, {});
 export const supprimerTelechargement = (id: string) => api.supprimer(`/api/torrents/${id}`);
 

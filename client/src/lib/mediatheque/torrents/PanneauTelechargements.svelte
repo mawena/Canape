@@ -27,6 +27,9 @@
   const nbEnCours = $derived(telechargements.nbEnCours);
   const groupes = $derived(repartir(liste));
   const resume = $derived(resumePanneau(nbEnCours, groupes.enPartage.length));
+  /** File d'attente (dans l'ordre) : ce qui télécharge ou attend son tour, pause comprise. */
+  const file = $derived(groupes.enCours.filter((t) => t.etat === 'telechargement' || t.etat === 'metadonnees' || t.etat === 'pause'));
+  const rang = (t: Telechargement): number => file.findIndex((x) => x.id === t.id);
   let aides = $state(new Set<string>());
   const basculerAide = (id: string): void => { const n = new Set(aides); if (!n.delete(id)) n.add(id); aides = n; };
   let aArreter: Telechargement | null = $state(null);
@@ -147,6 +150,12 @@
       </span>
       <span class="nom" title={t.nom ?? ''}>{t.nom ? raccourcirNom(nomAffiche(t)) : nomAffiche(t)}</span>
       <span class="actions">
+        {#if file.length > 1 && rang(t) >= 0 && !mode}
+          <Bouton variante="discret" taille="s" icone="chevron-haut" aria-label={`Monter ${nomAffiche(t)} dans la file`} data-test="monter-torrent"
+            disabled={occupes.has(t.id) || rang(t) === 0} onclick={() => agir(t, () => telechargements.deplacer(t.id, 'haut'))} />
+          <Bouton variante="discret" taille="s" icone="chevron-bas" aria-label={`Descendre ${nomAffiche(t)} dans la file`} data-test="descendre-torrent"
+            disabled={occupes.has(t.id) || rang(t) === file.length - 1} onclick={() => agir(t, () => telechargements.deplacer(t.id, 'bas'))} />
+        {/if}
         {#if t.etat === 'telechargement' || t.etat === 'metadonnees'}
           <Bouton variante="discret" taille="s" icone="pause" aria-label={`Mettre en pause ${nomAffiche(t)}`} data-test="pause-torrent"
             disabled={occupes.has(t.id)} onclick={() => agir(t, () => telechargements.pause(t.id))} />
@@ -189,6 +198,7 @@
         {#if essaim}<span class="chiffres tn" data-test="essaim" title={AIDE_ESSAIM}>{essaim}</span>{/if}
       {:else}
         <strong class:attente={attente || (t.etat === 'metadonnees' && telechargements.metaLongue(t))}>{libelleEtat(t, attente, telechargements.metaLongue(t))}</strong>
+        {#if file.length > 1 && rang(t) >= 0}<span class="rang tn" data-test="rang-torrent" title="Place dans la file d’attente">n° {rang(t) + 1}</span>{/if}
         {#if t.etat === 'telechargement' || t.etat === 'pause'}
           <span class="chiffres tn">{detailChiffres(t, attente)}</span>
         {:else if t.etat === 'metadonnees' && t.pairs > 0}
@@ -266,6 +276,7 @@
   .lot { display: flex; flex-wrap: wrap; gap: 6px; }
   .coche, .tout input { width: 20px; height: 20px; flex: none; accent-color: var(--lampe); cursor: pointer; }
   .vis { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border-radius: var(--r-pill); background: var(--lampe-fond); color: var(--texte); font: 600 0.75rem/1 var(--texte-police); }
+  .rang { color: var(--doux); font-size: 0.8125rem; }
   .partage .icone { color: var(--lampe); }
   .prive { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: var(--s2); color: var(--doux);
     font: 600 0.75rem/1 var(--texte-police); cursor: pointer; }

@@ -74,7 +74,7 @@ describe('moteur Transmission (faux RPC)', () => {
     assert.equal(t.faux.appels.find((a) => a.methode === 'torrent-add')!.args['paused'], true);
     // Les réglages de session : file, débit d'envoi (1M par défaut), port inchangé.
     const s = t.faux.sessionSet[0]!;
-    assert.equal(s['download-queue-size'], 3);
+    assert.equal(s['download-queue-size'], 2);
     assert.equal(s['speed-limit-up'], 1049);
     assert.equal(s['speed-limit-up-enabled'], true);
     assert.equal(s['speed-limit-down-enabled'], false);

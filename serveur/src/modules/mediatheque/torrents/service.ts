@@ -21,7 +21,7 @@ import { securiserMagnet, securiserTorrent } from './securite.ts';
 export interface LigneTelechargement {
   id: string; proprietaire_id: number; info_hash: string; source: string; nom: string | null; etat: EtatTorrent;
   fichiers: string | null; octets_total: number | null; octets_recus: number; films: string; erreur: string | null;
-  cree_le: string; termine_le: string | null; visibilite: Visibilite; partages: string;
+  cree_le: string; ordre: number; termine_le: string | null; visibilite: Visibilite; partages: string;
   moteur: MoteurTorrent; prive: number; en_partage: number; ratio: number | null; message_tracker: string | null;
 }
 
@@ -198,7 +198,7 @@ export class Torrents {
   }
 
   private lignesParEtat(...etats: EtatTorrent[]): LigneTelechargement[] {
-    return this.db.prepare(`SELECT * FROM telechargements WHERE etat IN (${etats.map(() => '?').join(',')}) ORDER BY cree_le, rowid`)
+    return this.db.prepare(`SELECT * FROM telechargements WHERE etat IN (${etats.map(() => '?').join(',')}) ORDER BY ordre, rowid`)
       .all(...etats) as unknown as LigneTelechargement[];
   }
 
@@ -246,7 +246,7 @@ export class Torrents {
       sources: v?.sources ?? null, demandeurs: v?.demandeurs ?? null,
       messageTracker: this.messageDe(l, v), moteur: l.moteur,
       visibilite: l.visibilite, partages: jsonOu<number[]>(l.partages, []),
-      creeLe: l.cree_le, termineLe: l.termine_le,
+      creeLe: l.cree_le, termineLe: l.termine_le, ordre: l.ordre,
     };
   }
 
@@ -279,7 +279,8 @@ export class Torrents {
       await writeFile(this.fichierTorrent(id), octets);
     }
     this.db.prepare(
-      `INSERT INTO telechargements (id, proprietaire_id, info_hash, source, nom, etat, moteur, cree_le) VALUES (?, ?, ?, ?, ?, 'metadonnees', ?, ?)`,
+      `INSERT INTO telechargements (id, proprietaire_id, info_hash, source, nom, etat, moteur, cree_le, ordre)
+       VALUES (?, ?, ?, ?, ?, 'metadonnees', ?, ?, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM telechargements))`,
     ).run(id, u.id, source.infoHash, ref, source.nom, this.moteurPour({ moteur: 'webtorrent' }), maintenantIso());
     if (choix.visibilite !== 'prive') this.db.prepare('UPDATE telechargements SET visibilite = ?, partages = ? WHERE id = ?').run(choix.visibilite, JSON.stringify(choix.partages), id);
     this.planifier();
@@ -320,15 +321,43 @@ export class Torrents {
 
   // ----- File d'attente : au plus `torrentSimultanes` actifs -----
 
-  /** Confie au moteur les téléchargements qui ont leur tour, dans l'ordre d'ajout. */
+  /**
+   * Confie au moteur les `torrentSimultanes` premiers téléchargements de la file (ordre modifiable). Un torrent
+   * remonté devant les autres prend la place du dernier actif, mis en attente (ses données restent).
+   */
   planifier(): void {
     if (!this.actif || this.fermeture) return;
-    for (const l of this.lignesParEtat(...ACTIFS)) {
-      if (this.envoyes.size >= this.config.torrentSimultanes) break;
-      if (this.envoyes.has(l.id)) continue;
+    const file = this.lignesParEtat(...ACTIFS);
+    const voulus = new Set(file.slice(0, this.config.torrentSimultanes).map((l) => l.id));
+    for (const l of file) {
+      if (!this.envoyes.has(l.id) || voulus.has(l.id)) continue;
+      this.liberer(l.id);
+      this.suivre(this.moteurDe(l).pause(l.id));
+    }
+    for (const l of file) {
+      if (!voulus.has(l.id) || this.envoyes.has(l.id)) continue;
       this.envoyes.add(l.id);
       this.suivre(this.confier(l));
     }
+  }
+
+  /** Déplace un torrent dans la file (parmi ceux que l'utilisateur voit ; les autres gardent leur place). */
+  deplacer(u: UtilisateurConnecte, id: string, sens: unknown): Telechargement {
+    this.visible(u, id);
+    if (sens !== 'haut' && sens !== 'bas' && sens !== 'debut' && sens !== 'fin') throw requeteInvalide('Sens inconnu (haut, bas, debut ou fin).');
+    const file = this.lignesParEtat('metadonnees', 'telechargement', 'pause').filter((l) => u.role === 'admin' || l.proprietaire_id === u.id);
+    const i = file.findIndex((l) => l.id === id);
+    if (i < 0) throw new ErreurHttp(409, 'conflit', "Ce téléchargement n'est plus dans la file d'attente.");
+    const j = sens === 'haut' ? i - 1 : sens === 'bas' ? i + 1 : sens === 'debut' ? 0 : file.length - 1;
+    if (j >= 0 && j < file.length && j !== i) {
+      const ids = file.map((l) => l.id);
+      ids.splice(j, 0, ids.splice(i, 1)[0]!);
+      const places = file.map((l) => l.ordre).sort((a, b) => a - b);
+      const maj = this.db.prepare('UPDATE telechargements SET ordre = ? WHERE id = ?');
+      ids.forEach((x, k) => maj.run(places[k]!, x));
+      this.planifier();
+    }
+    return this.vue(this.ligne(id)!);
   }
 
   private async confier(l: LigneTelechargement): Promise<void> {

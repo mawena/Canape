@@ -66,6 +66,9 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
     return torrents.modifier(req.utilisateur, (req.params as { id: string }).id, corps as CorpsModifTorrent);
   });
 
+  app.post('/api/torrents/:id/deplacer', pre, async (req): Promise<Telechargement> =>
+    torrents.deplacer(req.utilisateur, (req.params as { id: string }).id, (req.body as { sens?: unknown } | null)?.sens));
+
   app.post('/api/torrents/:id/relancer', pre, async (req): Promise<Telechargement> =>
     torrents.relancer(req.utilisateur, (req.params as { id: string }).id));
 

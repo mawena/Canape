@@ -33,6 +33,8 @@ export interface FichierTorrent {
 /** Un téléchargement par torrent (ligne de `GET /api/torrents`). */
 export interface Telechargement {
   id: string;
+  /** Place dans la file d'attente : plus petit = plus tôt (les premiers téléchargent). */
+  ordre: number;
   proprietaireId: number;
   proprietairePrenom: string;
   /** Nom du torrent, ou `null` tant que ses informations ne sont pas reçues. */
@@ -97,6 +99,11 @@ export interface CorpsAjoutTorrent {
 }
 
 /** `PATCH /api/torrents/:id` */
+/** Déplacement d'un torrent dans la file d'attente (`POST /api/torrents/:id/deplacer`). */
+export interface CorpsDeplacerTorrent {
+  sens: 'haut' | 'bas' | 'debut' | 'fin';
+}
+
 export interface CorpsModifTorrent {
   /** Index des fichiers à télécharger (au moins une vidéo). */
   fichiers?: number[];
