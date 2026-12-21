@@ -21,19 +21,22 @@
     /** Titre affiché (défaut : celui du film : une saga porte son propre nom). */
     nom?: string;
     renommer?: CibleMenu['renommer'];
+    /** Saga manuelle : nombre de sous-sagas affiché et identité pour le menu (supprimer la saga sans toucher aux films). */
+    sousSagas?: number;
+    sagaManuelle?: CibleMenu['sagaManuelle'];
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe, nom, renommer }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe, nom, renommer, sousSagas = 0, sagaManuelle }: Props = $props();
 
   const titre = $derived(nom ?? film.titre);
   const teinte = $derived(teinteTitre(titre));
-  const details = $derived((nbFilms ? [`${nbFilms} films`] : nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
+  const details = $derived((nbFilms !== undefined ? [`${nbFilms} film${nbFilms > 1 ? 's' : ''}`, sousSagas ? `${sousSagas} sous-saga${sousSagas > 1 ? 's' : ''}` : ''] : nbEpisodes ? [film.annee ? String(film.annee) : '', `${nbEpisodes} épisode${nbEpisodes > 1 ? 's' : ''}`] : [film.annee ? String(film.annee) : '', formaterDuree(film.duree)]).filter(Boolean).join(' · '));
   const etat = $derived(film.etat === 'pret' ? 'prêt' : film.etat === 'erreur' ? 'illisible' : 'analyse en cours');
   const libelle = $derived(`${titre}${film.annee ? `, ${film.annee}` : ''}${film.duree ? `, ${formaterDuree(film.duree)}` : ''}, ${etat}`);
   const lueur = $derived(film.couleur ?? '#b3201b');
 </script>
 
 <div class="boite">
-<a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre, href, renommer })} style:--lueur={lueur}>
+<a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre, href, renommer, sagaManuelle })} style:--lueur={lueur}>
   <div class="affiche" class:sans={!film.aAffiche} style:--teinte={teinte}>
     {#if film.aAffiche}
       <img src={urlImage(film, 'affiche')} alt="" loading="lazy" />
@@ -44,7 +47,7 @@
     <span class="pied"></span>
     <span class="badges" data-theme="sombre">
       {#if nbEpisodes}<span class="puce">Série</span>{/if}
-      {#if nbFilms}<span class="puce">Saga</span>{/if}
+      {#if nbFilms !== undefined}<span class="puce">Saga</span>{/if}
       {#if !nbEpisodes && film.etat === 'analyse'}<span class="puce alerte">Analyse…</span>{/if}
       {#if !nbEpisodes && film.etat === 'erreur'}<span class="puce mal"><Icone nom="alerte" taille={14} />Illisible</span>{/if}
       {#if !nbEpisodes && film.etat === 'pret' && film.visibilite !== 'prive'}<span class="puce rose"><Icone nom="utilisateurs" taille={14} />Partagé</span>{/if}
@@ -53,7 +56,7 @@
   <p class="titre">{titre}</p>
   <p class="details">{details}{#if !film.modifiable} · {film.proprietairePrenom}{/if}</p>
 </a>
-<button type="button" class="plus" aria-label={`Actions pour ${titre}`} aria-haspopup="menu" data-test="carte-plus" onclick={(e) => menuContextuel.ouvrirSous(e, { films: groupe ?? [film], titre, href, renommer })}>⋯</button>
+<button type="button" class="plus" aria-label={`Actions pour ${titre}`} aria-haspopup="menu" data-test="carte-plus" onclick={(e) => menuContextuel.ouvrirSous(e, { films: groupe ?? [film], titre, href, renommer, sagaManuelle })}>⋯</button>
 {#if surEnvie && film.etat === 'pret'}
   <span class="coin"><BoutonEnvie rond filmId={film.id} titre={film.titre} actif={film.envie} nombre={film.nbEnvies} surChangement={surEnvie} /></span>
 {/if}

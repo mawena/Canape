@@ -11,6 +11,8 @@ export interface CibleMenu {
   /** Lecture directe (titres de musique). */
   lire?: () => void;
   /** Renommage d'un groupe (saga ou série) : nom actuel et action. */
+  /** Saga manuelle : « Supprimer » retire la saga et garde les films. */
+  sagaManuelle?: { id: string; nom: string };
   renommer?: { libelle: string; nom: string; appliquer: (nouveau: string) => Promise<void> };
 }
 
@@ -23,6 +25,8 @@ class MenuContextuel {
   suppression = $state(false);
   deplacement = $state(false);
   renommage = $state(false);
+  rangerSaga = $state(false);
+  suppressionSaga = $state(false);
 
   /** À brancher sur `oncontextmenu` : remplace le menu du navigateur. */
   ouvrir(e: MouseEvent, cible: CibleMenu): void {
