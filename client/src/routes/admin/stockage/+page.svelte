@@ -48,7 +48,8 @@
     <p>{formaterOctets(stockage.disque.libre)} libres sur {formaterOctets(stockage.disque.total)}.</p>
     {#if critique}<p class="alerte">Il reste {formaterOctets(stockage.disque.libre)} : pense à faire de la place.</p>{/if}
     <p class="doux">Films : {formaterOctets(stockage.films)} · Cache de lecture : {formaterOctets(stockage.cache)} (plafond {formaterOctets(stockage.cacheMax)}).</p>
-    <div class="actions"><Bouton variante="secondaire" taille="s" disabled={occupe} onclick={() => void purgerCache()} data-test="purger-cache">Vider la moitié du cache (les moins regardés d'abord)</Bouton></div>
+    <p class="doux">Les fichiers les moins regardés partent d’abord.</p>
+    <div class="actions"><Bouton variante="secondaire" taille="s" disabled={occupe} onclick={() => void purgerCache()} data-test="purger-cache">Vider la moitié du cache</Bouton></div>
   </Carte>
   <Carte titre="Doublons">
     {#if doublons.length === 0}
@@ -59,7 +60,8 @@
           <li><div class="ligne"><strong>{d.films[0]?.titre}</strong><span class="doux">{d.prenom} · {d.motif} · {d.films.length} fiches</span></div></li>
         {/each}
       </ul>
-      <div class="actions"><Bouton variante="secondaire" taille="s" disabled={occupe} onclick={() => void retirer()} data-test="retirer-doublons">Retirer les doublons (garde le plus regardé)</Bouton></div>
+      <p class="doux">Le fichier le plus regardé est conservé.</p>
+      <div class="actions"><Bouton variante="secondaire" taille="s" disabled={occupe} onclick={() => void retirer()} data-test="retirer-doublons">Retirer les doublons</Bouton></div>
     {/if}
   </Carte>
   <Carte titre="Par personne">

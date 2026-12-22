@@ -26,7 +26,7 @@
 <style>
   .carte {
     background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-l);
-    padding: var(--e-5); display: grid; gap: var(--e-4); min-width: 0;
+    padding: var(--e-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); min-width: 0;
   }
   .doree { border-color: var(--bord-vif); box-shadow: var(--ombre-3); }
   h2 { font: 600 1.0625rem / 1.4 var(--titre); letter-spacing: -0.012em; }

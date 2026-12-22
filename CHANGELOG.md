@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.58.3] - 2026-12-22
+
+### Corrigé
+- Espace disque : la barre, le texte et le bouton ne débordent plus de la carte (libellés raccourcis, les cartes gardent la largeur de leur colonne).
+
 ## [1.58.2] - 2026-12-21
 
 ### Ajouté
