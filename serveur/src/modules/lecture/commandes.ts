@@ -118,8 +118,9 @@ export interface OptionsQualite {
  * débit plus faible pour cette résolution. Le film n'a plus qu'une piste audio, remixée stéréo.
  */
 export function argsQualite(o: OptionsQualite): string[] {
-  const a = [...COMMUN, '-i', o.entree, '-map', '0:0'];
-  if (o.audioIndex !== null) a.push('-map', `0:${o.audioIndex}`);
+  // L'entrée est une préparation : vidéo en 0:0, une seule piste audio (la première de type audio, pas l'index 0 qui est la vidéo).
+  const a = [...COMMUN, '-i', o.entree, '-map', '0:v:0'];
+  if (o.audioIndex !== null) a.push('-map', '0:a:0');
   a.push(
     '-vf', `scale=-2:${o.hauteur}:flags=bicubic`, '-c:v', 'libx264', '-preset', 'fast', '-profile:v', 'high', '-level', '4.1',
     '-crf', '23', '-maxrate', DEBITS_QUALITE[o.hauteur] ?? '4M', '-bufsize', DEBITS_QUALITE[o.hauteur] ?? '4M',

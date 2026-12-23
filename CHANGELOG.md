@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.58.4] - 2026-12-23
+
+### Corrigé
+- Les versions allégées (480p, 720p) n'avaient pas de son : la piste audio était mal désignée à ffmpeg. Corrigé, et toutes les versions déjà créées sont refaites automatiquement en arrière-plan (la version 1080p n'était pas touchée).
+
 ## [1.58.3] - 2026-12-22
 
 ### Corrigé

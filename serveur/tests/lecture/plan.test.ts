@@ -176,10 +176,10 @@ describe('lecture : commandes ffmpeg', () => {
     assert.match(s, /-maxrate 2M -bufsize 2M/);
     assert.match(s, /-c:a copy/);
     assert.match(s, /-movflags \+faststart/);
-    assert.match(s, /-map 0:0 -map 0:0/); // vidéo puis audio de l'entrée (le préparé n'a qu'une piste)
+    assert.match(s, /-map 0:v:0 -map 0:a:0/); // vidéo puis audio de l'entrée (le préparé n'a qu'une piste)
     assert.match(argsQualite({ ...o, hauteur: 480 }).join(' '), /-maxrate 1M/);
     assert.match(argsQualite({ ...o, hauteur: 1080, copieAudio: false }).join(' '), /-c:a aac -b:a 128k/);
-    assert.match(argsQualite({ ...o, audioIndex: null }).join(' '), /-map 0:0 -vf/);
+    assert.match(argsQualite({ ...o, audioIndex: null }).join(' '), /-map 0:v:0 -vf/);
   });
   test('qualités disponibles : strictement sous la hauteur préparée', () => {
     assert.deepEqual(qualitesPour(2160), ['480p', '720p', '1080p']);
