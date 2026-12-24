@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.59.0] - 2026-12-24
+
+### Ajouté
+- Bouton « Télécharger » sur la fiche d'un film, d'un épisode ou d'un titre, et sur chaque épisode de la page d'une série : récupère le fichier d'origine (réservé aux personnes qui ont accès au film).
+
 ## [1.58.4] - 2026-12-23
 
 ### Corrigé

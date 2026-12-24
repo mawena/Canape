@@ -293,6 +293,7 @@
           <div class="secondaires">
             {#if f.etat === 'pret'}
               <Bouton variante="discret" taille="s" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="ajouter-playlist">Ajouter à une playlist</Bouton>
+              <Bouton variante="discret" taille="s" icone="telecharger" href={`/api/films/${f.id}/telecharger`} download data-test="telecharger">Télécharger</Bouton>
               {#if f.saison != null}<Bouton variante="discret" taille="s" icone="film" href={urlSerie(f)}>Voir la série</Bouton>{/if}
             {/if}
             {#if f.modifiable}

@@ -241,6 +241,14 @@ describe('médiathèque : routes, droits, sous-titres, suppression', () => {
     assert.match(String(avec.headers['cache-control']), /immutable/);
   });
 
+  test('téléchargement : fichier d’origine en pièce jointe, réservé à qui voit le film', async () => {
+    const r = await get(t.app, `/api/films/${id}/telecharger`, proprio);
+    assert.equal(r.statusCode, 200);
+    assert.match(String(r.headers['content-disposition']), /^attachment; filename="Le\.Film\.2022\.1080p\.mp4"/);
+    assert.equal((await get(t.app, `/api/films/${id}/telecharger`, ami)).statusCode, 404);
+    assert.equal((await get(t.app, `/api/films/${id}/telecharger`)).statusCode, 401);
+  });
+
   test('TMDB inactif sans clé', async () => {
     const r = await post(t.app, `/api/films/${id}/tmdb/recherche`, { requete: 'x' }, proprio);
     assert.equal(r.statusCode, 409);

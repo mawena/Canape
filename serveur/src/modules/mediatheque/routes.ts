@@ -201,6 +201,17 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     return servirFichier(req, reply, path.join(app.config.films, l.fichier), { type: typeAudio(l.fichier) });
   });
 
+  // ----- Téléchargement du fichier d'origine (film, épisode, titre) -----
+  app.get('/api/films/:id/telecharger', pre, async (req, reply) => {
+    const l = visible(req, (req.params as { id: string }).id);
+    if (l.etat !== 'pret') throw introuvable('Ce fichier n’est pas prêt.');
+    const ext = path.extname(l.fichier);
+    const nom = (l.nom_origine && path.extname(l.nom_origine) ? l.nom_origine : `${l.titre}${ext}`).replace(/[\\/\r\n"]/g, '_');
+    const ascii = nom.replace(/[^\x20-\x7e]/g, '_');
+    reply.header('Content-Disposition', `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nom)}`);
+    return servirFichier(req, reply, path.join(app.config.films, l.fichier), { cache: 'private, no-store' });
+  });
+
   // ----- Images -----
   async function image(req: FastifyRequest, reply: FastifyReply, quoi: 'affiche' | 'fond') {
     const l = visible(req, (req.params as { id: string }).id);

@@ -136,6 +136,9 @@
               {#if f.etat === 'pret'}
                 <button type="button" class="outil" onclick={() => lire(ids.indexOf(f.id), s && !s.termine ? s.position : 0)} aria-label="Lire l'épisode {f.episode}" data-test="lire-episode"><Icone nom="lecture" taille={18} /></button>
               {/if}
+              {#if f.etat === 'pret'}
+                <a class="outil" href={`/api/films/${f.id}/telecharger`} download aria-label="Télécharger l'épisode {f.episode}" data-test="telecharger-episode"><Icone nom="telecharger" taille={18} /></a>
+              {/if}
               <button type="button" class="outil" onclick={() => void basculerVu(f)} aria-label={s?.termine ? `Marquer l'épisode ${f.episode} comme non vu` : `Marquer l'épisode ${f.episode} comme vu`} aria-pressed={!!s?.termine} data-test="basculer-vu"><Icone nom={s?.termine ? 'verifier' : 'oeil'} taille={18} /></button>
             </li>
           {/each}
@@ -184,8 +187,8 @@
   .episodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .episodes li { display: flex; align-items: stretch; background: var(--s1); border: 1px solid var(--bord); border-radius: var(--r-m, 6px); overflow: hidden; transition: border-color var(--d-1) var(--ease), background var(--d-1) var(--ease); }
   .episodes li:hover, .episodes li:focus-within { border-color: var(--bord-champ); background: var(--s2); }
-  .episodes a { flex: 1; min-width: 0; display: flex; gap: var(--e-4, 16px); align-items: center; padding: 8px var(--e-4, 16px); text-decoration: none; color: inherit; min-height: 56px; }
-  .episodes a:focus-visible, .outil:focus-visible { outline: 2px solid var(--texte); outline-offset: -2px; }
+  .episodes a:not(.outil) { flex: 1; min-width: 0; display: flex; gap: var(--e-4, 16px); align-items: center; padding: 8px var(--e-4, 16px); text-decoration: none; color: inherit; min-height: 56px; }
+  .episodes a:not(.outil):focus-visible, .outil:focus-visible { outline: 2px solid var(--texte); outline-offset: -2px; }
   .manquants { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .manquants li { display: flex; align-items: center; gap: var(--e-4, 16px); padding: 6px var(--e-4, 16px); min-height: 44px; border: 1px dashed var(--bord); border-radius: var(--r-m, 6px); color: var(--doux); }
   .manquants .nom { flex: 1; }
@@ -196,7 +199,7 @@
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .duree { color: var(--doux); font-size: 0.875rem; flex: none; text-align: right; min-width: 4.5ch; font-variant-numeric: tabular-nums; }
   .vu .duree { color: var(--ok); font-weight: 600; }
-  .outil { width: 52px; flex: none; border: 0; border-left: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--doux); cursor: pointer; display: grid; place-items: center; }
+  .outil { width: 52px; flex: none; text-decoration: none; border: 0; border-left: 1px solid var(--bord); border-radius: 0; background: transparent; color: var(--doux); cursor: pointer; display: grid; place-items: center; }
   .outil:hover { background: var(--s2); color: var(--texte); }
   .outil[aria-pressed='true'] { color: var(--ok); }
   @media (max-width: 640px) {
