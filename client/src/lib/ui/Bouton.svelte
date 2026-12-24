@@ -19,6 +19,8 @@
     chargement?: boolean;
     rond?: boolean;
     confirme?: boolean;
+    /** Lien : propose d'enregistrer le fichier plutôt que de l'ouvrir. */
+    download?: boolean | string;
     /** Si renseigné, le bouton est un lien. */
     href?: string;
     children?: Snippet;
