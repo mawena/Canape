@@ -1,5 +1,4 @@
 // Accès à la base pour les séances (lignes SQL <-> types du partage).
-import { versionImagesCachee } from '../mediatheque/mediatheque.ts';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { Film, FilmProgramme, MessageChat, MessageChatWs, ProgressionFilm, Seance, UtilisateurPublic } from '@canape/partage';
@@ -41,18 +40,18 @@ export function invitesDe(app: FastifyInstance, seanceId: string): UtilisateurPu
 }
 
 interface LigneProgramme {
-  rang: number; film_id: string; titre: string; annee: number | null; affiche: string | null; fond: string | null; couleur: string | null;
+  rang: number; film_id: string; titre: string; annee: number | null; affiche: string | null; fond: string | null; couleur: string | null; images_version: number;
 }
 
 /** Programme d'une séance dans l'ordre (les films supprimés ont disparu de la table). */
 export function programmeDe(app: FastifyInstance, seanceId: string): FilmProgramme[] {
   const lignes = app.db.prepare(
-    `SELECT g.rang, g.film_id, f.titre, f.annee, f.affiche, f.fond, f.couleur
+    `SELECT g.rang, g.film_id, f.titre, f.annee, f.affiche, f.fond, f.couleur, f.images_version
        FROM seances_programme g JOIN films f ON f.id = g.film_id WHERE g.seance_id = ? ORDER BY g.rang`,
   ).all(seanceId) as unknown as LigneProgramme[];
   return lignes.map((l) => ({
     rang: l.rang, filmId: l.film_id, titre: l.titre, annee: l.annee, aAffiche: l.affiche !== null, couleur: l.couleur,
-    versionImages: versionImages(app.config.films, l),
+    versionImages: l.images_version,
   }));
 }
 
@@ -141,11 +140,8 @@ interface LigneProgression {
   titre: string; annee: number | null; resume: string | null; genres: string | null; tmdb_id: number | null; nom_origine: string;
   taille: number; f_duree: number | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; affiche: string | null; fond: string | null; ajoute_le: string;
-  proprietaire_id: number; proprietaire_prenom: string; couleur: string | null; categorie: 'film' | 'musique'; artiste: string | null; album: string | null; piste: number | null; saison: number | null; episode: number | null;
+  images_version: number; proprietaire_id: number; proprietaire_prenom: string; couleur: string | null; categorie: 'film' | 'musique'; artiste: string | null; album: string | null; piste: number | null; saison: number | null; episode: number | null;
 }
-
-/** Même règle que la médiathèque : date de dernière écriture des images (cache du navigateur, `?v=`). */
-const versionImages = versionImagesCachee;
 
 function genres(v: string | null): string[] {
   if (!v) return [];
@@ -161,7 +157,7 @@ export function progressions(app: FastifyInstance, u: UtilisateurConnecte, filtr
   const lignes = app.db.prepare(
     `SELECT p.film_id, p.position, p.duree, p.seance_id, p.termine, p.vu_le,
             f.titre, f.annee, f.resume, f.genres, f.tmdb_id, f.nom_origine, f.taille, f.duree AS f_duree, f.etat, f.erreur,
-            f.visibilite, f.affiche, f.fond, f.ajoute_le, f.proprietaire_id, f.couleur, f.saison, f.episode, f.categorie, f.artiste, f.album, f.piste, o.prenom AS proprietaire_prenom
+            f.visibilite, f.affiche, f.fond, f.images_version, f.ajoute_le, f.proprietaire_id, f.couleur, f.saison, f.episode, f.categorie, f.artiste, f.album, f.piste, o.prenom AS proprietaire_prenom
        FROM progression p JOIN films f ON f.id = p.film_id JOIN utilisateurs o ON o.id = f.proprietaire_id
       WHERE p.utilisateur_id = ? ${filtre === 'reprise' ? 'AND p.termine = 0 AND p.position >= 5' : ''}
       ORDER BY p.vu_le DESC`,
@@ -179,7 +175,7 @@ export function progressions(app: FastifyInstance, u: UtilisateurConnecte, filtr
       id: l.film_id, proprietaireId: l.proprietaire_id, proprietairePrenom: l.proprietaire_prenom, titre: l.titre, annee: l.annee,
       resume: l.resume, genres: genres(l.genres), realisateurs: [], acteurs: [], pays: [], collectionId: null, collectionNom: null, tmdbId: l.tmdb_id, categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste, saison: l.saison, episode: l.episode, nomOrigine: l.nom_origine, taille: l.taille, duree: l.f_duree,
       etat: l.etat, erreur: l.erreur, visibilite: l.visibilite, partages, aAffiche: l.affiche !== null, aFond: l.fond !== null,
-      couleur: l.couleur, versionImages: versionImages(app.config.films, l), modifiable, ajouteLe: l.ajoute_le,
+      couleur: l.couleur, versionImages: l.images_version, modifiable, ajouteLe: l.ajoute_le,
       nbEnvies: envie.nombre, envie: envie.moi,
     };
     const entree: ProgressionFilm = { film, position: l.position, duree: l.duree, seanceId: l.seance_id, termine: l.termine === 1, vuLe: l.vu_le };

@@ -141,13 +141,21 @@ const modulelecture: FastifyPluginAsync = async (app) => {
     return servirFichier(req, reply, vignettes.fichier(film.id), { type: 'image/jpeg', cache: 'private, max-age=86400' });
   });
 
-  // --- Génériques (chapitres du fichier) : lus une fois par film, gardés en mémoire ---------------------------------
-  const segmentsGardes = new Map<string, Promise<Segment[]>>();
+  // --- Génériques (chapitres du fichier) : lus une fois par film (ffprobe sur la Storage Box), gardés en base ---------
+  const segmentsEnCours = new Map<string, Promise<Segment[]>>();
   app.get<{ Params: { id: string } }>('/api/films/:id/segments', { preHandler: app.exigerConnexion }, async (req) => {
     const film = filmVisible(app, req, req.params.id);
-    const cle = `${film.id}|${film.cheminAbsolu}`;
-    let p = segmentsGardes.get(cle);
-    if (!p) { p = lireSegments(film.cheminAbsolu, film.analyse?.duree ?? 0); segmentsGardes.set(cle, p); }
+    const gardes = (app.db.prepare('SELECT segments FROM films WHERE id = ?').get(film.id) as { segments: string | null } | undefined)?.segments;
+    if (gardes != null) { try { return { segments: JSON.parse(gardes) as Segment[] }; } catch { /* illisible : on relit */ } }
+    let p = segmentsEnCours.get(film.id);
+    if (!p) {
+      p = lireSegments(film.cheminAbsolu, film.analyse?.duree ?? 0).then((segs) => {
+        // Seulement si le film est prêt : un fichier encore en cours d'écriture donnerait une liste vide définitive.
+        if (film.etat === 'pret') app.db.prepare('UPDATE films SET segments = ? WHERE id = ?').run(JSON.stringify(segs), film.id);
+        return segs;
+      }).finally(() => segmentsEnCours.delete(film.id));
+      segmentsEnCours.set(film.id, p);
+    }
     return { segments: await p };
   });
 

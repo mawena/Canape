@@ -1,6 +1,4 @@
 // Cœur du module : dépôt des films, droits, traitement (analyse, fiche, images), TMDB, sous-titres.
-import { statSync } from 'node:fs';
-import { stat as statAsync } from 'node:fs/promises';
 import { copyFile, link, mkdir, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Analyse, CategorieFilm, Film, SousTitreExterne } from '@canape/partage';
@@ -30,7 +28,7 @@ export interface LigneFilm {
   id: string; proprietaire_id: number; titre: string; annee: number | null; resume: string | null; genres: string | null; realisateurs: string | null; acteurs: string | null; pays: string | null; collection_id: number | null; collection_nom: string | null;
   tmdb_id: number | null; fichier: string; nom_origine: string; taille: number; duree: number | null; analyse: string | null;
   affiche: string | null; fond: string | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
-  visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null;
+  visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null; images_version: number; segments: string | null;
   saison: number | null; episode: number | null;
   categorie: CategorieFilm; artiste: string | null; album: string | null; piste: number | null;
 }
@@ -292,13 +290,13 @@ export class Mediatheque implements ServiceMediatheque {
         if (!analyse.video) {
           const pochette = await extrairePochette(chemin, dossier, nice);
           if (pochette && this.ligne(id)) {
-            this.db.prepare('UPDATE films SET affiche = ?, couleur = ? WHERE id = ?').run(`${id}/affiche.jpg`, await couleurDeImage(pochette, nice), id);
+            this.db.prepare('UPDATE films SET affiche = ?, couleur = ?, images_version = unixepoch() WHERE id = ?').run(`${id}/affiche.jpg`, await couleurDeImage(pochette, nice), id);
           }
         } else {
           const images = await extraireImages(chemin, dossier, analyse, nice);
           if (images && this.ligne(id)) {
             const couleur = await couleurDeImage(images.affiche, nice);
-            this.db.prepare('UPDATE films SET affiche = ?, fond = ?, couleur = ? WHERE id = ?').run(`${id}/affiche.jpg`, `${id}/fond.jpg`, couleur, id);
+            this.db.prepare('UPDATE films SET affiche = ?, fond = ?, couleur = ?, images_version = unixepoch() WHERE id = ?').run(`${id}/affiche.jpg`, `${id}/fond.jpg`, couleur, id);
           }
         }
       } catch (e) {
@@ -377,8 +375,9 @@ export class Mediatheque implements ServiceMediatheque {
     this.db.prepare(
       `UPDATE films SET titre = COALESCE(NULLIF(?, ''), titre), annee = COALESCE(?, annee), resume = COALESCE(?, resume),
               genres = ?, realisateurs = ?, acteurs = ?, pays = ?, collection_id = ?, collection_nom = ?, tmdb_id = ?, affiche = COALESCE(?, affiche), fond = COALESCE(?, fond),
-              couleur = CASE WHEN ? IS NOT NULL THEN ? ELSE couleur END WHERE id = ?`,
-    ).run(d.titre, d.annee, d.resume, JSON.stringify(d.genres), JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), d.collectionId, d.collectionNom, d.tmdbId, affiche, fond, couleur, couleur, id);
+              couleur = CASE WHEN ? IS NOT NULL THEN ? ELSE couleur END,
+              images_version = CASE WHEN ? IS NOT NULL OR ? IS NOT NULL THEN unixepoch() ELSE images_version END WHERE id = ?`,
+    ).run(d.titre, d.annee, d.resume, JSON.stringify(d.genres), JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), d.collectionId, d.collectionNom, d.tmdbId, affiche, fond, couleur, couleur, affiche, fond, id);
   }
 
   // ----- Suppression -----
@@ -464,42 +463,13 @@ export class Mediatheque implements ServiceMediatheque {
     return film;
   }
 
-  versionImages(l: LigneFilm): number {
-    return versionImagesCachee(this.config.films, l);
+  /** Date d'écriture des images (`?v=` du navigateur) : gardée en base, mise à jour à chaque écriture (pas de lecture de fichier). */
+  versionImages(l: { images_version: number }): number {
+    return l.images_version;
   }
 
   /** Fichiers du dossier d'un film (diagnostic et tests). */
   async fichiersDuFilm(id: string): Promise<string[]> {
     return readdir(path.join(this.config.films, id)).catch(() => []);
   }
-}
-
-/**
- * Date de dernière écriture des images (change quand elles sont réécrites : TMDB, nouvelle extraction ; sert de `?v=`).
- * Les films sont sur un montage réseau lent : un `stat` synchrone par image à chaque liste bloquait tout le serveur
- * (jusqu'à 23 s pour 212 films). Valeur gardée en mémoire ; périmée, elle est rendue telle quelle et rafraîchie en arrière-plan.
- */
-const VERSIONS_IMAGES = new Map<string, { v: number; t: number }>();
-const DUREE_VERSION_IMAGE_MS = 60_000;
-export function versionImagesCachee(dossierFilms: string, l: { affiche: string | null; fond: string | null }): number {
-  let v = 0;
-  const maintenant = Date.now();
-  for (const rel of [l.affiche, l.fond]) {
-    if (!rel) continue;
-    const chemin = path.join(dossierFilms, rel);
-    const connu = VERSIONS_IMAGES.get(chemin);
-    if (!connu) {
-      let m = 0;
-      try { m = Math.floor(statSync(chemin).mtimeMs / 1000); } catch { /* image absente */ }
-      VERSIONS_IMAGES.set(chemin, { v: m, t: maintenant });
-      v = Math.max(v, m);
-      continue;
-    }
-    v = Math.max(v, connu.v);
-    if (maintenant - connu.t > DUREE_VERSION_IMAGE_MS) {
-      connu.t = maintenant; // une seule relance à la fois
-      statAsync(chemin).then((st) => { connu.v = Math.floor(st.mtimeMs / 1000); }, () => { connu.v = 0; });
-    }
-  }
-  return v;
 }
