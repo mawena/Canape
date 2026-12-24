@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.59.1] - 2026-12-24
+
+### Corrigé
+- La liste des films était très lente (5 s en moyenne, jusqu'à 23 s) et gelait le serveur, streaming compris : elle lisait la date de chaque affiche et de chaque fond sur la Storage Box, film par film. Ces dates sont maintenant gardées en mémoire (rafraîchies en arrière-plan toutes les minutes).
+
 ## [1.59.0] - 2026-12-24
 
 ### Ajouté

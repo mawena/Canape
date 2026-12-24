@@ -1,5 +1,5 @@
 // Accès à la base pour les séances (lignes SQL <-> types du partage).
-import { statSync } from 'node:fs';
+import { versionImagesCachee } from '../mediatheque/mediatheque.ts';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { Film, FilmProgramme, MessageChat, MessageChatWs, ProgressionFilm, Seance, UtilisateurPublic } from '@canape/partage';
@@ -145,14 +145,7 @@ interface LigneProgression {
 }
 
 /** Même règle que la médiathèque : date de dernière écriture des images (cache du navigateur, `?v=`). */
-function versionImages(dossierFilms: string, l: { affiche: string | null; fond: string | null }): number {
-  let v = 0;
-  for (const rel of [l.affiche, l.fond]) {
-    if (!rel) continue;
-    try { v = Math.max(v, Math.floor(statSync(path.join(dossierFilms, rel)).mtimeMs / 1000)); } catch { /* image absente */ }
-  }
-  return v;
-}
+const versionImages = versionImagesCachee;
 
 function genres(v: string | null): string[] {
   if (!v) return [];

@@ -1,5 +1,6 @@
 // Cœur du module : dépôt des films, droits, traitement (analyse, fiche, images), TMDB, sous-titres.
 import { statSync } from 'node:fs';
+import { stat as statAsync } from 'node:fs/promises';
 import { copyFile, link, mkdir, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Analyse, CategorieFilm, Film, SousTitreExterne } from '@canape/partage';
@@ -464,17 +465,41 @@ export class Mediatheque implements ServiceMediatheque {
   }
 
   versionImages(l: LigneFilm): number {
-    // Date de dernière écriture des images : change quand elles sont réécrites (TMDB, nouvelle extraction).
-    let v = 0;
-    for (const rel of [l.affiche, l.fond]) {
-      if (!rel) continue;
-      try { v = Math.max(v, Math.floor(statSync(path.join(this.config.films, rel)).mtimeMs / 1000)); } catch { /* image absente */ }
-    }
-    return v;
+    return versionImagesCachee(this.config.films, l);
   }
 
   /** Fichiers du dossier d'un film (diagnostic et tests). */
   async fichiersDuFilm(id: string): Promise<string[]> {
     return readdir(path.join(this.config.films, id)).catch(() => []);
   }
+}
+
+/**
+ * Date de dernière écriture des images (change quand elles sont réécrites : TMDB, nouvelle extraction ; sert de `?v=`).
+ * Les films sont sur un montage réseau lent : un `stat` synchrone par image à chaque liste bloquait tout le serveur
+ * (jusqu'à 23 s pour 212 films). Valeur gardée en mémoire ; périmée, elle est rendue telle quelle et rafraîchie en arrière-plan.
+ */
+const VERSIONS_IMAGES = new Map<string, { v: number; t: number }>();
+const DUREE_VERSION_IMAGE_MS = 60_000;
+export function versionImagesCachee(dossierFilms: string, l: { affiche: string | null; fond: string | null }): number {
+  let v = 0;
+  const maintenant = Date.now();
+  for (const rel of [l.affiche, l.fond]) {
+    if (!rel) continue;
+    const chemin = path.join(dossierFilms, rel);
+    const connu = VERSIONS_IMAGES.get(chemin);
+    if (!connu) {
+      let m = 0;
+      try { m = Math.floor(statSync(chemin).mtimeMs / 1000); } catch { /* image absente */ }
+      VERSIONS_IMAGES.set(chemin, { v: m, t: maintenant });
+      v = Math.max(v, m);
+      continue;
+    }
+    v = Math.max(v, connu.v);
+    if (maintenant - connu.t > DUREE_VERSION_IMAGE_MS) {
+      connu.t = maintenant; // une seule relance à la fois
+      statAsync(chemin).then((st) => { connu.v = Math.floor(st.mtimeMs / 1000); }, () => { connu.v = 0; });
+    }
+  }
+  return v;
 }
