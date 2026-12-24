@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.59.2] - 2026-12-24
+
+### Modifié
+- Plus aucune lecture de la Storage Box pour afficher la liste des films : la date des images (`?v=`) est gardée en base (colonne `images_version`, mise à jour à l'écriture des images), et les chapitres d'un film (génériques) sont lus une seule fois puis gardés en base (colonne `segments`). Remplace la mémoire temporaire de la 1.59.1.
+
 ## [1.59.1] - 2026-12-24
 
 ### Corrigé
