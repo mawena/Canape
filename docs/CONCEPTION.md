@@ -119,6 +119,7 @@ Sur le VPS : `/etc/canape/canape.conf` lu par systemd.
 | `CANAPE_TRANSCODAGE_FILS` | moitié des cœurs | fils ffmpeg pour une conversion |
 | `CANAPE_TRANSCODAGE_PRIORITE` | `10` | priorité `nice` des conversions (les autres sites passent avant) |
 | `CANAPE_PREPARATION_AUTO` | `1` | convertir à l'avance, quand le serveur est calme, les films qui ne peuvent pas être lus directement |
+| `CANAPE_REMPLACER_ORIGINAUX` | `oui` | une fois la version préparée prête, y ajouter les pistes audio et sous-titres de l'original puis le supprimer (jamais pendant un partage) ; `non`, ou l'identifiant d'un film pour l'essayer en gardant l'original |
 | `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle les conversions d'avance attendent, 10 minutes au plus |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches, résumés) |
 | `CANAPE_MUSICBRAINZ` | `1` | étiquettes manquantes des morceaux retrouvées en ligne (MusicBrainz) ; `0` pour couper |

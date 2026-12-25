@@ -28,6 +28,8 @@ CANAPE_TELECHARGEMENTS=/srv/canape/telechargements
 #CANAPE_TRANSCODAGE_FILS=2
 #CANAPE_TRANSCODAGE_PRIORITE=10
 #CANAPE_PREPARATION_AUTO=1
+# Une fois préparé, un film ne garde que sa version complète (oui, non, ou un identifiant de film à essayer).
+#CANAPE_REMPLACER_ORIGINAUX=oui
 
 # Films par torrent (lien magnet ou fichier .torrent). Le moteur tourne dans un processus enfant, en nice
 # (CANAPE_TRANSCODAGE_PRIORITE). Valeurs par défaut :

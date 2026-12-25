@@ -56,6 +56,11 @@ export interface Config {
   transcodageFils: number;
   transcodagePriorite: number;
   preparationAuto: boolean;
+  /**
+   * Remplacer l'original par la version préparée complète (`CANAPE_REMPLACER_ORIGINAUX`) : `oui` (défaut), `non`, ou
+   * l'identifiant d'un film pour l'essayer sur lui seul en gardant son original.
+   */
+  remplacerOriginaux: string;
   /** Charge système maximale (charge moyenne par cœur) avant de lancer une version allégée (`CANAPE_QUALITES_CHARGE`, 0.8). */
   qualitesCharge: number;
   /** Interne (essais) : durée de l'entracte entre deux films, en secondes (`CANAPE_ENTRACTE_SECONDES`, 300 par défaut). */
@@ -283,6 +288,7 @@ export function chargerConfig(env: Record<string, string | undefined> = process.
     transcodageFils: entier(v['CANAPE_TRANSCODAGE_FILS'], fils, 'CANAPE_TRANSCODAGE_FILS', 1, 256),
     transcodagePriorite: entier(v['CANAPE_TRANSCODAGE_PRIORITE'], 10, 'CANAPE_TRANSCODAGE_PRIORITE', 0, 19),
     preparationAuto: booleen(v['CANAPE_PREPARATION_AUTO'], true),
+    remplacerOriginaux: v['CANAPE_REMPLACER_ORIGINAUX']?.trim() || 'oui',
     qualitesCharge: Number.isFinite(Number(v['CANAPE_QUALITES_CHARGE'])) && Number(v['CANAPE_QUALITES_CHARGE']) > 0
       ? Number(v['CANAPE_QUALITES_CHARGE']) : 0.8,
     entracteSecondes: entier(v['CANAPE_ENTRACTE_SECONDES'], 300, 'CANAPE_ENTRACTE_SECONDES', 1, 3600),
