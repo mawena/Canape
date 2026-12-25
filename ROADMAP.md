@@ -99,5 +99,6 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 - [x] Ajouter toutes les pistes audio et les sous-titres texte à la version préparée, puis supprimer l'original
 - [x] Essai sur un seul film en production, original gardé
-- [ ] Charles écoute le film d'essai (son, langues, sous-titres) et précise où il a entendu une version muette
-- [ ] Étendre à tous les films (`CANAPE_REMPLACER_ORIGINAUX=oui`)
+- [x] Film d’essai écouté et validé par Charles (son, langues, sous-titres), original supprimé
+- [x] Étendu à tous les films (le 25/12/2026)
+- [ ] Vérifier la fin de la conversion (118 titres) : aucun échec, tout présent sur le bos
