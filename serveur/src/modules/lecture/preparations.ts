@@ -38,6 +38,8 @@ const nomAudio = (a: number) => (a < 0 ? AUDIO_SANS : String(a));
 // Charge (par cœur, `CANAPE_QUALITES_CHARGE`) au-delà de laquelle une préparation non demandée à la main
 // attend ; au-delà de PATIENCE_MS elle passe outre : une file qui n'avance jamais est pire.
 const PATIENCE_MS = 10 * 60 * 1000;
+// Une pause, ou un tampon large, espacent les requêtes d'un lecteur : large marge avant de toucher au fichier.
+const REPOS_APRES_LECTURE_MS = 30 * 60 * 1000;
 
 export class GestionnairePreparations {
   private readonly db: Base;
@@ -53,6 +55,8 @@ export class GestionnairePreparations {
   private remplacement: Promise<void> | null = null;
   /** Films dont le fichier complet n'a pas pu être fait : pas de nouvel essai avant un redémarrage. */
   private refuses = new Set<string>();
+  /** Dernière lecture de chaque film : son fichier ne change pas pendant qu'on le regarde. */
+  private lus = new Map<string, number>();
 
   constructor(
     db: Base, config: Config, conversions: GestionnaireConversions, film: (id: string) => FilmService | null,
@@ -67,6 +71,10 @@ export class GestionnairePreparations {
 
   /** Versions allégées, branchées par le module après construction (le même gestionnaire les tient). */
   qualites: GestionnaireQualites | null = null;
+
+  noterLecture(filmId: string): void {
+    this.lus.set(filmId, Date.now());
+  }
 
   /** Reprise propre : ce qui était en cours au dernier arrêt repart de zéro. */
   demarrer(): void {
@@ -172,6 +180,7 @@ export class GestionnairePreparations {
     const lignes = this.db.prepare("SELECT DISTINCT film_id FROM preparations WHERE etat = 'prete' ORDER BY film_id").all() as Array<{ film_id: string }>;
     for (const { film_id: id } of lignes) {
       if ((reglage !== 'oui' && id !== reglage) || this.refuses.has(id)) continue;
+      if (Date.now() - (this.lus.get(id) ?? 0) < REPOS_APRES_LECTURE_MS) continue;
       const film = this.film(id);
       // `..` : le fichier est encore dans le dossier d'un torrent, donc partagé.
       if (!film || film.etat !== 'pret' || !film.analyse?.video || film.fichier.startsWith('..')) continue;
@@ -203,8 +212,8 @@ export class GestionnairePreparations {
       if (fin.code !== 0) throw new Error(fin.erreur.split('\n').slice(-1)[0] || `code ${fin.code}`);
       const nouvelle = reprendreAnalyse(analyse, await analyserFichier(sortie, { nice: 19 }));
       if (!nouvelle) throw new Error('le fichier complet ne correspond pas à l’original');
-      // Le film a pu être supprimé pendant la conversion.
-      if (!this.film(id)) return;
+      // Le film a pu être supprimé pendant la conversion ; regardé entre-temps, il sera repris plus tard.
+      if (!this.film(id) || Date.now() - (this.lus.get(id) ?? 0) < REPOS_APRES_LECTURE_MS) return;
       renameSync(sortie, finale);
       const index = nouvelle.audio[0]?.index ?? -1;
       transaction(this.db, () => {

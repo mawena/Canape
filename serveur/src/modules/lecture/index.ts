@@ -234,11 +234,13 @@ const modulelecture: FastifyPluginAsync = async (app) => {
   // --- Fichiers directs --------------------------------------------------------------------------------------------
   app.get<{ Params: { id: string } }>('/media/:id/original', { preHandler: sessionMedia }, async (req, reply) => {
     const film = filmVisible(app, req, req.params.id);
+    preparations.noterLecture(film.id);
     return servirFichier(req, reply, film.cheminAbsolu, { cache: 'private, max-age=3600' });
   });
 
   app.get<{ Params: { id: string; fichier: string } }>('/media/:id/prepare/:fichier', { preHandler: sessionMedia }, async (req, reply) => {
     filmVisible(app, req, req.params.id);
+    preparations.noterLecture(req.params.id);
     const m = /^(-?\d+|sans)(?:-(480p|720p|1080p))?\.mp4$/.exec(req.params.fichier);
     if (!m) throw introuvable();
     const audio = m[1] === AUDIO_SANS ? -1 : Number(m[1]);
