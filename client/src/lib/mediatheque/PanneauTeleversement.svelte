@@ -4,8 +4,9 @@
   import { televersements, type Envoi } from './televersements.svelte.ts';
 
   /** Chaque section ne montre que ses envois : la musique n'apparaît pas sur les films, ni l'inverse. */
-  let { categorie = 'film' }: { categorie?: 'film' | 'musique' } = $props();
-  const envois = $derived(televersements.envois.filter((e) => televersements.estMusique(e.id) === (categorie === 'musique')));
+  let { categorie = 'film', finis = false }: { categorie?: 'film' | 'musique'; finis?: boolean } = $props();
+  /** `finis` : la page Téléchargements garde aussi les envois terminés ; sous les galeries, ils disparaissent. */
+  const envois = $derived(televersements.envois.filter((e) => televersements.estMusique(e.id) === (categorie === 'musique') && (finis || e.etat !== 'termine')));
   let selecteur: HTMLInputElement | undefined = $state();
 
   const pourcent = (e: Envoi) => (e.taille ? Math.round((e.octets / e.taille) * 100) : 0);

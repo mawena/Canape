@@ -26,6 +26,8 @@
 
   const nbEnCours = $derived(telechargements.nbEnCours);
   const groupes = $derived(repartir(liste));
+  /** Sous les galeries : seulement ce qui arrive encore (ou a échoué) ; le terminé reste dans Téléchargements. */
+  const arrivent = $derived(groupes.enCours.filter((t) => t.etat !== 'termine' && t.etat !== 'annule'));
   const resume = $derived(resumePanneau(nbEnCours, groupes.enPartage.length));
   /** File d'attente (dans l'ordre) : ce qui télécharge ou attend son tour, pause comprise. */
   const file = $derived(groupes.enCours.filter((t) => t.etat === 'telechargement' || t.etat === 'metadonnees' || t.etat === 'pause'));
@@ -114,7 +116,7 @@
       </ul>
     </section>
   {/if}
-{:else if groupes.enCours.length}
+{:else if arrivent.length}
   <section class="panneau flottant" class:replie aria-label="Téléchargements" data-test="telechargements">
     <button class="entete" type="button" aria-expanded={!replie} aria-controls="liste-telechargements" onclick={() => (replie = !replie)}>
       <span class="poignee" aria-hidden="true"></span>
@@ -124,7 +126,7 @@
     </button>
     <div id="liste-telechargements">
       <ul data-test="telechargements-en-cours">
-        {#each groupes.enCours as t (t.id)}{@render ligneTorrent(t)}{/each}
+        {#each arrivent as t (t.id)}{@render ligneTorrent(t)}{/each}
       </ul>
       {#if groupes.enPartage.length}
         <a class="vers-page" href="/telechargements?vue=partages" data-test="lien-partages">{groupes.enPartage.length} en partage · voir dans Téléchargements</a>

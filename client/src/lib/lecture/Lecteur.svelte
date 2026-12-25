@@ -439,6 +439,8 @@
     const v = video;
     if (!v) return;
     temps = v.currentTime;
+    // L'image avance : plus rien à attendre, même si le navigateur n'a pas signalé `playing` après `waiting`.
+    if (!v.paused && !v.seeking && v.readyState >= 3 && v.currentTime > 0) { attente = false; demarre = true; }
     majTampon();
     if (v.duration > 0) connue = { filmId, temps: v.currentTime, duree: v.duration };
     // Position retenue au plus toutes les 5 s (et à la pause / la sortie).

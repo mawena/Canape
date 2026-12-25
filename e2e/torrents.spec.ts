@@ -56,10 +56,12 @@ test.describe('Torrents', () => {
 
     await expect(ligne(page)).toHaveCount(1);
     await expect(ligne(page).first()).toHaveAttribute('data-etat', /metadonnees|telechargement|import|termine/);
-    await expect(ligne(page).first()).toHaveAttribute('data-etat', 'termine', { timeout: 60_000 });
-    await expect(page.getByText('Mon.Film.2020 est dans ta galerie.').first()).toBeVisible();
+    await expect(page.getByText('Mon.Film.2020 est dans ta galerie.').first()).toBeVisible({ timeout: 60_000 });
+    // Fini, le téléchargement quitte la galerie.
+    await expect(ligne(page)).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Mon.Film|Mon Film/i }).first()).toBeVisible({ timeout: 30_000 });
-    // Le lien vers la fiche est dans la ligne finie.
+    // Le lien vers la fiche est dans la ligne finie, sur la page Téléchargements.
+    await page.goto('/telechargements');
     await ligne(page).first().getByTestId('voir-film').click();
     await expect(page).toHaveURL(/\/galerie\/[\w-]+/);
   });
@@ -71,7 +73,7 @@ test.describe('Torrents', () => {
     await page.getByTestId('fichier-torrent').setInputFiles({ name: 'Mon.Film.2020.torrent', mimeType: 'application/x-bittorrent', buffer: reseau.pair.fichierTorrent(reseau.sources.simple) });
     await expect(page.getByText('Mon.Film.2020.torrent')).toBeVisible();
     await page.getByTestId('envoyer-torrent').click();
-    await expect(ligne(page).first()).toHaveAttribute('data-etat', 'termine', { timeout: 60_000 });
+    await expect(page.getByText('Mon.Film.2020 est dans ta galerie.').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('link', { name: /Mon.Film|Mon Film/i }).first()).toBeVisible({ timeout: 30_000 });
   });
 
@@ -145,7 +147,7 @@ test.describe('Torrents', () => {
     await expect(modale).toBeHidden();
     await l.getByTestId('reprendre-torrent').click();
 
-    await expect(l).toHaveAttribute('data-etat', 'termine', { timeout: 60_000 });
+    await expect(l).toHaveCount(0, { timeout: 60_000 });
     // Un seul film dans la galerie : celui qui a été choisi (pas l'autre vidéo).
     await expect.poll(async () => {
       const films = (await (await monde.requeteAdmin.get(`${monde.serveur.url}/api/films?vue=miens`)).json()) as Array<{ titre: string }>;

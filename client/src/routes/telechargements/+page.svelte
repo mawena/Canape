@@ -53,8 +53,8 @@
       {:else}<EtatVide icone="partager" titre="Rien en partage" texte="Les torrents terminés continuent d’être partagés ici." />{/if}
     {:else}
       {#if televersements.envois.length}
-        {#if envoisFilms}<h2 class="t-surtitre">Films et séries</h2><PanneauTeleversement />{/if}
-        {#if envoisMusique}<h2 class="t-surtitre">Musique</h2><PanneauTeleversement categorie="musique" />{/if}
+        {#if envoisFilms}<h2 class="t-surtitre">Films et séries</h2><PanneauTeleversement finis />{/if}
+        {#if envoisMusique}<h2 class="t-surtitre">Musique</h2><PanneauTeleversement categorie="musique" finis />{/if}
       {:else}<EtatVide icone="televerser" titre="Aucun envoi" texte="Les fichiers que tu envoies depuis ton appareil s’affichent ici avec leur progression. Tu peux changer de page : ils continuent." />{/if}
     {/if}
   </section>

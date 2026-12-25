@@ -102,3 +102,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Film d’essai écouté et validé par Charles (son, langues, sous-titres), original supprimé
 - [x] Étendu à tous les films (le 25/12/2026)
 - [ ] Vérifier la fin de la conversion (118 titres) : aucun échec, tout présent sur le bos
+- [x] 1.61.1 : loader du lecteur, galeries sans transferts terminés, pas de remplacement pendant une lecture
