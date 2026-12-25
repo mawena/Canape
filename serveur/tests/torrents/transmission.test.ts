@@ -149,11 +149,14 @@ describe('moteur Transmission (faux RPC)', () => {
     assert.equal(appelsRetrait().at(-1)!.args['delete-local-data'], false);
     assert.equal(t.faux.torrents.has(hash), false);
     assert.equal((await liste(t, t.alice)).telechargements.some((l) => l.id === id), false);
-    assert.equal(existsSync(fichierTorrent), true);
     assert.equal((await films()).length, 1);
+    // Le film rejoint la vidéothèque (tâche de fond), le dossier du torrent disparaît.
+    const range = path.join(t.config.films, film!.id, 'original.mkv');
+    await attendre(async () => (t!.app.mediatheque.obtenir(film!.id)!.cheminAbsolu === range && !existsSync(dossierDe(id)) ? true : undefined), 10_000, 50, 'film jamais déplacé');
+    assert.equal(existsSync(range), true);
     // Film supprimé : son fichier part avec lui.
     await (t.app.mediatheque as unknown as { supprimer(id: string): Promise<void> }).supprimer(film!.id);
-    assert.equal(existsSync(fichierTorrent), false);
+    assert.equal(existsSync(range), false);
   });
 
   test('privé avec un ratio (CANAPE_TORRENT_PARTAGE_PRIVES=1.5) : arrêt et retrait à 1,5, le film reste', async () => {
@@ -190,24 +193,6 @@ describe('moteur Transmission (faux RPC)', () => {
     assert.equal((await films()).length, 1);
     await attendre(async () => (existsSync(dossierDe(id)) ? undefined : true), 10_000, 50, 'dossier jamais effacé');
     assert.equal(existsSync(t.app.mediatheque.obtenir((await films())[0]!.id)!.cheminAbsolu), true);
-  });
-
-  test('arrêter le partage : le torrent quitte Transmission et le film rejoint la vidéothèque', async () => {
-    t = await creerAppTransmission();
-    const { id, hash } = await ajouterRelease({ prive: true });
-    await jusquAuChoix(id);
-    t.faux.recevoir(hash, 1);
-    await attendreEtat(t, t.alice, id, 'termine');
-    const filmId = (await films())[0]!.id;
-    const source = t.app.mediatheque.obtenir(filmId)!.cheminAbsolu;
-    const r = await t.app.inject({ method: 'POST', url: `/api/torrents/${id}/arreter-partage`, headers: t.alice.entetes, payload: {} });
-    assert.equal(r.statusCode, 200);
-    assert.equal(r.json().enPartage, false);
-    assert.equal(t.faux.torrents.has(hash), false);
-    const cible = path.join(t.config.films, filmId, 'original.mkv');
-    await attendre(async () => (t!.app.mediatheque.obtenir(filmId)!.cheminAbsolu === cible && !existsSync(dossierDe(id)) ? true : undefined), 10_000, 50, 'film jamais déplacé');
-    assert.equal(existsSync(cible), true);
-    assert.equal(existsSync(source), false);
   });
 
   test('reprise : un partage repart au démarrage de Canapé (Transmission le retrouve), sans rien retélécharger', async () => {

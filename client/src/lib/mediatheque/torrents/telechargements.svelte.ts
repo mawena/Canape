@@ -127,10 +127,6 @@ class MagasinTelechargements {
   partager = (id: string, visibilite: Visibilite, partages: number[]) => this.modifier(id, { visibilite, partages });
   choisirFichiers = (id: string, fichiers: number[]) => this.modifier(id, { fichiers });
 
-  async arreterPartage(id: string): Promise<void> {
-    await this.modifierAvec(() => appel.arreterPartageTelechargement(id));
-  }
-
   /** Remet une ligne en erreur dans la file ; lève une `Error` au message en clair. */
   async relancer(id: string): Promise<void> {
     try { this.integrer(await appel.relancerTelechargement(id)); }

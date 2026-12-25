@@ -87,7 +87,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] Téléchargements : bouton « Relancer » sur une ligne en erreur (`POST /api/torrents/:id/relancer` : reprise de l'import ou retour en file), testé serveur et client
 - [ ] Poursuivre le découpage de `salle.svelte.ts` (≈ 950 lignes) et de `Lecteur.svelte` (raccourcis clavier)
 
-## Version 1.60.0 : un seul exemplaire par film
+## Versions 1.60.0 et 1.60.1 : un seul exemplaire par film
 
 - [x] Torrent partagé : film lu dans les téléchargements, déplacé à la fin du partage ; bouton « Arrêter le partage »
 
