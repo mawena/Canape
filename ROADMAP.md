@@ -94,3 +94,10 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 ## Plus tard (éventuel)
 
 - [ ] Appli iPhone : notifications système (APNs), liens universels, sous-titres en salle, discussion audio et vidéo, ajout de fichiers, administration avancée (voir `mobile/README.md`)
+
+## Version 1.61.0 : la version préparée devient le seul fichier (en cours)
+
+- [x] Ajouter toutes les pistes audio et les sous-titres texte à la version préparée, puis supprimer l'original
+- [x] Essai sur un seul film en production, original gardé
+- [ ] Charles écoute le film d'essai (son, langues, sous-titres) et précise où il a entendu une version muette
+- [ ] Étendre à tous les films (`CANAPE_REMPLACER_ORIGINAUX=oui`)

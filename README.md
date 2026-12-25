@@ -275,6 +275,7 @@ Réglages dans `/etc/canape/canape.conf` (format `CLÉ=valeur`, `#` pour un comm
 | `CANAPE_TRANSCODAGE_FILS` | moitié des cœurs (au moins 1) | fils de calcul de ffmpeg (1 à 256) |
 | `CANAPE_TRANSCODAGE_PRIORITE` | `10` | priorité `nice` de ffmpeg (0 à 19) |
 | `CANAPE_PREPARATION_AUTO` | `1` | préparer automatiquement les films qui ne se lisent pas directement |
+| `CANAPE_REMPLACER_ORIGINAUX` | `oui` | une fois la version préparée prête, y ajouter les pistes audio et sous-titres de l'original puis le supprimer (jamais pendant un partage) ; `non`, ou l'identifiant d'un film pour l'essayer en gardant l'original |
 | `CANAPE_QUALITES_CHARGE` | `0,8` | charge par cœur au-delà de laquelle préparations et versions allégées automatiques attendent (10 min au plus) |
 | `CANAPE_TMDB_CLE` | vide | clé TMDB (affiches et résumés) |
 | `CANAPE_MUSICBRAINZ` | `1` | retrouver en ligne (MusicBrainz) artiste, album et année des morceaux sans étiquettes ; `0` pour couper |

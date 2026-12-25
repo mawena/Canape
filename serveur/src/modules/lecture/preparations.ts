@@ -1,14 +1,17 @@
 // Préparation : conversion complète en MP4 lisible partout, une à la fois, à basse priorité.
-import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import path from 'node:path';
-import { AUDIO_SANS, type Preparation } from '@canape/partage';
+import { AUDIO_SANS, type Analyse, type Preparation } from '@canape/partage';
 import { maintenantIso } from '../../commun/identifiants.ts';
 import type { FilmService } from '../../commun/services.ts';
 import type { Config } from '../../config.ts';
-import type { Base } from '../../db/index.ts';
+import { transaction, type Base } from '../../db/index.ts';
+import { analyserFichier } from '../mediatheque/analyse.ts';
+import { argsComplet, NOM_COMPLET, reprendreAnalyse } from './complet.ts';
 import { argsPreparation, dimensionsCible } from './commandes.ts';
 import type { GestionnaireConversions } from './conversions.ts';
+import { choisirPiste } from './plan.ts';
 import { Processus } from './processus.ts';
 import type { GestionnaireQualites } from './qualites.ts';
 
@@ -46,6 +49,10 @@ export class GestionnairePreparations {
   private courante: { filmId: string; audio: number; proc: Processus; sortie: string } | null = null;
   private manuelles = new Set<string>();
   private ferme = false;
+  /** Remplacement d'un original en cours (un seul à la fois). */
+  private remplacement: Promise<void> | null = null;
+  /** Films dont le fichier complet n'a pas pu être fait : pas de nouvel essai avant un redémarrage. */
+  private refuses = new Set<string>();
 
   constructor(
     db: Base, config: Config, conversions: GestionnaireConversions, film: (id: string) => FilmService | null,
@@ -73,6 +80,7 @@ export class GestionnairePreparations {
     this.ferme = true;
     if (this.minuteur) clearInterval(this.minuteur);
     await Processus.arreterTous();
+    await this.remplacement;
   }
 
   lignes(filmId?: string): Preparation[] {
@@ -148,13 +156,84 @@ export class GestionnairePreparations {
       else if (!occupe && c.proc.suspendu) c.proc.reprendre();
       return;
     }
-    if (occupe) return;
+    if (occupe || this.remplacement) return;
     const suivante = this.db.prepare("SELECT * FROM preparations WHERE etat = 'attente' ORDER BY cree_le, piste_audio LIMIT 1").get() as Ligne | undefined;
-    if (!suivante) return;
+    if (!suivante) return this.remplacerSuivant();
     const manuelle = this.manuelles.has(`${suivante.film_id}:${suivante.piste_audio}`);
     const patiente = Date.now() - Date.parse(suivante.cree_le) > PATIENCE_MS;
     if (!manuelle && !patiente && loadavg()[0]! / availableParallelism() > this.config.qualitesCharge) return;
     this.demarrerUne(suivante);
+  }
+
+  /** Film dont la préparation est prête et dont l'original peut partir (jamais pendant un partage). */
+  private remplacerSuivant(): void {
+    const reglage = this.config.remplacerOriginaux;
+    if (reglage === 'non') return;
+    const lignes = this.db.prepare("SELECT DISTINCT film_id FROM preparations WHERE etat = 'prete' ORDER BY film_id").all() as Array<{ film_id: string }>;
+    for (const { film_id: id } of lignes) {
+      if ((reglage !== 'oui' && id !== reglage) || this.refuses.has(id)) continue;
+      const film = this.film(id);
+      // `..` : le fichier est encore dans le dossier d'un torrent, donc partagé.
+      if (!film || film.etat !== 'pret' || !film.analyse?.video || film.fichier.startsWith('..')) continue;
+      if (path.posix.basename(film.fichier) === NOM_COMPLET) continue;
+      const piste = choisirPiste(film.analyse, null);
+      const prepare = this.cheminPrepare(id, piste?.index ?? -1);
+      if (!prepare) continue;
+      this.remplacement = this.remplacer(id, prepare, film.cheminAbsolu, film.analyse, piste?.index ?? -1, reglage !== 'oui')
+        .catch((e) => {
+          this.refuses.add(id);
+          this.journal.warn(`lecture : original de ${id} gardé : ${(e as Error).message}`);
+        })
+        .finally(() => { this.remplacement = null; });
+      return;
+    }
+  }
+
+  /** Fabrique le fichier complet, le vérifie, le désigne comme film, puis efface l'original (gardé en mode essai). */
+  private async remplacer(id: string, prepare: string, original: string, analyse: Analyse, ancien: number, essai: boolean): Promise<void> {
+    const rel = `${id}/${NOM_COMPLET}`;
+    const finale = path.join(this.config.films, rel);
+    const sortie = `${finale}.partiel.mp4`;
+    mkdirSync(path.dirname(finale), { recursive: true });
+    const proc = new Processus('ffmpeg', argsComplet(prepare, original, analyse, sortie), { nice: 19 });
+    this.courante = { filmId: id, audio: ancien, proc, sortie };
+    try {
+      const fin = await proc.fini;
+      if (fin.arretVoulu) return;
+      if (fin.code !== 0) throw new Error(fin.erreur.split('\n').slice(-1)[0] || `code ${fin.code}`);
+      const nouvelle = reprendreAnalyse(analyse, await analyserFichier(sortie, { nice: 19 }));
+      if (!nouvelle) throw new Error('le fichier complet ne correspond pas à l’original');
+      // Le film a pu être supprimé pendant la conversion.
+      if (!this.film(id)) return;
+      renameSync(sortie, finale);
+      const index = nouvelle.audio[0]?.index ?? -1;
+      transaction(this.db, () => {
+        const taille = statSync(finale).size;
+        this.db.prepare('UPDATE films SET fichier = ?, taille = ?, analyse = ?, duree = ? WHERE id = ?')
+          .run(rel, taille, JSON.stringify(nouvelle), nouvelle.duree, id);
+        this.db.prepare('DELETE FROM preparations WHERE film_id = ? AND piste_audio <> ?').run(id, ancien);
+        this.db.prepare('DELETE FROM preparations_qualites WHERE film_id = ? AND piste_audio <> ?').run(id, ancien);
+        this.db.prepare('UPDATE preparations SET piste_audio = ?, fichier = ?, taille = ? WHERE film_id = ?').run(index, rel, taille, id);
+        this.db.prepare('UPDATE preparations_qualites SET piste_audio = ? WHERE film_id = ?').run(index, id);
+      });
+      // Les extraits en cache portent les numéros de piste de l'ancien fichier.
+      rmSync(path.join(this.config.cache, id), { recursive: true, force: true });
+      this.nettoyerPreparations(id);
+      if (!essai) rmSync(original, { force: true });
+      this.journal.info(`lecture : ${id} tient maintenant en un seul fichier complet${essai ? ' (essai : original gardé)' : ''}`);
+    } finally {
+      if (this.courante?.proc === proc) this.courante = null;
+      rmSync(sortie, { force: true });
+    }
+  }
+
+  /** Ne garde dans `preparations/` que les fichiers encore désignés en base (les versions allégées). */
+  private nettoyerPreparations(id: string): void {
+    const gardes = new Set((this.db.prepare('SELECT fichier FROM preparations_qualites WHERE film_id = ? AND fichier IS NOT NULL').all(id) as Array<{ fichier: string }>)
+      .map((l) => path.join(this.config.films, l.fichier)));
+    const dossier = path.join(this.config.films, id, 'preparations');
+    if (!existsSync(dossier)) return;
+    for (const nom of readdirSync(dossier)) if (!gardes.has(path.join(dossier, nom))) rmSync(path.join(dossier, nom), { recursive: true, force: true });
   }
 
   private erreur(l: Ligne, message: string): void {

@@ -2,6 +2,12 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.61.0] - 2026-12-25
+
+### Ajouté
+- Un seul fichier par film une fois préparé : la version préparée reçoit toutes les pistes audio (AAC stéréo) et les sous-titres texte de l'original, puis l'original est supprimé. Jamais tant qu'il est partagé, et seulement après vérification des pistes et de la durée. Les sous-titres en image ne sont pas repris (ils ne s'affichaient déjà pas).
+- `CANAPE_REMPLACER_ORIGINAUX` : `oui` (défaut), `non`, ou l'identifiant d'un film pour l'essayer en gardant son original.
+
 ## [1.60.1] - 2026-12-25
 
 ### Corrigé
