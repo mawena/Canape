@@ -24,7 +24,6 @@ export function ajouterParFichier(fichier: File, partage: PartageTorrent = {}): 
 
 export const modifierTelechargement = (id: string, corps: CorpsModifTorrent) => api.patch<Telechargement>(`/api/torrents/${id}`, corps);
 export const deplacerTelechargement = (id: string, sens: CorpsDeplacerTorrent['sens']) => api.post<Telechargement>(`/api/torrents/${id}/deplacer`, { sens } satisfies CorpsDeplacerTorrent);
-export const arreterPartageTelechargement = (id: string) => api.post<Telechargement>(`/api/torrents/${id}/arreter-partage`, {});
 export const relancerTelechargement = (id: string) => api.post<Telechargement>(`/api/torrents/${id}/relancer`, {});
 export const supprimerTelechargement = (id: string) => api.supprimer(`/api/torrents/${id}`);
 

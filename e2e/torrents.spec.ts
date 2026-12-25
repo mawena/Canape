@@ -198,7 +198,7 @@ base.describe('Torrents : partage et trackers privés (réponses simulées)', ()
   const ligneSimulee = (p: Record<string, unknown>) => ({
     id: 'x', proprietaireId: 1, proprietairePrenom: 'Alix', nom: 'Film', infoHash: 'a'.repeat(40), etat: 'telechargement', progression: 0.4,
     octetsRecus: 400_000_000, octetsTotal: 1_000_000_000, debit: 3_200_000, debitEnvoi: 0, pairs: 8, resteSecondes: 300, fichiers: [], filmIds: [],
-    erreur: null, prive: false, enPartage: false, ratio: null, messageTracker: null, moteur: 'transmission', creeLe: '2026-11-12T10:00:00Z', termineLe: null, ...p,
+    erreur: null, prive: false, enPartage: false, ratio: null, messageTracker: null, moteur: 'transmission', creeLe: '2026-11-12T10:00:00Z', termineLe: null, visibilite: 'prive', partages: [], ordre: 0, ...p,
   });
   const LIGNES = () => [
     ligneSimulee({ id: 'prive-en-cours', nom: 'Les.Nuits.de.Lisbonne.2019.1080p', prive: true, etat: 'metadonnees', progression: 0, octetsRecus: 0, octetsTotal: null, debit: 0, pairs: 0, resteSecondes: null,

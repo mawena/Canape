@@ -439,7 +439,7 @@ torrents ; WebTorrent (processus enfant) ne sert plus qu'en secours, quand Trans
   `torrent-remove` (`delete-local-data`). La correspondance id Canapé ↔ `hashString` est en base (`info_hash`).
 - **Fin** : `import` → partagé : aucune copie, `films.fichier` désigne le fichier du torrent (chemin relatif à
   `CANAPE_FILMS`) ; non partagé : lien ou copie vers `CANAPE_FILMS/<id>/original.<ext>`, puis le torrent et ses données
-  partent. Fin du partage (`POST /api/torrents/:id/arreter-partage`, `DELETE`, ratio, durée, film supprimé) : le torrent
+  partent. Fin du partage (`DELETE`, ratio, durée, film supprimé) : le torrent
   est retiré et les fichiers sont déplacés dans `CANAPE_FILMS` en tâche de fond (reprise au démarrage). Privé : partage
   selon `CANAPE_TORRENT_PARTAGE_PRIVES` ; public : selon `CANAPE_TORRENT_PARTAGE`.
 - **Messages** : `messageTracker` donne la dernière réponse d'un tracker qui refuse ou échoue (« Le tracker a refusé :

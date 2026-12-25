@@ -254,16 +254,6 @@ export class Torrents {
     }
   }
 
-  /** « Arrêter le partage » : le torrent quitte le moteur, puis ses films rejoignent la vidéothèque (en tâche de fond). */
-  async arreterPartage(u: UtilisateurConnecte, id: string): Promise<Telechargement> {
-    const l = this.visible(u, id);
-    if (!l.en_partage && !this.partages.has(id)) throw new ErreurHttp(409, 'conflit', "Ce téléchargement n'est pas en partage.");
-    this.partages.add(id);
-    await this.finPartage(id);
-    this.vivant.delete(id);
-    return this.vue(this.ligne(id)!);
-  }
-
   // ----- Lecture -----
 
   ligne(id: string): LigneTelechargement | null {
