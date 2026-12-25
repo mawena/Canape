@@ -1,7 +1,7 @@
 // Règles des téléchargements par torrent : base, droits, quota, file d'attente, choix des fichiers, import final.
 // Le moteur (processus enfant) ne fait que télécharger ; tout ce qui décide est ici.
 import { existsSync, statSync } from 'node:fs';
-import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { TAILLE_MAX_SOUS_TITRES, type CorpsModifTorrent, type EtatTorrent, type Visibilite, type FichierTorrent, type MoteurTorrent, type Telechargement } from '@canape/partage';
@@ -63,6 +63,8 @@ export class Torrents {
   private readonly app: FastifyInstance;
   private readonly med: Mediatheque;
 
+  private rapatriement: Promise<void> = Promise.resolve();
+
   constructor(app: FastifyInstance, med: Mediatheque) {
     this.app = app;
     this.med = med;
@@ -74,6 +76,11 @@ export class Torrents {
       m.on('demarre', () => this.surDemarrage(nom));
       m.on('mort', () => this.surMort(nom));
     }
+    // Un film supprimé emporte son fichier : le torrent qui le partageait ne peut plus continuer.
+    med.surFilmSupprime((filmId) => {
+      const lignes = this.db.prepare('SELECT id FROM telechargements WHERE en_partage = 1 AND instr(films, ?) > 0').all(JSON.stringify(filmId)) as Array<{ id: string }>;
+      for (const l of lignes) this.suivre(this.finPartage(l.id));
+    });
   }
 
   private get config() { return this.app.config; }
@@ -107,6 +114,7 @@ export class Torrents {
     // Un import interrompu est refait ; les téléchargements reprennent (les morceaux reçus sont revérifiés).
     for (const l of this.lignesParEtat('import')) this.suivre(this.importer(l.id));
     this.reprendrePartages();
+    this.suivre(this.rapatrier());
     this.planifier();
     this.minuteur = setInterval(() => this.verifierDelais(), 30_000);
     this.minuteur.unref();
@@ -183,12 +191,77 @@ export class Torrents {
     for (const nom of await readdir(racine).catch(() => [] as string[])) {
       if (nom === DOSSIER_TORRENTS) continue;
       const l = lignes.get(nom);
-      if (!l || ((l.etat === 'termine' || l.etat === 'annule') && !utile(nom))) await rm(path.join(racine, nom), { recursive: true, force: true });
+      if (!l || ((l.etat === 'termine' || l.etat === 'annule') && !utile(nom))) await this.viderDossier(nom);
     }
     const gardes = path.join(racine, DOSSIER_TORRENTS);
     for (const nom of await readdir(gardes).catch(() => [] as string[])) {
       if (!utile(nom.replace(/\.torrent$/, ''))) await rm(path.join(gardes, nom), { force: true });
     }
+  }
+
+  /** Efface le dossier d'un torrent, sauf les fichiers qu'un film désigne : ils n'existent qu'ici. */
+  private async viderDossier(id: string): Promise<void> {
+    const dossier = path.resolve(this.dossier(id));
+    const gardes = new Set((this.db.prepare('SELECT fichier FROM films').all() as Array<{ fichier: string }>)
+      .map((f) => path.resolve(this.config.films, f.fichier)).filter((f) => f.startsWith(dossier + path.sep)));
+    if (!gardes.size) return rm(dossier, { recursive: true, force: true });
+    const vider = async (d: string): Promise<void> => {
+      for (const e of await readdir(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (gardes.has(p)) continue;
+        if (!e.isDirectory()) await rm(p, { force: true });
+        else if ([...gardes].some((g) => g.startsWith(p + path.sep))) await vider(p);
+        else await rm(p, { recursive: true, force: true });
+      }
+    };
+    await vider(dossier);
+  }
+
+  /**
+   * Plus de partage : les films restés dans le dossier d'un torrent rejoignent `<films>/<id>/`. La copie passe d'un
+   * disque à l'autre (plusieurs minutes) ; interrompue, elle est refaite au démarrage suivant. Un seul passage à la fois.
+   */
+  private rapatrier(): Promise<void> {
+    const suite = this.rapatriement.then(() => this.rapatrierTout());
+    this.rapatriement = suite.catch(() => undefined);
+    return suite;
+  }
+
+  private async rapatrierTout(): Promise<void> {
+    const films = this.db.prepare('SELECT id, fichier FROM films').all() as Array<{ id: string; fichier: string }>;
+    for (const f of films) {
+      if (this.fermeture || !f.fichier || !this.med.estSurPlace(f.fichier)) continue;
+      const source = path.resolve(this.config.films, f.fichier);
+      const id = path.relative(path.resolve(this.config.telechargements), source).split(path.sep)[0]!;
+      const l = this.ligne(id);
+      // Encore partagé, import en cours ou à relancer : le fichier reste où il est.
+      if (this.partages.has(id) || (l && (l.etat !== 'termine' || l.en_partage === 1))) continue;
+      const rel = `${f.id}/original${path.extname(source).toLowerCase()}`;
+      const cible = path.join(this.config.films, rel);
+      try {
+        await mkdir(path.dirname(cible), { recursive: true });
+        await copyFile(source, `${cible}.partiel`);
+        await rename(`${cible}.partiel`, cible);
+        if (!this.db.prepare('UPDATE films SET fichier = ? WHERE id = ?').run(rel, f.id).changes) {
+          await rm(path.dirname(cible), { recursive: true, force: true }); // supprimé pendant la copie
+        }
+        await rm(source, { force: true });
+        await this.viderDossier(id);
+      } catch (err) {
+        await rm(`${cible}.partiel`, { force: true });
+        this.app.log.error({ err, filmId: f.id, id }, 'déplacement vers la vidéothèque en échec (refait au prochain démarrage)');
+      }
+    }
+  }
+
+  /** « Arrêter le partage » : le torrent quitte le moteur, puis ses films rejoignent la vidéothèque (en tâche de fond). */
+  async arreterPartage(u: UtilisateurConnecte, id: string): Promise<Telechargement> {
+    const l = this.visible(u, id);
+    if (!l.en_partage && !this.partages.has(id)) throw new ErreurHttp(409, 'conflit', "Ce téléchargement n'est pas en partage.");
+    this.partages.add(id);
+    await this.finPartage(id);
+    this.vivant.delete(id);
+    return this.vue(this.ligne(id)!);
   }
 
   // ----- Lecture -----
@@ -586,7 +659,6 @@ export class Torrents {
     const l = this.ligne(id);
     if (!l || l.etat !== 'import') return;
     const tm = l.moteur === 'transmission';
-    const copier = !tm && partage;
     const fichiers = jsonOu<FichierTorrent[]>(l.fichiers, []);
     const dossier = this.dossier(id);
     const dedans = (chemin: string): string => {
@@ -609,7 +681,7 @@ export class Torrents {
       let filmId: string;
       try {
         filmId = await this.med.creerFilm({
-          proprietaireId: l.proprietaire_id, nomOrigine: path.posix.basename(v.chemin), source, copier, lier: tm, taille: v.taille,
+          proprietaireId: l.proprietaire_id, nomOrigine: path.posix.basename(v.chemin), source, surPlace: partage, lier: tm, taille: v.taille,
         });
       } catch (err) {
         if (err instanceof ErreurHttp && err.code === 'doublon') { doublons++; continue; } // déjà dans la galerie : ignoré
@@ -633,24 +705,25 @@ export class Torrents {
       .run(JSON.stringify(filmIds), maintenantIso(), tm && partage ? 1 : 0, id);
     if (tm) {
       if (partage) return; // le torrent et ses données restent pour le partage ; `.torrent` gardé pour la reprise
-      // Pas de partage : Transmission l'oublie avec ses données, le film reste (lien physique).
+      // Pas de partage : Transmission l'oublie avec ses données, le film a les siennes.
       await this.transmission.retirer(id, true);
       await rm(dossier, { recursive: true, force: true });
       await rm(this.fichierTorrent(id), { force: true });
       return;
     }
     await rm(this.fichierTorrent(id), { force: true });
-    if (!copier) await rm(dossier, { recursive: true, force: true });
+    if (!partage) await rm(dossier, { recursive: true, force: true });
   }
 
-  /** Ratio de partage atteint (ou durée maximale, ou torrent retiré de Transmission) : le partage s'arrête, les données sont effacées. */
+  /** Ratio de partage atteint (ou durée maximale, ou torrent retiré de Transmission) : le partage s'arrête, les données inutiles sont effacées. */
   private async finPartage(id: string): Promise<void> {
     if (!this.partages.delete(id)) return;
     const l = this.ligne(id);
-    if (l) await this.moteurDe(l).retirer(id, true);
+    if (l) await this.moteurDe(l).retirer(id, false);
     this.db.prepare('UPDATE telechargements SET en_partage = 0 WHERE id = ?').run(id);
-    await rm(this.dossier(id), { recursive: true, force: true });
     await rm(this.fichierTorrent(id), { force: true });
+    await this.viderDossier(id);
+    this.suivre(this.rapatrier());
   }
 
   // ----- Modification et annulation par le propriétaire -----
@@ -745,15 +818,16 @@ export class Torrents {
       this.planifier();
       return;
     }
-    // Ligne finie, encore partagée : le torrent s'arrête et ses données partent, le film reste (lien physique).
+    // Ligne finie, encore partagée : le torrent s'arrête ; les fichiers des films restent, le reste part.
     if (l.en_partage || this.partages.has(id)) {
       this.partages.delete(id);
       this.vivant.delete(id);
-      await this.moteurDe(l).retirer(id, true);
+      await this.moteurDe(l).retirer(id, false);
     }
     // Ligne finie : retirée de la liste (les données gardées d'une erreur d'import partent avec elle).
     this.db.prepare('DELETE FROM telechargements WHERE id = ?').run(id);
-    await rm(this.dossier(id), { recursive: true, force: true });
     await rm(this.fichierTorrent(id), { force: true });
+    await this.viderDossier(id);
+    this.suivre(this.rapatrier());
   }
 }

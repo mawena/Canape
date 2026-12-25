@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.60.0] - 2026-12-25
+
+### Ajouté
+- Bouton « Arrêter le partage » sur un téléchargement en partage (second clic pour confirmer).
+
+### Modifié
+- Plus de doublons : tant qu'un torrent est partagé, le film est lu dans le dossier des téléchargements, sans copie dans la vidéothèque. À la fin du partage, il y est déplacé. Supprimer un film partagé arrête son partage.
+
 ## [1.59.2] - 2026-12-24
 
 ### Modifié
