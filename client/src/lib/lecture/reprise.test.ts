@@ -29,9 +29,9 @@ test('reprise : on garde les 100 plus récents', () => {
 test('réglages : valeurs invalides ramenées au défaut', () => {
   const s = stock();
   s.setItem('canape.lecteur.reglages', JSON.stringify({ volume: 7, vitesse: 3, coupe: 'oui' }));
-  assert.deepEqual(lireReglages(s), { volume: 1, vitesse: 1, coupe: false });
+  assert.deepEqual(lireReglages(s), { volume: 1, vitesse: 1, coupe: false, autoplay: true });
   s.setItem('canape.lecteur.reglages', '{pas du json');
-  assert.deepEqual(lireReglages(s), { volume: 1, vitesse: 1, coupe: false });
+  assert.deepEqual(lireReglages(s), { volume: 1, vitesse: 1, coupe: false, autoplay: true });
 });
 
 test('vitesses : voisines bornées et texte', () => {

@@ -304,7 +304,7 @@ n'est créé : la personne Portier doit être liée à un compte Canapé existan
 Les trackers privés n'acceptent que des logiciels connus : Canapé **pilote Transmission** (RPC JSON, en local) pour tous
 les torrents. Il n'y a jamais deux
 exemplaires d'un film : tant que le torrent est partagé, le film est lu dans le dossier des téléchargements ; à l'arrêt
-du partage (bouton « Arrêter le partage », ratio atteint ou durée maximale), il est déplacé dans le dossier des films.
+du partage (bouton « Arrêter de partager », ratio atteint ou durée maximale), il est déplacé dans le dossier des films.
 Un torrent privé reste partagé jusqu'à cet arrêt ; un public est retiré dès l'import (`CANAPE_TORRENT_PARTAGE` pour le
 partager un peu). Supprimer un film partagé arrête son partage. Les sources web
 (`url-list`, `httpseeds`) et les trackers qui pointent vers le serveur lui-même ou son réseau sont retirés avant de
