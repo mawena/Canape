@@ -437,11 +437,11 @@ torrents ; WebTorrent (processus enfant) ne sert plus qu'en secours, quand Trans
   débits, pairs, `eta`, fichiers, `isPrivate`, `uploadRatio`, `error`/`errorString`, `trackerStats.lastAnnounceResult`),
   `torrent-set` (`files-wanted`/`files-unwanted`, `seedRatioLimit`/`seedRatioMode`), `torrent-start`/`torrent-stop`,
   `torrent-remove` (`delete-local-data`). La correspondance id Canapé ↔ `hashString` est en base (`info_hash`).
-- **Fin** : `import` → le film est un **lien physique** (`link`) du fichier téléchargé vers
-  `CANAPE_FILMS/<id>/original.<ext>` (même système de fichiers : aucune place en plus), copie en repli ; sous-titres
-  comme avant ; puis `termine` avec `enPartage` tant que Transmission partage. Privé : partage selon
-  `CANAPE_TORRENT_PARTAGE_PRIVES` ; public : selon `CANAPE_TORRENT_PARTAGE`. `DELETE` d'une ligne `termine` en partage :
-  `torrent-remove` avec effacement (le film reste grâce au lien), ligne retirée.
+- **Fin** : `import` → partagé : aucune copie, `films.fichier` désigne le fichier du torrent (chemin relatif à
+  `CANAPE_FILMS`) ; non partagé : lien ou copie vers `CANAPE_FILMS/<id>/original.<ext>`, puis le torrent et ses données
+  partent. Fin du partage (`POST /api/torrents/:id/arreter-partage`, `DELETE`, ratio, durée, film supprimé) : le torrent
+  est retiré et les fichiers sont déplacés dans `CANAPE_FILMS` en tâche de fond (reprise au démarrage). Privé : partage
+  selon `CANAPE_TORRENT_PARTAGE_PRIVES` ; public : selon `CANAPE_TORRENT_PARTAGE`.
 - **Messages** : `messageTracker` donne la dernière réponse d'un tracker qui refuse ou échoue (« Le tracker a refusé :
   … ») ; le délai de 15 min sans informations reste, avec ce message dans l'erreur.
 - **Serveur** : l'installateur installe `transmission-daemon` (apt), le configure (`settings.json` : RPC sur

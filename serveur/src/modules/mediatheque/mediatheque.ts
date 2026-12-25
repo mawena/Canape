@@ -200,6 +200,8 @@ export class Mediatheque implements ServiceMediatheque {
     proprietaireId: number; nomOrigine: string; source: string; copier?: boolean; taille?: number; analyser?: boolean;
     /** Lien physique (repli : copie) : le fichier source reste en place (torrent encore partagé). */
     lier?: boolean;
+    /** Aucune copie : le film désigne le fichier là où il est (dossier d'un torrent partagé). */
+    surPlace?: boolean;
     /** Par défaut : `musique` pour un fichier audio, `film` sinon. */
     categorie?: CategorieFilm;
   }): Promise<string> {
@@ -208,9 +210,11 @@ export class Mediatheque implements ServiceMediatheque {
     const ext = extensionDe(o.nomOrigine);
     const dossier = path.join(this.config.films, id);
     await mkdir(path.join(dossier, 'sous-titres'), { recursive: true });
-    const cible = path.join(dossier, `original${ext}`);
+    const cible = o.surPlace ? o.source : path.join(dossier, `original${ext}`);
+    const fichier = o.surPlace ? path.relative(this.config.films, o.source) : `${id}/original${ext}`;
     try {
-      if (o.lier) await lierOuCopier(o.source, cible, this.journal);
+      if (o.surPlace) await stat(o.source);
+      else if (o.lier) await lierOuCopier(o.source, cible, this.journal);
       else if (o.copier) await copyFile(o.source, cible);
       else await deplacer(o.source, cible);
     } catch (e) {
@@ -225,7 +229,7 @@ export class Mediatheque implements ServiceMediatheque {
     this.db.prepare(
       `INSERT INTO films (id, proprietaire_id, titre, annee, fichier, nom_origine, taille, etat, ajoute_le, saison, episode, categorie)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'analyse', ?, ?, ?, ?)`,
-    ).run(id, o.proprietaireId, titre, annee, `${id}/original${ext}`, o.nomOrigine, taille, maintenantIso(), saison ?? null, episode ?? null, categorie);
+    ).run(id, o.proprietaireId, titre, annee, fichier, o.nomOrigine, taille, maintenantIso(), saison ?? null, episode ?? null, categorie);
     if (o.analyser !== false) this.planifier(id);
     return id;
   }
@@ -383,10 +387,17 @@ export class Mediatheque implements ServiceMediatheque {
   // ----- Suppression -----
 
   async supprimer(id: string): Promise<void> {
-    if (!this.ligne(id)) return;
+    const l = this.ligne(id);
+    if (!l) return;
+    if (l.fichier && this.estSurPlace(l.fichier)) await rm(path.join(this.config.films, l.fichier), { force: true });
     await rm(path.join(this.config.films, id), { recursive: true, force: true });
     this.db.prepare('DELETE FROM films WHERE id = ?').run(id);
     this.notifier(this.abonnesSupprime, id);
+  }
+
+  /** Le fichier du film est-il resté dans le dossier d'un torrent ? */
+  estSurPlace(fichier: string): boolean {
+    return path.resolve(this.config.films, fichier).startsWith(path.resolve(this.config.telechargements) + path.sep);
   }
 
   // ----- Partages -----

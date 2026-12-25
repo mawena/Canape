@@ -140,10 +140,9 @@ un port joignable de l'extérieur compte beaucoup (ratio). Le port RPC (9091) ne
 
 ### Droits des fichiers
 
-Transmission tourne sous `debian-transmission` (groupe `canape`, `umask` 2) ; Canapé sous `canape` (`UMask=0027`). Le film
-est un **lien physique** du fichier téléchargé : il faut que `canape` ait lecture et écriture dessus
-(`fs.protected_hardlinks=1`, par défaut sur Ubuntu) et que les deux dossiers soient sur le même disque. Sinon Canapé copie le
-fichier (message dans le journal) : le film prend alors de la place en plus tant que le torrent est gardé.
+Transmission tourne sous `debian-transmission` (groupe `canape`, `umask` 2) ; Canapé sous `canape` (`UMask=0027`). Un
+film partagé est lu dans le dossier du torrent : `canape` doit pouvoir le lire et l'effacer. Les deux dossiers peuvent
+être sur des disques différents (la fin du partage déplace alors le fichier par copie).
 
 ### Divers
 

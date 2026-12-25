@@ -56,6 +56,7 @@
   const basculerSel = (id: string): void => { const n = new Set(selection); if (!n.delete(id)) n.add(id); selection = n; };
   const toutBasculer = (): void => { selection = toutes ? new Set() : new Set(lignesVue.map((t) => t.id)); };
   const quitter = (): void => { mode = false; selection = new Set(); };
+  let arretADeux = $state<string | null>(null); // premier clic : demande de confirmation
   function partager(l: Telechargement[]): void { cibles = l; partageOuvert = true; }
 
   async function enLot(l: Telechargement[], action: (t: Telechargement) => Promise<void>, ok: string): Promise<void> {
@@ -179,6 +180,16 @@
           <Bouton variante="secondaire" taille="s" icone="actualiser" data-test="relancer-torrent" aria-label={`Relancer ${nomAffiche(t)}`}
             disabled={occupes.has(t.id)} chargement={occupes.has(t.id)}
             onclick={() => agir(t, async () => { await telechargements.relancer(t.id); toast.ok('Téléchargement relancé.'); })}>Relancer</Bouton>
+        {/if}
+        {#if partage && !mode}
+          <Bouton variante={arretADeux === t.id ? 'secondaire' : 'discret'} taille="s" icone="fermer" data-test="arreter-partage"
+            disabled={occupes.has(t.id)} chargement={occupes.has(t.id)} aria-label={`Arrêter le partage de ${nomAffiche(t)}`}
+            title="Le torrent s’arrête et le fichier rejoint ta vidéothèque. Un tracker privé peut pénaliser un arrêt trop tôt."
+            onclick={() => {
+              if (arretADeux !== t.id) { arretADeux = t.id; return; }
+              arretADeux = null;
+              void agir(t, async () => { await telechargements.arreterPartage(t.id); toast.ok('Partage arrêté.'); });
+            }}>{arretADeux === t.id ? 'Confirmer l’arrêt' : 'Arrêter le partage'}</Bouton>
         {/if}
         {#if t.etat !== 'import' && !partage}
           <Bouton variante="discret" taille="s" icone="fermer" data-test="annuler-torrent" disabled={occupes.has(t.id)}
