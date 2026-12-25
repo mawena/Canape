@@ -72,6 +72,9 @@ export function installerRoutesTorrents(app: FastifyInstance, torrents: Torrents
   app.post('/api/torrents/:id/relancer', pre, async (req): Promise<Telechargement> =>
     torrents.relancer(req.utilisateur, (req.params as { id: string }).id));
 
+  app.post('/api/torrents/:id/arreter-partage', pre, async (req): Promise<Telechargement> =>
+    torrents.arreterPartage(req.utilisateur, (req.params as { id: string }).id));
+
   app.delete('/api/torrents/:id', pre, async (req, reply) => {
     await torrents.retirer(req.utilisateur, (req.params as { id: string }).id);
     return reply.code(204).send();
