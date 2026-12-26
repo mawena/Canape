@@ -19,8 +19,10 @@
     sagasManuelles?: SagaManuelle[];
     niveau?: string | null;
     tousLesFilms?: Film[];
+    /** Cartes 16/9 (clips). */
+    paysage?: boolean;
   }
-  let { films, surEnvie, selection, surBascule, sagas = true, sagasManuelles, niveau = null, tousLesFilms }: Props = $props();
+  let { films, surEnvie, selection, surBascule, sagas = true, sagasManuelles, niveau = null, tousLesFilms, paysage = false }: Props = $props();
   const rangement = $derived(sagasManuelles ? sagaDeChaqueFilm(sagasManuelles) : null);
   const visibles = $derived(rangement ? films.filter((f) => (rangement.get(f.id) ?? null) === niveau) : films);
   const elements = $derived(regrouperSeries(visibles, sagas));
@@ -34,11 +36,11 @@
   const coche = (e: Element): boolean => !!selection && filmsDe(e).every((f) => selection.has(f.id));
 </script>
 
-<ul class="grille">
+<ul class="grille" class:paysage>
   {#each cartesSagas as s (s.id)}
     {@const groupe = filmsDeSaga(s)}
     <li>
-      <CarteAffiche film={representantSaga(sagasManuelles ?? [], s.id, catalogue) ?? filmVide(s.nom)} href={urlSagaManuelle(s.id)} nbFilms={groupe.length} sousSagas={descendantes(sagasManuelles ?? [], s.id).length} {groupe} nom={s.nom}
+      <CarteAffiche {paysage} film={representantSaga(sagasManuelles ?? [], s.id, catalogue) ?? filmVide(s.nom)} href={urlSagaManuelle(s.id)} nbFilms={groupe.length} sousSagas={descendantes(sagasManuelles ?? [], s.id).length} {groupe} nom={s.nom}
         sagaManuelle={{ id: s.id, nom: s.nom }} renommer={{ libelle: 'la saga', nom: s.nom, appliquer: async (n) => { await modifierSaga(s.id, { nom: n }); } }} />
     </li>
   {/each}
@@ -51,11 +53,11 @@
         </button>
       {/if}
       {#if estSerie(e)}
-        <CarteAffiche film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} groupe={e.episodes} renommer={{ libelle: 'la série', nom: e.titre, appliquer: (n) => renommerSerie(e.episodes, n) }} />
+        <CarteAffiche {paysage} film={e.representant} href={urlSerie(e)} nbEpisodes={e.episodes.length} groupe={e.episodes} renommer={{ libelle: 'la série', nom: e.titre, appliquer: (n) => renommerSerie(e.episodes, n) }} />
       {:else if estSaga(e)}
-        <CarteAffiche film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} groupe={e.films} nom={nomSaga(e.films)} renommer={{ libelle: 'la saga', nom: nomSaga(e.films), appliquer: (n) => renommerSaga(e.films, nomSaga(e.films), n) }} />
+        <CarteAffiche {paysage} film={e.representant} href={urlSaga(e)} nbFilms={e.films.length} groupe={e.films} nom={nomSaga(e.films)} renommer={{ libelle: 'la saga', nom: nomSaga(e.films), appliquer: (n) => renommerSaga(e.films, nomSaga(e.films), n) }} />
       {:else}
-        <CarteAffiche film={e} {surEnvie} />
+        <CarteAffiche {paysage} film={e} {surEnvie} />
       {/if}
     </li>
   {/each}
@@ -69,4 +71,5 @@
   li.coche { outline: 2px solid var(--texte); outline-offset: 4px; border-radius: var(--r-affiche); }
   .cache:focus-visible { outline: 2px solid var(--texte); outline-offset: 3px; }
   .grille { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-6) var(--gap-affiches); grid-template-columns: repeat(auto-fill, minmax(var(--w-affiche), 1fr)); }
+  .grille.paysage { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--w-affiche) * 1.5)), 1fr)); }
 </style>

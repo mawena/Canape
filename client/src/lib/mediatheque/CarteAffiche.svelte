@@ -24,8 +24,10 @@
     /** Saga manuelle : nombre de sous-sagas affiché et identité pour le menu (supprimer la saga sans toucher aux films). */
     sousSagas?: number;
     sagaManuelle?: CibleMenu['sagaManuelle'];
+    /** Carte 16/9 (clips musicaux) : l'image horizontale du film, au lieu de l'affiche verticale. */
+    paysage?: boolean;
   }
-  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe, nom, renommer, sousSagas = 0, sagaManuelle }: Props = $props();
+  let { film, href = `/galerie/${film.id}`, surEnvie, nbEpisodes, nbFilms, groupe, nom, renommer, sousSagas = 0, sagaManuelle, paysage = false }: Props = $props();
 
   const titre = $derived(nom ?? film.titre);
   const teinte = $derived(teinteTitre(titre));
@@ -35,11 +37,11 @@
   const lueur = $derived(film.couleur ?? '#b3201b');
 </script>
 
-<div class="boite">
+<div class="boite" class:paysage>
 <a class="carte" {href} aria-label={libelle} oncontextmenu={(e) => menuContextuel.ouvrir(e, { films: groupe ?? [film], titre, href, renommer, sagaManuelle })} style:--lueur={lueur}>
   <div class="affiche" class:sans={!film.aAffiche} style:--teinte={teinte}>
     {#if film.aAffiche}
-      <img src={urlImage(film, 'affiche')} alt="" loading="lazy" />
+      <img src={urlImage(film, paysage ? 'fond' : 'affiche')} alt="" loading="lazy" />
     {:else}
       <span class="titre-genere">{titre}</span>
       {#if film.annee}<span class="annee-generee">{film.annee}</span>{/if}
@@ -56,7 +58,9 @@
   <p class="titre">{titre}</p>
   <p class="details">{details}{#if !film.modifiable} · {film.proprietairePrenom}{/if}</p>
 </a>
+<div class="cadre">
 <button type="button" class="plus" aria-label={`Actions pour ${titre}`} aria-haspopup="menu" data-test="carte-plus" onclick={(e) => menuContextuel.ouvrirSous(e, { films: groupe ?? [film], titre, href, renommer, sagaManuelle })}>⋯</button>
+</div>
 {#if surEnvie && film.etat === 'pret'}
   <span class="coin"><BoutonEnvie rond filmId={film.id} titre={film.titre} actif={film.envie} nombre={film.nbEnvies} surChangement={surEnvie} /></span>
 {/if}
@@ -64,7 +68,10 @@
 
 <style>
   .boite { position: relative; }
-  .plus { position: absolute; left: 6px; bottom: 54px; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: rgba(20, 18, 16, 0.86); color: #ececee; font: 700 20px/1 var(--titre); cursor: pointer; display: grid; place-items: center; padding-bottom: 6px; }
+  /* Cadre calé sur l'affiche : le bouton reste dans son coin, quelle que soit la longueur du titre */
+  .cadre { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 2 / 3; z-index: 3; pointer-events: none; transition: transform var(--d-2) var(--ease); }
+  .paysage .cadre, .paysage .affiche { aspect-ratio: 16 / 9; }
+  .plus { position: absolute; left: 6px; bottom: 6px; pointer-events: auto; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: rgba(20, 18, 16, 0.86); color: #ececee; font: 700 20px/1 var(--titre); cursor: pointer; display: grid; place-items: center; padding-bottom: 6px; }
   .plus:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
   .carte { display: block; color: inherit; text-decoration: none; border-radius: var(--r-affiche); }
   .carte:focus-visible { outline: 2px solid var(--texte); outline-offset: 3px; }
@@ -82,12 +89,12 @@
   .badges { position: absolute; top: 8px; left: 8px; right: 62px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 2; }
   /* Le cœur suit l'affiche quand elle se soulève */
   .coin { position: absolute; top: 3px; right: 3px; z-index: 3; display: flex; transition: transform var(--d-2) var(--ease); }
-  .boite:has(.carte:hover) .coin, .boite:has(.carte:focus-visible) .coin { transform: translateY(-2px); }
+  .boite:has(.carte:hover) .coin, .boite:has(.carte:focus-visible) .coin, .boite:has(.carte:hover) .cadre, .boite:has(.carte:focus-visible) .cadre { transform: translateY(-2px); }
   /* À la souris, l'affiche reste soulevée quand le pointeur passe sur le cœur ; au doigt, toucher le cœur ne la soulève pas */
   @media (hover: hover) {
     .boite:hover .affiche { transform: translateY(-2px); box-shadow: var(--ombre-3); }
     
-    .boite:hover .coin { transform: translateY(-2px); }
+    .boite:hover .coin, .boite:hover .cadre { transform: translateY(-2px); }
   }
   .puce { display: inline-flex; align-items: center; gap: 4px; background: rgba(20, 18, 16, 0.86); border-radius: var(--r-pill); padding: 4px 9px; font-size: 0.75rem; font-weight: 550; color: #ececee; backdrop-filter: blur(8px); }
   .alerte { color: var(--alerte); }
@@ -95,5 +102,5 @@
   .rose { color: #ececee; }
   .titre { margin: 10px 0 0; font: 550 14.5px/1.3 var(--titre); letter-spacing: -0.005em; transition: color var(--d-1) var(--ease); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .details { margin: 2px 0 0; font-size: 13px; color: var(--discret); }
-  @media (prefers-reduced-motion: reduce) { .affiche, .coin { transition: none; transform: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .affiche, .coin, .cadre { transition: none; transform: none !important; } }
 </style>
