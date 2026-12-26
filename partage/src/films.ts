@@ -74,6 +74,8 @@ export interface Film {
   titre: string;
   annee: number | null;
   resume: string | null;
+  /** Épisode : résumé de la série (`resume` est celui de l'épisode). */
+  resumeSerie?: string | null;
   genres: string[];
   realisateurs: string[];
   acteurs: string[];

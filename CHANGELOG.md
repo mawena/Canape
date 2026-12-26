@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.62.0] - 2026-12-26
+
+### Ajouté
+- Clips et morceaux : artiste, titre propre, album, année et genre retrouvés en ligne (iTunes, puis MusicBrainz), pochette pour les titres sans image.
+- Épisodes de séries : titre et résumé de chaque épisode (TMDB), résumé de la série sur sa page.
+- Au démarrage, les fiches manquantes (films, épisodes, clips) sont reprises.
+
+### Corrigé
+- « Retrouver la fiche sur TMDB » cherche une série, et non un film, pour un épisode.
+
 ## [1.61.4] - 2026-12-26
 
 ### Corrigé
