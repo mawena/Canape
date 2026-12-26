@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sectionImposee } from '$lib/interface/section.svelte.ts';
   import { goto } from '$app/navigation';
+  import { enchainer } from '$lib/lecture/enchainement.ts';
   import { page } from '$app/state';
   import type { CandidatTmdb, Film, Visibilite, UtilisateurPublic } from '@canape/partage';
   import { ErreurApi } from '$lib/api/client.ts';
@@ -41,6 +42,8 @@
     dernierEnvoi = Date.now();
     void noterSuivi(filmId, fini ? { position: duree, duree, termine: true } : { position, duree }).catch(() => undefined);
   }
+  /** Précédent, Suivant ou la liste : une vidéo en cours de lecture reste en lecture sur la suivante. */
+  function changer(url: string): void { enchainer(); void goto(url); }
   /** Épisode suivant de la série (même saison ou suivante), proposé à la fin comme sur Netflix. */
   let suivant = $state<{ libelle: string; action: () => void; filmId?: string } | null>(null);
   let file = $state<Array<{ id: string; libelle: string; action: () => void }>>([]);
@@ -58,10 +61,10 @@
       const eps = tous.filter((x) => x.saison != null && x.etat === 'pret' && cleSerie(x) === cle).sort(parSaisonEpisode);
       const i = eps.findIndex((x) => x.id === f.id);
       const n = i >= 0 ? eps[i + 1] : undefined;
-      file = eps.map((x, k) => ({ id: x.id, libelle: `Saison ${x.saison}, épisode ${x.episode}`, action: () => void goto(urlRegarder(eps.map((y) => y.id), k)) }));
+      file = eps.map((x, k) => ({ id: x.id, libelle: `Saison ${x.saison}, épisode ${x.episode}`, action: () => changer(urlRegarder(eps.map((y) => y.id), k)) }));
       const p = i > 0 ? eps[i - 1] : undefined;
-      if (p) precedent = { libelle: `Saison ${p.saison}, épisode ${p.episode}`, action: () => void goto(urlRegarder(eps.map((x) => x.id), i - 1)) };
-      if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, filmId: n.id, action: () => void goto(urlRegarder(eps.map((x) => x.id), i + 1)) };
+      if (p) precedent = { libelle: `Saison ${p.saison}, épisode ${p.episode}`, action: () => changer(urlRegarder(eps.map((x) => x.id), i - 1)) };
+      if (n) suivant = { libelle: `Saison ${n.saison}, épisode ${n.episode}`, filmId: n.id, action: () => changer(urlRegarder(eps.map((x) => x.id), i + 1)) };
     }, () => undefined);
     return () => { annule = true; };
   });

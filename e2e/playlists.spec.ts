@@ -32,9 +32,18 @@ test.describe('Playlists et lecture enchaînée', () => {
     await expect(page).toHaveURL(/\/regarder\?/);
     await expect(page.getByTestId('file').locator('li')).toHaveCount(2);
     await expect(page.getByTestId('lecteur').locator('video')).toBeVisible();
+    // En cours de lecture : le film suivant, puis le précédent, démarrent sans toucher à « Lecture ».
+    const video = page.getByTestId('lecteur').locator('video');
+    const joue = () => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0).catch(() => false);
+    await page.getByTestId('lecture').click();
+    await expect.poll(joue).toBe(true);
     await page.getByTestId('suivant-bouton').click();
     await expect(page).toHaveURL(/i=1/);
     await expect(page.getByTestId('suivant-bouton')).toBeDisabled();
+    await expect.poll(joue).toBe(true);
+    await page.getByTestId('precedent').click();
+    await expect(page).not.toHaveURL(/i=1/);
+    await expect.poll(joue).toBe(true);
   });
 
   test('sélection multiple dans la galerie : playlist puis suppression', async ({ ouvrir, monde }) => {

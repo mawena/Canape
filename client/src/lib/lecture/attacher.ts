@@ -6,7 +6,7 @@
 //   attacherLecture(video, plan)     → () => void   (détache tout : hls.js, source, pistes de sous-titres)
 // Ajouts : `moteurPour` (choix du moteur, pur), `EVENEMENT_ERREUR_LECTURE`, `reglagesHls`, et un troisième argument
 // facultatif `{ differe: true }` : avec hls.js, le manifeste (et donc la conversion côté serveur) n'est demandé qu'à
-// la première lecture. En lecture directe ou HLS natif, c'est `preload="none"` posé par l'appelant qui fait attendre.
+// la première lecture ; `{ lecture: true }` la demande tout de suite (enchaînement). En lecture directe ou HLS natif, c'est `preload="none"` posé par l'appelant qui fait attendre.
 //
 // Chaque `<track>` ajouté porte `id = cle` (`p<index>` / `e<id>`), `label = libelle`, `srclang` si la langue est connue,
 // et démarre désactivé (`mode = 'disabled'`) : l'appelant active celui qu'il veut.
@@ -79,7 +79,7 @@ function ajouterPistes(video: HTMLVideoElement, plan: PlanDeLecture): HTMLTrackE
 }
 
 /** Branche `video` sur `plan` et rend la fonction qui détache tout proprement. */
-export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, options: { differe?: boolean } = {}): () => void {
+export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, options: { differe?: boolean; lecture?: boolean } = {}): () => void {
   let detache = false;
   let hls: { destroy(): void } | null = null;
   const pistes = ajouterPistes(video, plan);
@@ -87,18 +87,24 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, op
   // Lecture différée : la source hls.js n'est chargée qu'au premier `play` (demandé, ou noté s'il arrive trop tôt).
   let lancer: (() => void) | null = null;
   let lectureDemandee = false;
+  const differe = !!options.differe && !options.lecture;
+  // Refusée par le navigateur (iPhone sans geste) : la vidéo reste en pause, avec son bouton « Lecture ».
+  const lire = (): void => {
+    if (options.lecture) void video.play()?.catch(() => undefined);
+  };
   const surPremiereLecture = (): void => {
     lectureDemandee = true;
     lancer?.();
   };
 
   if (moteur === 'hlsjs') {
-    if (options.differe) video.addEventListener('play', surPremiereLecture, { once: true });
+    if (differe) video.addEventListener('play', surPremiereLecture, { once: true });
     void import('hls.js')
       .then(({ default: Hls }) => {
         if (detache) return;
         if (!Hls.isSupported()) {
           video.src = plan.url;
+          lire();
           return;
         }
         const h = new Hls(reglagesHls());
@@ -123,9 +129,10 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, op
             signaler(video, 'La lecture a rencontré une erreur. Recharge la page pour réessayer.');
           }
         });
-        if (!options.differe) {
+        if (!differe) {
           h.loadSource(plan.url);
           h.attachMedia(video);
+          lire();
           return;
         }
         h.attachMedia(video);
@@ -142,6 +149,7 @@ export function attacherLecture(video: HTMLVideoElement, plan: PlanDeLecture, op
       .catch(() => signaler(video, "Le lecteur n'a pas pu démarrer."));
   } else {
     video.src = plan.url;
+    lire();
   }
 
   return () => {
