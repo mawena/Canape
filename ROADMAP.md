@@ -109,4 +109,6 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 ## Version 1.62.0 : fiches des clips et des séries
 
+- [x] 1.62.1 : titre de série identique préféré
+
 - [x] Clips : artiste, album, année, genre ; épisodes : titre et résumé ; reprise des fiches manquantes au démarrage

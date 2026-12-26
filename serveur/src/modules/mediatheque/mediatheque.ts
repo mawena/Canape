@@ -378,7 +378,10 @@ export class Mediatheque implements ServiceMediatheque {
   /** Recherche automatique : titre + année ; accepte le premier candidat si l'année concorde (à 1 près) ou unique. */
   private async ficheParTmdb(l: LigneFilm): Promise<void> {
     if (l.saison != null) {
-      const serie = (await this.tmdb.rechercherSerie(l.titre))[0];
+      // Le titre identique d'abord : « 12 12 12 » donne « 12 Monkeys » en tête chez TMDB.
+      const series = await this.tmdb.rechercherSerie(l.titre);
+      const norme = (t: string): string => t.toLowerCase().replace(/[^\p{L}\d]+/gu, '');
+      const serie = series.find((c) => norme(c.titre) === norme(l.titre)) ?? series[0];
       if (serie) await this.appliquerTmdb(l.id, serie.tmdbId, 'serie');
       return;
     }

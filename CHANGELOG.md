@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.62.1] - 2026-12-26
+
+### Corrigé
+- Séries : le titre identique est préféré au premier résultat de TMDB.
+
 ## [1.62.0] - 2026-12-26
 
 ### Ajouté
