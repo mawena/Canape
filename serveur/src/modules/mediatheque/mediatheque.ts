@@ -16,6 +16,7 @@ import { analyserNomFichier, extensionAudioPlausible, extensionDe, titreMusique 
 import { deviner, versVtt } from './sous-titres.ts';
 import { Tmdb } from './tmdb.ts';
 import { MusicBrainz } from './musicbrainz.ts';
+import { decouperTitre, Itunes } from './clips.ts';
 import { version } from '../../commun/version.ts';
 
 export interface Journal {
@@ -30,6 +31,7 @@ export interface LigneFilm {
   affiche: string | null; fond: string | null; etat: 'analyse' | 'pret' | 'erreur'; erreur: string | null;
   visibilite: 'prive' | 'partage' | 'tous'; ajoute_le: string; couleur: string | null; images_version: number; segments: string | null;
   saison: number | null; episode: number | null;
+  resume_serie: string | null;
   categorie: CategorieFilm; artiste: string | null; album: string | null; piste: number | null;
 }
 
@@ -73,6 +75,7 @@ export class Mediatheque implements ServiceMediatheque {
   readonly journal: Journal;
   readonly tmdb: Tmdb;
   private readonly musicbrainz: MusicBrainz;
+  private readonly itunes: Itunes;
   private regles: RegleAcces[] = [];
   private abonnesPret: Array<(id: string) => void> = [];
   private abonnesSupprime: Array<(id: string) => void> = [];
@@ -85,6 +88,7 @@ export class Mediatheque implements ServiceMediatheque {
     this.journal = journal;
     this.tmdb = new Tmdb(config.tmdbCle);
     this.musicbrainz = new MusicBrainz(config.musicbrainz, version);
+    this.itunes = new Itunes(config.musicbrainz);
   }
 
   // ----- Service offert aux autres modules -----
@@ -308,8 +312,8 @@ export class Mediatheque implements ServiceMediatheque {
       }
 
       l = this.ligne(id);
-      if (l && l.categorie === 'musique' && !l.artiste) {
-        try { await this.etiquettesEnLigne(l); } catch (e) { this.journal.warn({ err: e, id }, 'recherche MusicBrainz impossible'); }
+      if (l && l.categorie === 'musique') {
+        try { await this.ficheMorceau(l); } catch (e) { this.journal.warn({ err: e, id }, 'recherche du morceau impossible'); }
       }
       if (l && l.categorie === 'film' && this.tmdb.actif) {
         try {
@@ -326,12 +330,49 @@ export class Mediatheque implements ServiceMediatheque {
     }
   }
 
-  /** Morceau sans artiste : MusicBrainz retrouve artiste, album, piste et année d'après le titre. */
-  private async etiquettesEnLigne(l: LigneFilm): Promise<void> {
-    const t = await this.musicbrainz.chercher(l.titre);
-    if (!t || !this.ligne(l.id)) return;
-    this.db.prepare('UPDATE films SET artiste = ?, album = COALESCE(album, ?), piste = COALESCE(piste, ?), annee = COALESCE(annee, ?) WHERE id = ?')
-      .run(t.artiste, t.album, t.piste, t.annee, l.id);
+  /** Clip ou morceau : artiste, titre, album, année et genre (iTunes, puis MusicBrainz) ; pochette si le fichier n'a pas d'image. */
+  private async ficheMorceau(l: LigneFilm): Promise<void> {
+    if (!this.config.musicbrainz) return;
+    const lu = decouperTitre(l.titre);
+    const artiste = l.artiste ?? lu.artiste;
+    const titre = l.artiste ? l.titre : lu.titre;
+    const itunes = await this.itunes.chercher([artiste, titre.replace(/\s+(ft|feat)\b.*$/i, '')].filter(Boolean).join(' '));
+    const t = itunes ?? (await this.musicbrainz.chercher(titre, artiste));
+    if (!this.ligne(l.id)) return;
+    // `genres = []` : cherché, rien de sûr ; on n'y reviendra pas à chaque démarrage.
+    this.db.prepare(
+      `UPDATE films SET titre = ?, artiste = COALESCE(artiste, ?), album = COALESCE(album, ?), piste = COALESCE(piste, ?),
+              annee = COALESCE(annee, ?), genres = ? WHERE id = ?`,
+    ).run(l.artiste ? l.titre : (t?.titre ?? titre), t?.artiste ?? artiste, t?.album ?? null, t?.piste ?? null, t?.annee ?? null,
+      JSON.stringify(itunes?.genre ? [itunes.genre] : []), l.id);
+    const video = l.analyse ? !!(JSON.parse(l.analyse) as Analyse).video : false;
+    if (video || l.affiche || !itunes?.pochette) return;
+    const fichier = path.join(this.config.films, l.id, 'affiche.jpg');
+    await writeFile(fichier, await this.itunes.image(itunes.pochette));
+    const couleur = await couleurDeImage(fichier, this.config.transcodagePriorite);
+    this.db.prepare('UPDATE films SET affiche = ?, couleur = ?, images_version = unixepoch() WHERE id = ?').run(`${l.id}/affiche.jpg`, couleur, l.id);
+  }
+
+  /** Ce qui est arrivé sans fiche (avant la clé TMDB, avant la recherche des clips, service en panne) : repris au démarrage, un par un. */
+  async rattraperFiches(): Promise<number> {
+    const lignes = this.db.prepare(
+      `SELECT id FROM films WHERE etat = 'pret' AND ((categorie = 'musique' AND genres IS NULL)
+        OR (categorie = 'film' AND (tmdb_id IS NULL OR (saison IS NOT NULL AND resume_serie IS NULL))))`,
+    ).all() as Array<{ id: string }>;
+    let n = 0;
+    for (const { id } of lignes) {
+      const l = this.ligne(id);
+      if (!l) continue;
+      try {
+        if (l.categorie === 'musique') await this.ficheMorceau(l);
+        else if (!this.tmdb.actif) continue;
+        else if (l.tmdb_id != null) await this.appliquerTmdb(id, l.tmdb_id, 'serie');
+        else await this.ficheParTmdb(l);
+        n++;
+      } catch (e) { this.journal.warn({ err: e, id }, 'fiche non retrouvée'); }
+      if (l.categorie === 'film') await new Promise((r) => setTimeout(r, 300));
+    }
+    return n;
   }
 
   /** Recherche automatique : titre + année ; accepte le premier candidat si l'année concorde (à 1 près) ou unique. */
@@ -374,14 +415,22 @@ export class Mediatheque implements ServiceMediatheque {
     if (d.fond) {
       try { await writeFile(path.join(dossier, 'fond.jpg'), await this.tmdb.image(d.fond, 'w1280')); fond = `${id}/fond.jpg`; } catch (e) { this.journal.warn({ err: e }, 'fond TMDB'); }
     }
-    if (!this.ligne(id)) return;
+    const ligne = this.ligne(id);
+    if (!ligne) return;
+    // Épisode : son propre titre et son résumé ; celui de la série est gardé à part pour la page de la série.
+    let resume = d.resume;
+    if (type === 'serie' && ligne.saison != null && ligne.episode != null) {
+      const ep = await this.tmdb.episode(tmdbId, ligne.saison, ligne.episode).catch(() => null);
+      resume = [ep?.titre ? `« ${ep.titre} »` : null, ep?.resume ?? d.resume].filter(Boolean).join('\n') || null;
+    }
     const couleur = affiche ? await couleurDeImage(path.join(dossier, 'affiche.jpg'), this.config.transcodagePriorite) : null;
     this.db.prepare(
       `UPDATE films SET titre = COALESCE(NULLIF(?, ''), titre), annee = COALESCE(?, annee), resume = COALESCE(?, resume),
               genres = ?, realisateurs = ?, acteurs = ?, pays = ?, collection_id = ?, collection_nom = ?, tmdb_id = ?, affiche = COALESCE(?, affiche), fond = COALESCE(?, fond),
               couleur = CASE WHEN ? IS NOT NULL THEN ? ELSE couleur END,
-              images_version = CASE WHEN ? IS NOT NULL OR ? IS NOT NULL THEN unixepoch() ELSE images_version END WHERE id = ?`,
-    ).run(d.titre, d.annee, d.resume, JSON.stringify(d.genres), JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), d.collectionId, d.collectionNom, d.tmdbId, affiche, fond, couleur, couleur, affiche, fond, id);
+              images_version = CASE WHEN ? IS NOT NULL OR ? IS NOT NULL THEN unixepoch() ELSE images_version END,
+              resume_serie = ? WHERE id = ?`,
+    ).run(d.titre, d.annee, resume, JSON.stringify(d.genres), JSON.stringify(d.realisateurs), JSON.stringify(d.acteurs), JSON.stringify(d.pays), d.collectionId, d.collectionNom, d.tmdbId, affiche, fond, couleur, couleur, affiche, fond, type === 'serie' ? (d.resume ?? '') : null, id);
   }
 
   // ----- Suppression -----
@@ -461,7 +510,7 @@ export class Mediatheque implements ServiceMediatheque {
     const envie = etatEnvie(this.db, l.id, u.id, visibles);
     const film: Film = {
       id: l.id, proprietaireId: l.proprietaire_id, proprietairePrenom: proprio?.prenom ?? '', titre: l.titre, annee: l.annee,
-      resume: l.resume, genres, realisateurs: liste(l.realisateurs), acteurs: liste(l.acteurs), pays: liste(l.pays), collectionId: l.collection_id, collectionNom: l.collection_nom || null, tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
+      resume: l.resume, resumeSerie: l.resume_serie || null, genres, realisateurs: liste(l.realisateurs), acteurs: liste(l.acteurs), pays: liste(l.pays), collectionId: l.collection_id, collectionNom: l.collection_nom || null, tmdbId: l.tmdb_id, nomOrigine: l.nom_origine, taille: l.taille, duree: l.duree, etat: l.etat,
       erreur: l.erreur, visibilite: l.visibilite, partages: modifiable ? this.partages(l.id) : [],
       aAffiche: !!l.affiche, aFond: !!l.fond, couleur: l.couleur, versionImages: this.versionImages(l),
       categorie: l.categorie, artiste: l.artiste, album: l.album, piste: l.piste,

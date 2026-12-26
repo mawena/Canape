@@ -254,7 +254,7 @@
         <h1>{f.titre}</h1>
         {#if f.saison != null}<p class="sous-titre"><a href="/galerie/serie?t={encodeURIComponent(f.titre)}&p={f.proprietaireId}">Série</a> · Saison {f.saison}, épisode {f.episode}</p>{/if}
         <p class="sous-titre">{[f.annee, formaterDuree(f.duree), f.pays.join(', ')].filter(Boolean).join(' · ')}</p>
-        {#if f.genres.length}<ul class="puces genres" aria-label="Genres">{#each f.genres as g (g)}<li><a class="puce lien" href="/galerie?genre={encodeURIComponent(g)}">{g}</a></li>{/each}</ul>{/if}
+        {#if f.genres.length}<ul class="puces genres" aria-label="Genres">{#each f.genres as g (g)}<li>{#if clip}<span class="puce">{g}</span>{:else}<a class="puce lien" href="/galerie?genre={encodeURIComponent(g)}">{g}</a>{/if}</li>{/each}</ul>{/if}
 
         {#if f.etat === 'analyse'}
           <p class="puce alerte" role="status">Analyse de {ce} en cours…</p>
@@ -461,7 +461,7 @@
   .puce.lien { text-decoration: none; }
   .puce.lien:hover { color: var(--texte); border-color: var(--texte); }
   .sous-titre { color: var(--doux); margin: 6px 0 14px; }
-  .resume { max-width: 62ch; color: var(--texte); font-size: 16.5px; line-height: 1.6; }
+  .resume { white-space: pre-line; max-width: 62ch; color: var(--texte); font-size: 16.5px; line-height: 1.6; }
   .puces { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .puce { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; border-radius: 999px; padding: 0 10px; border: 1px solid var(--bord-vif); background: var(--s1); font-size: 0.78rem; font-weight: 550; color: var(--doux); margin: 0; }
   .puce.alerte { color: var(--alerte); }

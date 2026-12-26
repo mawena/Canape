@@ -106,7 +106,7 @@
       <div>
         <h1>{titre}</h1>
         <p class="meta">{[tete?.annee, `${episodes.length} épisode${episodes.length > 1 ? 's' : ''}`, tete?.genres.join(', ')].filter(Boolean).join(' · ')}</p>
-        {#if tete?.resume}<p class="resume">{tete.resume}</p>{/if}
+        {#if tete?.resumeSerie ?? tete?.resume}<p class="resume">{tete?.resumeSerie ?? tete?.resume}</p>{/if}
         <div class="actions">
           {#if reprise}<Bouton icone="lecture" onclick={() => lire(reprise!.index, reprise!.type === 'reprise' ? reprise!.position : 0)} data-test="lire-serie">{libelleBouton}</Bouton>{/if}
           <Bouton variante="secondaire" icone="playlist" onclick={() => { choixPlaylist = true; }} data-test="serie-playlist">Ajouter à une playlist</Bouton>
