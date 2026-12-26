@@ -27,7 +27,14 @@ test.describe('Playlists et lecture enchaînée', () => {
       return p.films[0]!.id;
     }).toBe(b);
 
-    // Lecture enchaînée.
+    // Lecture enchaînée. Les commandes données au système sont notées pour être appelées comme lui.
+    await page.addInitScript(() => {
+      const w = window as unknown as { commandes: Record<string, unknown> };
+      w.commandes = {};
+      const poser = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+      navigator.mediaSession.setActionHandler = (nom, fn) => { w.commandes[nom] = fn; poser(nom, fn); };
+    });
+    await page.reload();
     await page.getByTestId('lire-playlist').click();
     await expect(page).toHaveURL(/\/regarder\?/);
     await expect(page.getByTestId('file').locator('li')).toHaveCount(2);
@@ -35,11 +42,22 @@ test.describe('Playlists et lecture enchaînée', () => {
     // En cours de lecture : le film suivant, puis le précédent, démarrent sans toucher à « Lecture ».
     const video = page.getByTestId('lecteur').locator('video');
     const joue = () => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0).catch(() => false);
+    const systeme = (nom: string) => page.evaluate((n) => (window as unknown as { commandes: Record<string, (() => void) | null> }).commandes[n]?.(), nom);
+    const proposee = (nom: string) => page.evaluate((n) => !!(window as unknown as { commandes: Record<string, unknown> }).commandes[n], nom);
     await page.getByTestId('lecture').click();
     await expect.poll(joue).toBe(true);
     await page.getByTestId('suivant-bouton').click();
     await expect(page).toHaveURL(/i=1/);
     await expect(page.getByTestId('suivant-bouton')).toBeDisabled();
+    await expect.poll(joue).toBe(true);
+    // Les commandes du système (touches multimédia, CCS, Jarvis) suivent la file.
+    await expect.poll(() => proposee('nexttrack')).toBe(false);
+    await systeme('previoustrack');
+    await expect(page).not.toHaveURL(/i=1/);
+    await expect.poll(joue).toBe(true);
+    await expect.poll(() => proposee('previoustrack')).toBe(false);
+    await systeme('nexttrack');
+    await expect(page).toHaveURL(/i=1/);
     await expect.poll(joue).toBe(true);
     await page.getByTestId('precedent').click();
     await expect(page).not.toHaveURL(/i=1/);
