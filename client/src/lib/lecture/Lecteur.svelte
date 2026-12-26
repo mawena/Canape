@@ -55,6 +55,7 @@
   import { attacherLecture, chargerPlan, prechargerFilm, chargerSegments, EVENEMENT_ERREUR_LECTURE } from './attacher.ts';
   import { ecrirePrefs, lirePrefs } from '../seance/prefs.ts';
   import { choisirSousTitres, decrireChoix } from '../seance/sous-titres.ts';
+  import { declarerLecteur, prendreEnchainement } from './enchainement.ts';
   import { bornerDecalage, decalerPiste, lireDecalage, PAS_DECALAGE, retenirDecalage, texteDecalage } from './decalage.ts';
 
   interface Props {
@@ -92,7 +93,9 @@
   let decompteAnnule = $state(false);
   /** La première image est passée : la couverture s'efface et les branchements suivants (langue, qualité) chargent tout de suite. */
   let demarre = $state(false);
-  $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; demarre = false; });
+  /** Ouvert par Précédent, Suivant ou la liste pendant une lecture : démarre sans attendre « Lecture ». */
+  let aLancer = false;
+  $effect(() => { void filmId; termine = false; decompteAnnule = false; decompte = DELAI_SUIVANT; demarre = false; aLancer = prendreEnchainement(); });
   $effect(() => {
     if (!termine || !suivant || decompteAnnule || !autoSuivant) return;
     decompte = DELAI_SUIVANT;
@@ -153,7 +156,7 @@
     const v = video;
     const p = plan;
     if (!v || !p) return;
-    const detacher = attacherLecture(v, p, { differe: aLaDemande && !untrack(() => demarre) });
+    const detacher = attacherLecture(v, p, { differe: aLaDemande && !untrack(() => demarre), lecture: aLancer });
     // `reprise` est lue au moment voulu, sans être suivie : une position arrivée tard ne rebranche pas la vidéo.
     const aLaMetadonnee = () => {
       if (reprise > 0) v.currentTime = reprise;
@@ -498,7 +501,10 @@
     };
   });
 
+  const retirer = declarerLecteur(() => aLancer || (!!video && (!video.paused || video.ended)));
+
   onDestroy(() => {
+    retirer();
     clearTimeout(minuteurActif);
     clearTimeout(minuteurRetour);
     clearTimeout(minuteurTap);
@@ -527,7 +533,7 @@
         onended={() => { enLecture = false; termine = true; retenirReprise(filmId, 0, 0); surProgres?.(filmId, video?.duration ?? duree, video?.duration ?? duree, true); surFin?.(); }}
         ontimeupdate={surTemps} onprogress={majTampon} ondurationchange={() => (duree = video?.duration ?? 0)}
         onloadedmetadata={() => (duree = video?.duration ?? 0)}
-        onwaiting={() => (attente = true)} onplaying={() => { attente = false; demarre = true; }} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
+        onwaiting={() => (attente = true)} onplaying={() => { attente = false; demarre = true; aLancer = false; }} oncanplay={() => (attente = false)} onseeked={() => { attente = false; sauverReprise(); }}
       ></video>
       {#if !demarre}{@render voile()}{/if}
 

@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import { sectionImposee } from '$lib/interface/section.svelte.ts';
   import type { Film, Suivi } from '@canape/partage';
+  import { enchainer } from '$lib/lecture/enchainement.ts';
   import { ErreurApi } from '$lib/api/client.ts';
   import Lecteur from '$lib/lecture/Lecteur.svelte';
   import { listerFilms, listerSuivi, noterSuivi } from '$lib/mediatheque/api.ts';
@@ -66,6 +67,7 @@
 
   function aller(i: number): void {
     if (!films?.[i]) return;
+    if (i !== courant) enchainer();
     courant = i;
     depart = 0;
     replaceState(urlRegarder(demande.ids, demande.ids.indexOf(films[i]!.id)), {});

@@ -41,7 +41,7 @@ même temps, chacun avec son volume. Les caméras et les micros circulent direct
   torrents »).
 - **Musique et sagas** : onglet « Musique » (titres audio avec lecteur fixe, clips vidéo ; étiquettes et pochette lues dans les fichiers) ; les films d'une même saga (« Dune », « Dune : Deuxième partie »…) se regroupent en une carte « Saga ».
 - **Sagas manuelles** : regroupe des films de titres différents dans des sagas, avec sous-sagas imbriquées ; création, renommage, suppression et rangement depuis la galerie (menu « ⋯ », sélection multiple).
-- **Playlists et lecture enchaînée** : listes de films personnelles (onglet « Playlists »), à lire d'une traite ou à lancer en soirée. La page `/regarder` enchaîne les films avec le bandeau « À suivre » façon Netflix (épisode suivant automatique, annulable). La position et le « vu » sont retenus par compte : les séries proposent « Reprendre S01E03 », « Regarder la saison » et l'avancement de chaque épisode.
+- **Playlists et lecture enchaînée** : listes de films personnelles (onglet « Playlists »), à lire d'une traite ou à lancer en soirée. La page `/regarder` enchaîne les films avec le bandeau « À suivre » façon Netflix (épisode suivant automatique, annulable) ; Précédent et Suivant pendant une lecture enchaînent sans retoucher « Lecture ». La position et le « vu » sont retenus par compte : les séries proposent « Reprendre S01E03 », « Regarder la saison » et l'avancement de chaque épisode.
 - Sous-titres intégrés extraits à la demande ; choix de la langue et des sous-titres.
 
 **Séances et salle**

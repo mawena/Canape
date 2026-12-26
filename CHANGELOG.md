@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.61.2] - 2026-12-26
+
+### Corrigé
+- Précédent, Suivant et la liste de lecture : si la vidéo jouait, la suivante démarre toute seule.
+
 ## [1.61.1] - 2026-12-25
 
 ### Corrigé
