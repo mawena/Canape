@@ -105,3 +105,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.61.1 : loader du lecteur, galeries sans transferts terminés, pas de remplacement pendant une lecture
 - [x] 1.61.2 : Précédent et Suivant gardent la lecture en cours
 - [x] 1.61.3 : suivant et précédent depuis les touches multimédia, CCS et Jarvis
+- [x] 1.61.4 : bouton « ⋯ » des cartes, clips en 16/9, en-tête de Musique

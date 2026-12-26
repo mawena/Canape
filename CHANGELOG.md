@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.61.4] - 2026-12-26
+
+### Corrigé
+- Le bouton « ⋯ » des cartes reste dans le coin de l'image au lieu de chevaucher le titre.
+- Clips en vignettes 16/9, au lieu d'affiches verticales recadrées.
+- Musique : champ de recherche aligné avec « Ajouter », onglets sur une seule ligne au téléphone.
+
 ## [1.61.3] - 2026-12-26
 
 ### Corrigé
