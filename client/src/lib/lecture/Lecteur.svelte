@@ -501,6 +501,20 @@
     };
   });
 
+  // « Suivant » et « Précédent » du système (touches multimédia, CCS, Jarvis). Pas sur iPhone ni iPad : iOS les
+  // montrerait sur l'écran verrouillé à la place de ±10 s.
+  const iOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  $effect(() => {
+    if (!video || iOS || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const poser = (nom: MediaSessionAction, cible: { action: () => void } | null | undefined): void => {
+      try { ms.setActionHandler(nom, cible ? () => cible.action() : null); } catch { /* action absente */ }
+    };
+    poser('nexttrack', suivant);
+    poser('previoustrack', precedent);
+    return () => { poser('nexttrack', null); poser('previoustrack', null); };
+  });
+
   const retirer = declarerLecteur(() => aLancer || (!!video && (!video.paused || video.ended)));
 
   onDestroy(() => {

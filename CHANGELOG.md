@@ -2,6 +2,11 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.61.3] - 2026-12-26
+
+### Corrigé
+- Épisode ou film suivant et précédent par les touches multimédia de l'ordinateur, CCS et Jarvis. Sur iPhone et iPad, l'écran verrouillé garde ±10 s.
+
 ## [1.61.2] - 2026-12-26
 
 ### Corrigé
