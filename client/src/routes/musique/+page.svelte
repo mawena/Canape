@@ -12,7 +12,7 @@
   import { EVENEMENT_CATALOGUE, menuContextuel } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { lecteurMusique as L } from '$lib/musique/lecteur.svelte.ts';
   import { albums as groupesAlbums, artistes as groupesArtistes, trier, type GroupeMusique, type TriTitres } from '$lib/musique/groupes.ts';
-  import { Bouton, Champ, Chargement, EnTetePage, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
+  import { Bouton, Champ, ChampRecherche, Chargement, EnTetePage, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
 
   const AUDIO = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?)$/i;
   let onglet: 'titres' | 'artistes' | 'albums' | 'clips' = $state('titres');
@@ -110,7 +110,7 @@
 <EnTetePage titre="Musique" taille="titre2">
   {#snippet actions()}
     <div class="actions">
-      <Champ type="search" libelle="Rechercher" placeholder="Titre, artiste, album…" bind:value={recherche} />
+      <ChampRecherche libelle="Rechercher" placeholder="Titre, artiste, album…" bind:value={recherche} />
       <Bouton onclick={ouvrirAjout} data-test="ajouter-musique"><Icone nom="televerser" /> Ajouter</Bouton>
     </div>
   {/snippet}
@@ -157,7 +157,7 @@
   {#if !clips.length}
     <EtatVide icone="film" titre="Pas encore de clip" texte="Les vidéos ajoutées depuis la section Musique apparaissent ici." />
   {:else}
-    <GrilleFilms films={clips} />
+    <GrilleFilms films={clips} paysage />
   {/if}
 {:else if !tous.length}
   <EtatVide icone="musique" titre={recherche ? 'Aucun résultat' : 'Pas encore de musique'} texte="Ajoutez des fichiers audio (mp3, flac, m4a…) : titre, artiste, album et pochette sont lus automatiquement." />
@@ -235,9 +235,11 @@
   .option > :global(svg) { color: var(--texte); flex: none; }
   .option span { display: grid; gap: 2px; }
   .option .t-petit { color: var(--doux); }
-  .actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
-  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 20px 0 16px; }
-  .onglets button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--discret); cursor: pointer; border-bottom: 2px solid transparent; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .actions > :global(:first-child) { flex: 1; min-width: min(20rem, 50vw); }
+  .actions > :global(button) { min-height: 48px; flex: none; }
+  .onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 20px 0 16px; overflow-x: auto; }
+  .onglets button { min-height: 44px; white-space: nowrap; flex: none; padding: 0 clamp(5px, 1.5vw, 16px); font-size: clamp(13.5px, 3.7vw, 15px); border: 0; background: none; color: var(--discret); cursor: pointer; border-bottom: 2px solid transparent; }
   .onglets button.actif { color: var(--texte); border-bottom-color: var(--texte); }
   .tri { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--discret); font-size: 14px; }
   .tri select { min-height: 40px; padding: 0 10px; border: 1px solid var(--bord); border-radius: var(--r-m); background: var(--s1, transparent); color: var(--texte); }
