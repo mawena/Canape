@@ -104,3 +104,4 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [ ] Vérifier la fin de la conversion (118 titres) : aucun échec, tout présent sur le bos
 - [x] 1.61.1 : loader du lecteur, galeries sans transferts terminés, pas de remplacement pendant une lecture
 - [x] 1.61.2 : Précédent et Suivant gardent la lecture en cours
+- [x] 1.61.3 : suivant et précédent depuis les touches multimédia, CCS et Jarvis
