@@ -106,3 +106,7 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.61.2 : Précédent et Suivant gardent la lecture en cours
 - [x] 1.61.3 : suivant et précédent depuis les touches multimédia, CCS et Jarvis
 - [x] 1.61.4 : bouton « ⋯ » des cartes, clips en 16/9, en-tête de Musique
+
+## Version 1.62.0 : fiches des clips et des séries
+
+- [x] Clips : artiste, album, année, genre ; épisodes : titre et résumé ; reprise des fiches manquantes au démarrage

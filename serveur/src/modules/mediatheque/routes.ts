@@ -239,7 +239,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     exigerTmdb();
     const requete = String(((req.body ?? {}) as { requete?: string }).requete ?? l.titre).trim();
     if (!requete) throw requeteInvalide('La recherche est vide.');
-    try { return await med.tmdb.rechercher(requete, null); } catch (e) { throw new ErreurHttp(502, 'tmdb_indisponible', `TMDB ne répond pas : ${(e as Error).message}`); }
+    try { return await (l.saison != null ? med.tmdb.rechercherSerie(requete) : med.tmdb.rechercher(requete, null)); } catch (e) { throw new ErreurHttp(502, 'tmdb_indisponible', `TMDB ne répond pas : ${(e as Error).message}`); }
   });
   app.post('/api/films/:id/tmdb', pre, async (req) => {
     const id = (req.params as { id: string }).id;
@@ -247,7 +247,7 @@ export function installerRoutes(app: FastifyInstance, med: Mediatheque): void {
     exigerTmdb();
     const tmdbId = Number(((req.body ?? {}) as { tmdbId?: number }).tmdbId);
     if (!Number.isInteger(tmdbId) || tmdbId <= 0) throw requeteInvalide('Identifiant TMDB invalide.');
-    try { await med.appliquerTmdb(id, tmdbId); } catch (e) { throw new ErreurHttp(502, 'tmdb_indisponible', `TMDB ne répond pas : ${(e as Error).message}`); }
+    try { await med.appliquerTmdb(id, tmdbId, med.ligne(id)!.saison != null ? 'serie' : 'film'); } catch (e) { throw new ErreurHttp(502, 'tmdb_indisponible', `TMDB ne répond pas : ${(e as Error).message}`); }
     return med.versFilm(med.ligne(id)!, req.utilisateur, true);
   });
 

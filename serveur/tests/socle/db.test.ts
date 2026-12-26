@@ -13,7 +13,7 @@ const TABLES = [
 test('les migrations créent toutes les tables du contrat, une seule fois', () => {
   const db = ouvrirBase(':memory:');
   const faites = migrer(db);
-  assert.deepEqual(faites, ['001_base.sql', '010_comptes.sql', '011_inscription.sql', '020_films.sql', '021_films_couleur.sql', '030_seances.sql', '031_seances_lien.sql', '040_lecture.sql', '041_qualites.sql', '050_torrents.sql', '051_transmission.sql', '060_souvenirs.sql', '070_notifications.sql', '080_programme.sql', '090_envies.sql', '100_series.sql', '110_playlists.sql', '120_musique.sql', '130_sagas.sql', '131_torrents_partage.sql', '132_torrents_ordre.sql', '133_films_distribution.sql', '134_films_collection.sql', '135_qualites_sans_son.sql', '136_films_images_segments.sql']);
+  assert.deepEqual(faites, ['001_base.sql', '010_comptes.sql', '011_inscription.sql', '020_films.sql', '021_films_couleur.sql', '030_seances.sql', '031_seances_lien.sql', '040_lecture.sql', '041_qualites.sql', '050_torrents.sql', '051_transmission.sql', '060_souvenirs.sql', '070_notifications.sql', '080_programme.sql', '090_envies.sql', '100_series.sql', '110_playlists.sql', '120_musique.sql', '130_sagas.sql', '131_torrents_partage.sql', '132_torrents_ordre.sql', '133_films_distribution.sql', '134_films_collection.sql', '135_qualites_sans_son.sql', '136_films_images_segments.sql', '137_films_resume_serie.sql']);
   const noms = (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name: string }>).map((t) => t.name);
   for (const t of TABLES) assert.ok(noms.includes(t), `table ${t} manquante`);
   assert.deepEqual(migrer(db), [], 'deuxième passage : rien à appliquer');

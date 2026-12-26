@@ -86,6 +86,13 @@ export class Tmdb {
     };
   }
 
+  /** Titre et résumé d'un épisode ; un titre passe-partout (« Épisode 3 ») est ignoré. */
+  async episode(serieId: number, saison: number, episode: number): Promise<{ titre: string | null; resume: string | null }> {
+    const r = await this.appeler<{ name?: string; overview?: string }>(`/tv/${serieId}/season/${saison}/episode/${episode}`);
+    const titre = r.name?.trim() ?? '';
+    return { titre: /^(épisode|episode)\s*\d+$/i.test(titre) ? null : titre || null, resume: r.overview?.trim() || null };
+  }
+
   /** Télécharge une image TMDB (`taille` : w185, w500, w1280…). */
   async image(chemin: string, taille: string): Promise<Buffer> {
     if (!/^\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(chemin)) throw new Error('Chemin d’image invalide.');
