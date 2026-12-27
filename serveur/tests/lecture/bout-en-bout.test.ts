@@ -211,9 +211,14 @@ describe('lecture : préparation automatique et arrêt du serveur', () => {
 
   test('arrêt du serveur : plus aucun ffmpeg', async () => {
     const m = [...faux.films.values()].find((f) => f.fichier.endsWith('.mkv'))!;
-    const r1 = get(t.app, `/media/${m.id}/hls/1/1.m4s`, u);
-    await attendreQue(() => t.app.lecture.conversions.actives() > 0 || t.app.lecture.preparations.lignes().some((p) => p.etat === 'encours'), 10_000);
-    await r1.catch(() => undefined);
+    // Si le film est déjà préparé, le segment est servi sans ffmpeg : la réponse suffit alors.
+    let repondu = false;
+    const r1 = get(t.app, `/media/${m.id}/hls/1/1.m4s`, u).then(
+      () => (repondu = true),
+      () => (repondu = true),
+    );
+    await attendreQue(() => repondu || t.app.lecture.conversions.actives() > 0 || t.app.lecture.preparations.lignes().some((p) => p.etat === 'encours'), 10_000);
+    await r1;
     await t.fermer();
     await new Promise((r) => setTimeout(r, 300));
     assert.deepEqual(pgrep(`ffmpeg.*${t.dossier}`), [], 'aucun ffmpeg orphelin');
