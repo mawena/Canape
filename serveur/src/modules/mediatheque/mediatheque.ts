@@ -337,14 +337,18 @@ export class Mediatheque implements ServiceMediatheque {
     const artiste = l.artiste ?? lu.artiste;
     const titre = l.artiste ? l.titre : lu.titre;
     const itunes = await this.itunes.chercher([artiste, titre.replace(/\s+(ft|feat)\b.*$/i, '')].filter(Boolean).join(' '));
-    const t = itunes ?? (await this.musicbrainz.chercher(titre, artiste));
+    let t: { titre: string; artiste: string; album: string | null; piste: number | null; annee: number | null } | null = itunes;
+    let panne: unknown = null;
+    // MusicBrainz en panne (503) : l'artiste lu dans le nom est gardé, et `genres` reste vide pour un nouvel essai.
+    try { t ??= await this.musicbrainz.chercher(titre, artiste); } catch (e) { panne = e; }
     if (!this.ligne(l.id)) return;
     // `genres = []` : cherché, rien de sûr ; on n'y reviendra pas à chaque démarrage.
     this.db.prepare(
       `UPDATE films SET titre = ?, artiste = COALESCE(artiste, ?), album = COALESCE(album, ?), piste = COALESCE(piste, ?),
               annee = COALESCE(annee, ?), genres = ? WHERE id = ?`,
     ).run(l.artiste ? l.titre : (t?.titre ?? titre), t?.artiste ?? artiste, t?.album ?? null, t?.piste ?? null, t?.annee ?? null,
-      JSON.stringify(itunes?.genre ? [itunes.genre] : []), l.id);
+      panne ? null : JSON.stringify(itunes?.genre ? [itunes.genre] : []), l.id);
+    if (panne) throw panne;
     const video = l.analyse ? !!(JSON.parse(l.analyse) as Analyse).video : false;
     if (video || l.affiche || !itunes?.pochette) return;
     const fichier = path.join(this.config.films, l.id, 'affiche.jpg');

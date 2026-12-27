@@ -17,6 +17,11 @@ export function enchainer(): void {
   aLancer = sonde?.() ?? false;
 }
 
+/** Lancement depuis une liste (aléatoire, « Tout lire ») : le premier film démarre tout seul. */
+export function lancerAuDepart(): void {
+  aLancer = true;
+}
+
 /** Vrai une seule fois : le film qui s'ouvre doit démarrer. */
 export function prendreEnchainement(): boolean {
   const oui = aLancer;
