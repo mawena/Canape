@@ -95,13 +95,13 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 
 - [ ] Appli iPhone : notifications système (APNs), liens universels, sous-titres en salle, discussion audio et vidéo, ajout de fichiers, administration avancée (voir `mobile/README.md`)
 
-## Version 1.61.0 : la version préparée devient le seul fichier (en cours)
+## Version 1.61.0 : la version préparée devient le seul fichier
 
 - [x] Ajouter toutes les pistes audio et les sous-titres texte à la version préparée, puis supprimer l'original
 - [x] Essai sur un seul film en production, original gardé
 - [x] Film d’essai écouté et validé par Charles (son, langues, sous-titres), original supprimé
 - [x] Étendu à tous les films (le 25/12/2026)
-- [ ] Vérifier la fin de la conversion (118 titres) : aucun échec, tout présent sur le bos
+- [x] Fin de la conversion vérifiée le 27/12 (118 titres, tous présents, aucun original en double)
 - [x] 1.61.1 : loader du lecteur, galeries sans transferts terminés, pas de remplacement pendant une lecture
 - [x] 1.61.2 : Précédent et Suivant gardent la lecture en cours
 - [x] 1.61.3 : suivant et précédent depuis les touches multimédia, CCS et Jarvis
@@ -112,3 +112,8 @@ passent en même temps. Conception : [docs/CONCEPTION.md](docs/CONCEPTION.md). D
 - [x] 1.62.1 : titre de série identique préféré
 
 - [x] Clips : artiste, album, année, genre ; épisodes : titre et résumé ; reprise des fiches manquantes au démarrage
+
+## Version 1.63.0 : musique par genre, déploiement automatique
+
+- [x] Genres, « Tout lire », « Aléatoire » ; clips dans la lecture enchaînée ; CI réparée
+- [ ] Salle sous Safari et Firefox : la lecture peut rester bloquée sur « On attend… » après un rechargement (à vérifier sur un vrai appareil)

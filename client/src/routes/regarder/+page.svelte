@@ -25,7 +25,9 @@
 
   $effect(() => {
     if (!demande.ids.length) { films = []; return; }
-    Promise.all([listerFilms('tous', '', 'recents'), listerSuivi(demande.ids)]).then(([tous, s]) => {
+    // Les clips sont une autre catégorie : la file peut mêler les deux.
+    Promise.all([listerFilms('tous', '', 'recents'), listerFilms('tous', '', 'recents', undefined, 'musique'), listerSuivi(demande.ids)]).then(([longs, clips, s]) => {
+      const tous = [...longs, ...clips];
       const parId = new Map(tous.map((f) => [f.id, f]));
       films = demande.ids.map((id) => parId.get(id)).filter((f): f is Film => !!f && f.etat === 'pret');
       suivi = indexerSuivi(s);

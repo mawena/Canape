@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { lancerAuDepart } from '$lib/lecture/enchainement.ts';
+  import { urlRegarder } from '$lib/mediatheque/lecture-enfilee.ts';
   import type { Film } from '@canape/partage';
   import { api, ErreurApi } from '$lib/api/client.ts';
   import ModaleAjoutTorrent from '$lib/mediatheque/torrents/ModaleAjoutTorrent.svelte';
@@ -11,7 +14,7 @@
   import { televersements } from '$lib/mediatheque/televersements.svelte.ts';
   import { EVENEMENT_CATALOGUE, menuContextuel } from '$lib/mediatheque/menu-contextuel.svelte.ts';
   import { lecteurMusique as L } from '$lib/musique/lecteur.svelte.ts';
-  import { albums as groupesAlbums, artistes as groupesArtistes, trier, type GroupeMusique, type TriTitres } from '$lib/musique/groupes.ts';
+  import { albums as groupesAlbums, artistes as groupesArtistes, genresDe, melanger, trier, type GroupeMusique, type TriTitres } from '$lib/musique/groupes.ts';
   import { Bouton, Champ, ChampRecherche, Chargement, EnTetePage, EtatVide, Icone, Modale, toast } from '$lib/ui/index.ts';
 
   const AUDIO = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wav|wma|aiff?)$/i;
@@ -28,7 +31,10 @@
   let selecteur: HTMLInputElement | undefined = $state();
   let minuteur: ReturnType<typeof setTimeout> | undefined;
 
-  const tous = $derived((films ?? []).filter((f) => AUDIO.test(f.nomOrigine)));
+  let genre = $state('');
+  const genres = $derived(genresDe(films ?? []));
+  const duGenre = $derived((films ?? []).filter((f) => !genre || f.genres.includes(genre)));
+  const tous = $derived(duGenre.filter((f) => AUDIO.test(f.nomOrigine)));
   const titres = $derived(trier(tous, tri));
   const listeArtistes = $derived(groupesArtistes(tous));
   const listeAlbums = $derived(groupesAlbums(tous));
@@ -50,11 +56,25 @@
     } catch (e) { toast.erreur(e instanceof ErreurApi ? e.message : 'Impossible de renommer.'); }
     finally { occupe = false; }
   }
-  const clips = $derived((films ?? []).filter((f) => !AUDIO.test(f.nomOrigine)));
+  const clips = $derived(duGenre.filter((f) => !AUDIO.test(f.nomOrigine)));
+  const clipsPrets = $derived(clips.filter((f) => f.etat === 'pret'));
+  function lireClips(liste: Film[]): void {
+    lancerAuDepart();
+    void goto(urlRegarder(liste.slice(0, 200).map((f) => f.id)));
+  }
+  function lireAleatoire(): void {
+    if (onglet === 'clips') return lireClips(melanger(clipsPrets));
+    L.aleatoire = true;
+    L.jouer(titres, Math.floor(Math.random() * titres.length));
+  }
+  // Une bibliothèque faite seulement de clips s'ouvre sur les clips (une fois, au premier chargement).
+  let premierChargement = true;
   const mm = (s: number | null) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
 
   async function charger(): Promise<void> {
-    try { films = await listerFilms('tous', recherche, 'artiste', undefined, 'musique'); erreur = null; }
+    try { films = await listerFilms('tous', recherche, 'artiste', undefined, 'musique'); erreur = null;
+      if (premierChargement) { premierChargement = false; if (films.length && !films.some((f) => AUDIO.test(f.nomOrigine))) onglet = 'clips'; }
+    }
     catch (e) { erreur = e instanceof ErreurApi ? e.message : 'Impossible de charger la musique.'; }
   }
   onMount(() => {
@@ -123,6 +143,21 @@
   <button role="tab" aria-selected={onglet === 'albums'} class:actif={onglet === 'albums'} onclick={() => aller('albums')} data-test="onglet-albums">Albums{films ? ` (${listeAlbums.length})` : ''}</button>
   <button role="tab" aria-selected={onglet === 'clips'} class:actif={onglet === 'clips'} onclick={() => aller('clips')}>Clips{films ? ` (${clips.length})` : ''}</button>
 </div>
+
+{#if genres.length && !groupe}
+  <div class="filtres">
+    <div class="genres" role="group" aria-label="Genres">
+      <button type="button" class:actif={!genre} aria-pressed={!genre} onclick={() => (genre = '')}>Tout</button>
+      {#each genres as g (g)}<button type="button" class:actif={genre === g} aria-pressed={genre === g} onclick={() => (genre = genre === g ? '' : g)} data-test="genre-musique">{g}</button>{/each}
+    </div>
+  </div>
+{/if}
+{#if films && ((onglet === 'clips' && clipsPrets.length) || (onglet === 'titres' && titres.length))}
+  <div class="lire">
+    <Bouton onclick={() => (onglet === 'clips' ? lireClips(clipsPrets) : L.jouer(titres, 0))} data-test="tout-lire"><Icone nom="lecture" /> Tout lire</Bouton>
+    <Bouton variante="secondaire" onclick={lireAleatoire} data-test="lire-aleatoire">Aléatoire</Bouton>
+  </div>
+{/if}
 
 {#snippet piste(liste: Film[], f: Film, i: number)}
   <li class:courant={L.courant?.id === f.id}>
@@ -229,6 +264,11 @@
 {/if}
 
 <style>
+  .genres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .genres button { min-height: 40px; padding: 0 14px; border: 1px solid var(--bord); border-radius: 999px; background: none; color: var(--discret); font-size: 14px; cursor: pointer; }
+  .genres button.actif { background: var(--texte); border-color: var(--texte); color: var(--fond); }
+  .genres button:focus-visible { outline: 2px solid var(--lampe); outline-offset: 2px; }
+  .lire { display: flex; gap: 8px; margin-bottom: 16px; }
   .choix { display: grid; gap: var(--e-3); }
   .option { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: 64px; padding: var(--e-3) var(--e-4); text-align: left; color: var(--texte); background: var(--s1); border: 1px solid var(--bord-vif); border-radius: var(--r-l); cursor: pointer; transition: background var(--d-1) var(--ease), border-color var(--d-1) var(--ease); }
   .option:hover { border-color: var(--texte); background: var(--s2); }

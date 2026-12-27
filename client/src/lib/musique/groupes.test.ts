@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Film } from '@canape/partage';
-import { albums, artistes, trier } from './groupes.ts';
+import { albums, artistes, trier , genresDe, melanger } from './groupes.ts';
 
 const m = (id: string, titre: string, artiste: string | null, album: string | null, piste: number | null = null): Film =>
   ({ id, titre, artiste, album, piste, duree: 100, aAffiche: false, ajouteLe: id }) as Film;
@@ -16,3 +16,9 @@ test('albums ordonnés par piste', () => {
   assert.deepEqual(a.titres.map((f) => f.id), ['2', '1']);
 });
 test('tri par titre', () => assert.deepEqual(trier(l, 'titre').map((f) => f.id), ['2', '1', '3', '4']));
+
+test('genres : les plus fournis d’abord ; mélange sans perte', () => {
+  const f = (genres: string[]) => ({ genres }) as unknown as import('@canape/partage').Film;
+  assert.deepEqual(genresDe([f(['Pop']), f(['Rap']), f(['Rap'])]), ['Rap', 'Pop']);
+  assert.deepEqual(melanger([1, 2, 3], () => 0).sort(), [1, 2, 3]);
+});

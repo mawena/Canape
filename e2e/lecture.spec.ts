@@ -78,7 +78,9 @@ test.describe('Lecture sur la fiche', () => {
     await expect(page.getByRole('heading', { name: 'Préparation' })).toHaveCount(0);
   });
 
-  test('rien n\'est téléchargé avant la lecture', async ({ ouvrir, monde }) => {
+  test('rien n\'est téléchargé avant la lecture', async ({ ouvrir, monde, browserName }) => {
+    // WebKit sous Linux (GStreamer) demande le fichier malgré `preload="none"`.
+    test.skip(browserName === 'webkit', 'comportement du moteur de test');
     const filmId = await televerser(monde.serveur, monde.requeteAdmin, FILM_WEBM);
     const { page } = await ouvrir(monde.admin);
     const urls: string[] = [];
