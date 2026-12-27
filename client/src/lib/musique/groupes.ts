@@ -53,3 +53,17 @@ export function trier(titres: Film[], tri: TriTitres): Film[] {
     default: return t.sort((a, b) => cmp(a.artiste ?? '￿', b.artiste ?? '￿') || cmp(a.album ?? '', b.album ?? '') || parPiste(a, b));
   }
 }
+
+/** Genres présents, les plus fournis d'abord. */
+export function genresDe(titres: Film[]): string[] {
+  const n = new Map<string, number>();
+  for (const f of titres) for (const g of f.genres) n.set(g, (n.get(g) ?? 0) + 1);
+  return [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)! || cmp(a, b));
+}
+
+/** Copie mélangée (Fisher-Yates). */
+export function melanger<T>(liste: T[], hasard: () => number = Math.random): T[] {
+  const l = [...liste];
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(hasard() * (i + 1)); [l[i], l[j]] = [l[j]!, l[i]!]; }
+  return l;
+}

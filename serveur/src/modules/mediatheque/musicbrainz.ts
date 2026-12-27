@@ -55,7 +55,10 @@ export class MusicBrainz {
     const q = `recording:"${echapper(titre.trim())}"` + (artiste?.trim() ? ` AND artist:"${echapper(artiste.trim())}"` : '');
     const url = new URL(API);
     url.searchParams.set('query', q); url.searchParams.set('fmt', 'json'); url.searchParams.set('limit', '5');
-    const r = await this.recuperer(url, { headers: { 'User-Agent': `Canape/${this.version} (https://canape.mawena.cloud)`, Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    const demander = (): Promise<Response> => this.recuperer(url, { headers: { 'User-Agent': `Canape/${this.version} (https://canape.mawena.cloud)`, Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    let r = await demander();
+    // Service chargé : un second essai après une pause.
+    if (r.status === 503) { await new Promise((ok) => setTimeout(ok, this.attenteMs * 3)); r = await demander(); }
     if (!r.ok) throw new Error(`MusicBrainz a répondu ${r.status}.`);
     return choisirEnregistrement((await r.json()) as { recordings?: Enregistrement[] });
   }

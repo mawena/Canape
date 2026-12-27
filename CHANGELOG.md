@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.63.0] - 2026-12-27
+
+### Ajouté
+- Musique : filtres par genre, « Tout lire » et « Aléatoire » pour les titres et les clips.
+
+### Corrigé
+- La lecture enchaînée et les playlists lisent aussi les clips (« Rien à lire » auparavant).
+- MusicBrainz indisponible : l'artiste lu dans le nom du fichier est gardé, et la recherche est retentée.
+- Essais instables sous Firefox et WebKit : le déploiement automatique n'est plus bloqué par eux.
+
 ## [1.62.1] - 2026-12-26
 
 ### Corrigé
